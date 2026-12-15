@@ -8,7 +8,10 @@ import { EMP_STATUS_LABELS, JOB_TYPE_LABELS } from "@/lib/labels";
 import { EntityForm } from "@/components/EntityForm";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { Badge, Card, ExpiryBadge, Flash, PageHeader, btnDangerCls } from "@/components/ui";
-import { deleteEmployee, updateEmployee } from "../actions";
+import { deleteEmployee, removeEmployeePhoto, setEmployeePhoto, updateEmployee } from "../actions";
+import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/Icon";
+import { signedUrls } from "@/lib/storage";
 import { getT } from "@/lib/i18n";
 
 const EXPIRIES: [string, string][] = [
@@ -50,6 +53,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
   ]);
 
   const canEdit = ctx.can("hr", "edit");
+  const photo = emp.photo_path ? (await signedUrls(supabase, [emp.photo_path])).get(emp.photo_path) : null;
   const record = emp as Record<string, unknown>;
 
   return (
@@ -60,6 +64,48 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
         actions={<Badge tone={emp.status === "active" ? "green" : "amber"}>{t(EMP_STATUS_LABELS[emp.status])}</Badge>}
       />
       <Flash ok={sp.ok ? t("تم الحفظ.") : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
+
+      <div className="card rise mb-6 flex flex-col items-center gap-5 p-5 sm:flex-row md:p-6">
+        {photo ? (
+          <a href={photo} target="_blank" rel="noreferrer" title={t("عرض الصورة بالحجم الكامل")}>
+            <Avatar name={emp.full_name_ar} src={photo} size={112} className="shadow-lg" />
+          </a>
+        ) : (
+          <Avatar name={emp.full_name_ar} size={112} className="shadow-lg" />
+        )}
+        <div className="min-w-0 flex-1 text-center sm:text-start">
+          <div className="text-xl font-bold text-slate-800">{emp.full_name_ar}</div>
+          {emp.full_name_en && <div className="text-sm text-slate-500" dir="ltr">{emp.full_name_en}</div>}
+          <div className="mt-1 text-sm text-slate-500">
+            {emp.employee_no ? `#${emp.employee_no} · ` : ""}{t(JOB_TYPE_LABELS[emp.job_type])}{group ? ` · ${group.name}` : ""}
+          </div>
+          {ctx.has("ledger.view") && (
+            <Link href={`/finance/ledgers/employee/${emp.id}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+              <Icon name="wallet" className="h-4 w-4" /> {t("كشف الحساب المالي")}
+            </Link>
+          )}
+        </div>
+        {canEdit && (
+          <div className="flex flex-col items-stretch gap-2 sm:items-end">
+            <form action={setEmployeePhoto} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="id" value={emp.id} />
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
+                <Icon name="camera" className="h-4 w-4" />
+                <input type="file" name="photo" accept="image/*" capture="user" required className="max-w-[11rem] text-xs file:hidden" />
+              </label>
+              <button className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-600">
+                {photo ? t("تغيير الصورة") : t("رفع صورة")}
+              </button>
+            </form>
+            {photo && (
+              <form action={removeEmployeePhoto}>
+                <input type="hidden" name="id" value={emp.id} />
+                <button className="text-xs text-slate-500 hover:text-rose-600 hover:underline">{t("حذف الصورة")}</button>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={t("التشغيل")}>

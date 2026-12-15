@@ -2,15 +2,18 @@ import { signIn, forgotPassword } from "./actions";
 import { btnCls, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Icon } from "@/components/Icon";
-import { getI18n } from "@/lib/i18n";
+import { getI18n, getTheme } from "@/lib/i18n";
+import { Logo } from "@/components/Logo";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { t, lang } = await getI18n();
+  const theme = await getTheme();
   const sp = await searchParams;
   const features = [
     { icon: "finance", text: t("محاسبة كاملة بالقيد المزدوج واعتماد متعدد المستويات") },
     { icon: "employees", text: t("ملفات الموظفين والسائقين والمستندات وتنبيهات الانتهاء") },
     { icon: "vehicles", text: t("الأسطول والتسليم والاستلام بالصور") },
+    { icon: "request", text: t("دورة صرف موثّقة: طلب، مراجعة، اعتماد، ثم سند مرقّم") },
     { icon: "income", text: t("ربحية كل سائق وسيارة ومنصة") },
   ];
   const msg = (cls: string, text: string) => <p className={`mb-4 rounded-xl p-3 text-sm ${cls}`}>{text}</p>;
@@ -21,7 +24,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="pointer-events-none absolute -end-32 -top-32 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-40 -start-20 h-96 w-96 rounded-full bg-coral/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-xl font-bold ring-1 ring-white/20">S</div>
+          <Logo className="h-12 w-12 drop-shadow-xl" />
           <div>
             <div className="text-lg font-bold">{t("نظام سمو")}</div>
             <div className="text-xs text-white/60">{t("سمو العالمية لتوصيل الطلبات")}</div>
@@ -46,13 +49,23 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="flex items-center justify-center bg-canvas p-6">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center justify-between">
-            <div className="lg:hidden">
-              <div className="text-xl font-bold text-ink">{t("نظام سمو")}</div>
+            <div className="flex items-center gap-3 lg:hidden">
+              <Logo className="h-10 w-10" />
+              <div>
+              <div className="text-xl font-bold text-slate-900">{t("نظام سمو")}</div>
               <div className="text-xs text-slate-500">{t("سمو العالمية لتوصيل الطلبات")}</div>
+              </div>
             </div>
             <a
+              href={`/theme?to=${theme === "dark" ? "light" : "dark"}&back=/login`}
+              className="ms-auto me-2 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              aria-label={theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي")}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} className="h-4 w-4" />
+            </a>
+            <a
               href={`/lang?to=${lang === "en" ? "ar" : "en"}&back=/login`}
-              className="ms-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
             >
               <Icon name="lang" className="h-4 w-4" />
               {lang === "en" ? "العربية" : "English"}

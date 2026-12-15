@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
+import { Logo } from "./Logo";
+import { Avatar } from "./Avatar";
 
 export type NavItem = { href: string; label: string; icon: string };
 export type NavSection = { title: string; items: NavItem[] };
@@ -18,6 +20,7 @@ export function Shell({
   children,
   user,
   lang,
+  theme,
   alerts,
   labels,
 }: {
@@ -25,12 +28,17 @@ export function Shell({
   children: ReactNode;
   user: { name: string; role: string };
   lang: "ar" | "en";
+  theme: "light" | "dark";
   alerts: number;
-  labels: { brand: string; tagline: string; search: string; signout: string; alerts: string; menu: string };
+  labels: { brand: string; tagline: string; search: string; signout: string; alerts: string; menu: string; theme: string };
 }) {
   const path = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
-  const initials = user.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
+  // highlight only the most specific matching item (so /finance is not lit on /finance/vouchers)
+  const activeHref = sections
+    .flatMap((s) => s.items.map((i) => i.href))
+    .filter((h) => isActive(path, h.split("?")[0]))
+    .sort((a, b) => b.length - a.length)[0];
 
   const nav = (
     <nav className="thin-scroll flex-1 space-y-6 overflow-y-auto px-3 py-5">
@@ -39,7 +47,7 @@ export function Shell({
           <div className="mb-2 px-3 text-[11px] font-semibold text-teal-200/60">{s.title}</div>
           <ul className="space-y-0.5">
             {s.items.map((i) => {
-              const active = isActive(path, i.href);
+              const active = i.href === activeHref;
               return (
                 <li key={i.href}>
                   <Link
@@ -69,9 +77,7 @@ export function Shell({
 
   const brand = (
     <div className="flex items-center gap-3 px-5 py-5">
-      <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-teal-400 to-brand text-lg font-bold text-white shadow-lg shadow-teal-900/30">
-        S
-      </div>
+      <Logo className="h-10 w-10 shrink-0 drop-shadow-lg" />
       <div className="leading-tight">
         <div className="text-[17px] font-bold text-white">{labels.brand}</div>
         <div className="text-[11.5px] text-teal-100/60">{labels.tagline}</div>
@@ -82,7 +88,7 @@ export function Shell({
   return (
     <div className="min-h-screen bg-canvas">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col bg-ink lg:flex">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[264px] flex-col bg-ink lg:flex print:!hidden">
         {brand}
         {nav}
       </aside>
@@ -103,9 +109,9 @@ export function Shell({
         </div>
       )}
 
-      <div className="lg:ps-[264px]">
+      <div className="lg:ps-[264px] print:!ps-0">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
+        <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/80 backdrop-blur-md print:hidden">
           <div className="flex h-16 items-center gap-3 px-4 md:px-8">
             <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label={labels.menu}>
               <Icon name="menu" />
@@ -128,7 +134,15 @@ export function Shell({
                 <Icon name="lang" className="h-4 w-4" />
                 {lang === "en" ? "العربية" : "English"}
               </a>
-              <Link href="/documents?expiring=1" className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" aria-label={labels.alerts}>
+              <a
+                href={`/theme?to=${theme === "dark" ? "light" : "dark"}&back=${encodeURIComponent(path)}`}
+                className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100"
+                aria-label={labels.theme}
+                title={labels.theme}
+              >
+                <Icon name={theme === "dark" ? "sun" : "moon"} className="h-[19px] w-[19px]" />
+              </a>
+              <Link href="/notifications" className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" aria-label={labels.alerts}>
                 <Icon name="bell" className="h-[19px] w-[19px]" />
                 {alerts > 0 && (
                   <span className="absolute end-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-coral px-1 text-[10px] font-bold text-white">
@@ -137,9 +151,7 @@ export function Shell({
                 )}
               </Link>
               <div className="ms-1 flex items-center gap-2.5 border-s border-slate-200 ps-3">
-                <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-brand to-ink text-sm font-semibold text-white">
-                  {initials}
-                </div>
+                <Avatar name={user.name} size={36} />
                 <div className="hidden leading-tight sm:block">
                   <div className="text-sm font-semibold text-slate-800">{user.name}</div>
                   <div className="text-[11.5px] text-slate-500">{user.role}</div>
@@ -153,7 +165,7 @@ export function Shell({
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1400px] px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <main className="mx-auto max-w-[1400px] px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   );

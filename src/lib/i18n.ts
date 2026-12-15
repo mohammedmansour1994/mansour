@@ -27,3 +27,9 @@ export async function getI18n() {
   const date = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString(locale) : "—");
   return { lang, t, locale, money, date };
 }
+
+/** Colour mode from the "theme" cookie. */
+export async function getTheme(): Promise<"light" | "dark"> {
+  const c = await cookies();
+  return c.get("theme")?.value === "dark" ? "dark" : "light";
+}

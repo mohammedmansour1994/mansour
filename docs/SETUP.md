@@ -6,7 +6,9 @@
 
 1. افتح [supabase.com](https://supabase.com) وأنشئ مشروعاً جديداً باسم `sumou` (المنطقة الأقرب: Frankfurt أو Mumbai).
 2. من القائمة الجانبية افتح **SQL Editor**، والصق محتوى الملف `supabase/migrations/0001_foundation.sql` كاملاً، ثم اضغط **Run**.
-   بعدها افتح استعلاماً جديداً والصق الملف `supabase/migrations/0002_general_ledger.sql` (النظام المالي والمحاسبي ودليل الحسابات) ثم **Run**. الترتيب مهم: 0001 ثم 0002.
+   بعدها افتح استعلاماً جديداً والصق الملف `supabase/migrations/0002_general_ledger.sql` (النظام المالي والمحاسبي ودليل الحسابات) ثم **Run**.
+   ثم استعلاماً ثالثاً والصق الملف `supabase/migrations/0003_spend_cycle.sql` (طلبات الصرف، السندات، كشوف حساب السائقين والموظفين، الصلاحيات المالية، الإشعارات، التدفقات النقدية) ثم **Run**. الترتيب مهم: 0001 ثم 0002 ثم 0003.
+   إن كان النظام يعمل عندك من قبل، يكفي تشغيل 0003 وحده.
 3. من **Authentication → Sign In / Providers**: أوقف خيار **Allow new users to sign up** (الدخول بالدعوة فقط).
 4. من **Authentication → URL Configuration**: ضع في **Site URL** رابط النظام (مثلاً `https://sumou.vercel.app`).
 5. من **Authentication → Emails → Templates**:

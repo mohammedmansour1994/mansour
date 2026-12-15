@@ -14,6 +14,9 @@ export type GlAccount = {
   suggested: boolean;
   is_active: boolean;
   sort: number;
+  subledger?: "employee" | "party" | null;
+  is_cash?: boolean;
+  cf_category?: "operating" | "investing" | "financing";
 };
 
 export const TYPE_LABELS: Record<AccType, string> = {
@@ -44,6 +47,9 @@ export const SOURCE_LABELS: Record<string, string> = {
   bank: "بنوك",
   reversal: "قيد عكسي",
   opening: "رصيد افتتاحي",
+  payment_voucher: "سند صرف",
+  receipt_voucher: "سند قبض",
+  employee: "حركة على حساب موظف",
 };
 
 export const accLabel = (a: Pick<GlAccount, "name_ar" | "name_en"> | undefined, lang: "ar" | "en") =>

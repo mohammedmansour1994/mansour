@@ -48,3 +48,132 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
 /* scrollbar in the sidebar */
 .thin-scroll::-webkit-scrollbar { width: 6px; }
 .thin-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.15); border-radius: 3px; }
+
+/* ---------------- Dark mode (screen only: printing always uses the light design) ---------------- */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --surface: #101c1b;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
+    --color-slate-50: #0c1716;
+    --color-slate-100: #13211f;
+    --color-slate-200: #1f302e;
+    --color-slate-300: #304441;
+    --color-slate-400: #5f7471;
+    --color-slate-500: #8b9d9a;
+    --color-slate-600: #a9b9b6;
+    --color-slate-700: #c5d1ce;
+    --color-slate-800: #dce5e3;
+    --color-slate-900: #edf3f1;
+    --color-slate-950: #f7faf9;
+  }
+  .dark body, .dark .bg-canvas { background-color: #091211; }
+  .dark body { color: var(--color-slate-900); }
+  .dark .bg-white, .dark .card { background-color: var(--surface); }
+  .dark .card { border-color: var(--color-slate-200); }
+  .dark .bg-white\/80 { background-color: rgb(16 28 27 / 0.82); }
+  .dark .bg-ink { background-color: #051312; }
+  .dark .text-ink { color: var(--color-slate-900); }
+  .dark .ring-white { --tw-ring-color: var(--surface); }
+  .dark .bg-slate-700 { background-color: #475569; }
+  .dark .text-brand { color: #34c3a9; }
+  .dark .bg-brand-50 { background-color: rgb(19 161 137 / 0.14); }
+  .dark .bg-emerald-50 { background-color: color-mix(in oklab, var(--color-emerald-500) 13%, transparent); }
+  .dark .bg-emerald-100 { background-color: color-mix(in oklab, var(--color-emerald-500) 20%, transparent); }
+  .dark .border-emerald-200 { border-color: color-mix(in oklab, var(--color-emerald-500) 35%, transparent); }
+  .dark .ring-emerald-200 { --tw-ring-color: color-mix(in oklab, var(--color-emerald-500) 35%, transparent); }
+  .dark .text-emerald-700, .dark .text-emerald-800, .dark .text-emerald-900 { color: var(--color-emerald-300); }
+  .dark .text-emerald-600 { color: var(--color-emerald-400); }
+  .dark .bg-teal-50 { background-color: color-mix(in oklab, var(--color-teal-500) 13%, transparent); }
+  .dark .bg-teal-100 { background-color: color-mix(in oklab, var(--color-teal-500) 20%, transparent); }
+  .dark .border-teal-200 { border-color: color-mix(in oklab, var(--color-teal-500) 35%, transparent); }
+  .dark .ring-teal-200 { --tw-ring-color: color-mix(in oklab, var(--color-teal-500) 35%, transparent); }
+  .dark .text-teal-700, .dark .text-teal-800, .dark .text-teal-900 { color: var(--color-teal-300); }
+  .dark .text-teal-600 { color: var(--color-teal-400); }
+  .dark .bg-rose-50 { background-color: color-mix(in oklab, var(--color-rose-500) 13%, transparent); }
+  .dark .bg-rose-100 { background-color: color-mix(in oklab, var(--color-rose-500) 20%, transparent); }
+  .dark .border-rose-200 { border-color: color-mix(in oklab, var(--color-rose-500) 35%, transparent); }
+  .dark .ring-rose-200 { --tw-ring-color: color-mix(in oklab, var(--color-rose-500) 35%, transparent); }
+  .dark .text-rose-700, .dark .text-rose-800, .dark .text-rose-900 { color: var(--color-rose-300); }
+  .dark .text-rose-600 { color: var(--color-rose-400); }
+  .dark .bg-red-50 { background-color: color-mix(in oklab, var(--color-red-500) 13%, transparent); }
+  .dark .bg-red-100 { background-color: color-mix(in oklab, var(--color-red-500) 20%, transparent); }
+  .dark .border-red-200 { border-color: color-mix(in oklab, var(--color-red-500) 35%, transparent); }
+  .dark .ring-red-200 { --tw-ring-color: color-mix(in oklab, var(--color-red-500) 35%, transparent); }
+  .dark .text-red-700, .dark .text-red-800, .dark .text-red-900 { color: var(--color-red-300); }
+  .dark .text-red-600 { color: var(--color-red-400); }
+  .dark .bg-amber-50 { background-color: color-mix(in oklab, var(--color-amber-500) 13%, transparent); }
+  .dark .bg-amber-100 { background-color: color-mix(in oklab, var(--color-amber-500) 20%, transparent); }
+  .dark .border-amber-200 { border-color: color-mix(in oklab, var(--color-amber-500) 35%, transparent); }
+  .dark .ring-amber-200 { --tw-ring-color: color-mix(in oklab, var(--color-amber-500) 35%, transparent); }
+  .dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: var(--color-amber-300); }
+  .dark .text-amber-600 { color: var(--color-amber-400); }
+  .dark .bg-sky-50 { background-color: color-mix(in oklab, var(--color-sky-500) 13%, transparent); }
+  .dark .bg-sky-100 { background-color: color-mix(in oklab, var(--color-sky-500) 20%, transparent); }
+  .dark .border-sky-200 { border-color: color-mix(in oklab, var(--color-sky-500) 35%, transparent); }
+  .dark .ring-sky-200 { --tw-ring-color: color-mix(in oklab, var(--color-sky-500) 35%, transparent); }
+  .dark .text-sky-700, .dark .text-sky-800, .dark .text-sky-900 { color: var(--color-sky-300); }
+  .dark .text-sky-600 { color: var(--color-sky-400); }
+  .dark .bg-blue-50 { background-color: color-mix(in oklab, var(--color-blue-500) 13%, transparent); }
+  .dark .bg-blue-100 { background-color: color-mix(in oklab, var(--color-blue-500) 20%, transparent); }
+  .dark .border-blue-200 { border-color: color-mix(in oklab, var(--color-blue-500) 35%, transparent); }
+  .dark .ring-blue-200 { --tw-ring-color: color-mix(in oklab, var(--color-blue-500) 35%, transparent); }
+  .dark .text-blue-700, .dark .text-blue-800, .dark .text-blue-900 { color: var(--color-blue-300); }
+  .dark .text-blue-600 { color: var(--color-blue-400); }
+  .dark .bg-indigo-50 { background-color: color-mix(in oklab, var(--color-indigo-500) 13%, transparent); }
+  .dark .bg-indigo-100 { background-color: color-mix(in oklab, var(--color-indigo-500) 20%, transparent); }
+  .dark .border-indigo-200 { border-color: color-mix(in oklab, var(--color-indigo-500) 35%, transparent); }
+  .dark .ring-indigo-200 { --tw-ring-color: color-mix(in oklab, var(--color-indigo-500) 35%, transparent); }
+  .dark .text-indigo-700, .dark .text-indigo-800, .dark .text-indigo-900 { color: var(--color-indigo-300); }
+  .dark .text-indigo-600 { color: var(--color-indigo-400); }
+  .dark .bg-violet-50 { background-color: color-mix(in oklab, var(--color-violet-500) 13%, transparent); }
+  .dark .bg-violet-100 { background-color: color-mix(in oklab, var(--color-violet-500) 20%, transparent); }
+  .dark .border-violet-200 { border-color: color-mix(in oklab, var(--color-violet-500) 35%, transparent); }
+  .dark .ring-violet-200 { --tw-ring-color: color-mix(in oklab, var(--color-violet-500) 35%, transparent); }
+  .dark .text-violet-700, .dark .text-violet-800, .dark .text-violet-900 { color: var(--color-violet-300); }
+  .dark .text-violet-600 { color: var(--color-violet-400); }
+  .dark .bg-green-50 { background-color: color-mix(in oklab, var(--color-green-500) 13%, transparent); }
+  .dark .bg-green-100 { background-color: color-mix(in oklab, var(--color-green-500) 20%, transparent); }
+  .dark .border-green-200 { border-color: color-mix(in oklab, var(--color-green-500) 35%, transparent); }
+  .dark .ring-green-200 { --tw-ring-color: color-mix(in oklab, var(--color-green-500) 35%, transparent); }
+  .dark .text-green-700, .dark .text-green-800, .dark .text-green-900 { color: var(--color-green-300); }
+  .dark .text-green-600 { color: var(--color-green-400); }
+  .dark .bg-orange-50 { background-color: color-mix(in oklab, var(--color-orange-500) 13%, transparent); }
+  .dark .bg-orange-100 { background-color: color-mix(in oklab, var(--color-orange-500) 20%, transparent); }
+  .dark .border-orange-200 { border-color: color-mix(in oklab, var(--color-orange-500) 35%, transparent); }
+  .dark .ring-orange-200 { --tw-ring-color: color-mix(in oklab, var(--color-orange-500) 35%, transparent); }
+  .dark .text-orange-700, .dark .text-orange-800, .dark .text-orange-900 { color: var(--color-orange-300); }
+  .dark .text-orange-600 { color: var(--color-orange-400); }
+  .dark .bg-yellow-50 { background-color: color-mix(in oklab, var(--color-yellow-500) 13%, transparent); }
+  .dark .bg-yellow-100 { background-color: color-mix(in oklab, var(--color-yellow-500) 20%, transparent); }
+  .dark .border-yellow-200 { border-color: color-mix(in oklab, var(--color-yellow-500) 35%, transparent); }
+  .dark .ring-yellow-200 { --tw-ring-color: color-mix(in oklab, var(--color-yellow-500) 35%, transparent); }
+  .dark .text-yellow-700, .dark .text-yellow-800, .dark .text-yellow-900 { color: var(--color-yellow-300); }
+  .dark .text-yellow-600 { color: var(--color-yellow-400); }
+  .dark .bg-cyan-50 { background-color: color-mix(in oklab, var(--color-cyan-500) 13%, transparent); }
+  .dark .bg-cyan-100 { background-color: color-mix(in oklab, var(--color-cyan-500) 20%, transparent); }
+  .dark .border-cyan-200 { border-color: color-mix(in oklab, var(--color-cyan-500) 35%, transparent); }
+  .dark .ring-cyan-200 { --tw-ring-color: color-mix(in oklab, var(--color-cyan-500) 35%, transparent); }
+  .dark .text-cyan-700, .dark .text-cyan-800, .dark .text-cyan-900 { color: var(--color-cyan-300); }
+  .dark .text-cyan-600 { color: var(--color-cyan-400); }
+  .dark .bg-purple-50 { background-color: color-mix(in oklab, var(--color-purple-500) 13%, transparent); }
+  .dark .bg-purple-100 { background-color: color-mix(in oklab, var(--color-purple-500) 20%, transparent); }
+  .dark .border-purple-200 { border-color: color-mix(in oklab, var(--color-purple-500) 35%, transparent); }
+  .dark .ring-purple-200 { --tw-ring-color: color-mix(in oklab, var(--color-purple-500) 35%, transparent); }
+  .dark .text-purple-700, .dark .text-purple-800, .dark .text-purple-900 { color: var(--color-purple-300); }
+  .dark .text-purple-600 { color: var(--color-purple-400); }
+  .dark .bg-pink-50 { background-color: color-mix(in oklab, var(--color-pink-500) 13%, transparent); }
+  .dark .bg-pink-100 { background-color: color-mix(in oklab, var(--color-pink-500) 20%, transparent); }
+  .dark .border-pink-200 { border-color: color-mix(in oklab, var(--color-pink-500) 35%, transparent); }
+  .dark .ring-pink-200 { --tw-ring-color: color-mix(in oklab, var(--color-pink-500) 35%, transparent); }
+  .dark .text-pink-700, .dark .text-pink-800, .dark .text-pink-900 { color: var(--color-pink-300); }
+  .dark .text-pink-600 { color: var(--color-pink-400); }
+  .dark .bg-lime-50 { background-color: color-mix(in oklab, var(--color-lime-500) 13%, transparent); }
+  .dark .bg-lime-100 { background-color: color-mix(in oklab, var(--color-lime-500) 20%, transparent); }
+  .dark .border-lime-200 { border-color: color-mix(in oklab, var(--color-lime-500) 35%, transparent); }
+  .dark .ring-lime-200 { --tw-ring-color: color-mix(in oklab, var(--color-lime-500) 35%, transparent); }
+  .dark .text-lime-700, .dark .text-lime-800, .dark .text-lime-900 { color: var(--color-lime-300); }
+  .dark .text-lime-600 { color: var(--color-lime-400); }
+  .dark input, .dark select, .dark textarea { color-scheme: dark; }
+  .dark ::placeholder { color: var(--color-slate-400); }
+}

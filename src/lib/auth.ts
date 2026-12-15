@@ -27,10 +27,17 @@ export type Profile = {
 
 export type Company = { id: string; name: string; name_en: string | null; is_parent: boolean };
 
+export type Cap =
+  | "pr.create" | "pr.view_all" | "pr.review" | "pr.approve"
+  | "voucher.issue" | "voucher.cancel" | "je.create" | "je.approve"
+  | "ledger.view" | "reports.view" | "reports.board" | "coa.manage" | "period.close" | "users.manage";
+
 export type Ctx = {
   profile: Profile;
   companies: Company[];
   can: (module: Module, action: Action) => boolean;
+  /** Fine-grained capability (role default + per-user override). The database enforces the same rules. */
+  has: (cap: Cap) => boolean;
 };
 
 /**
@@ -51,9 +58,11 @@ export const getCtx = cache(async (): Promise<Ctx> => {
     .single();
   if (!profile || !profile.is_active) redirect("/login?disabled=1");
 
-  const [{ data: perms }, { data: companies }] = await Promise.all([
+  const [{ data: perms }, { data: companies }, { data: roleCaps }, { data: userCaps }] = await Promise.all([
     supabase.from("role_permissions").select("*").eq("role", profile.role),
     supabase.from("companies").select("id, name, name_en, is_parent").order("is_parent", { ascending: false }).order("name"),
+    supabase.from("role_capabilities").select("cap").eq("role", profile.role),
+    supabase.from("user_capabilities").select("cap, granted").eq("user_id", profile.id),
   ]);
 
   const map = new Map<string, boolean>();
@@ -66,12 +75,26 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   const can = (module: Module, action: Action) =>
     profile.role === "gm" || map.get(`${module}:${action}`) === true;
 
-  return { profile: profile as Profile, companies: (companies ?? []) as Company[], can };
+  const caps = new Set((roleCaps ?? []).map((r) => r.cap as string));
+  for (const u of userCaps ?? []) {
+    if (u.granted) caps.add(u.cap);
+    else caps.delete(u.cap);
+  }
+  const has = (cap: Cap) => profile.role === "gm" || caps.has(cap);
+
+  return { profile: profile as Profile, companies: (companies ?? []) as Company[], can, has };
 });
 
 /** Use at the top of a page or server action. */
 export async function requirePerm(module: Module, action: Action = "view") {
   const ctx = await getCtx();
   if (!ctx.can(module, action)) redirect("/?denied=1");
+  return ctx;
+}
+
+/** Use at the top of a page or server action that needs a capability. */
+export async function requireCap(cap: Cap) {
+  const ctx = await getCtx();
+  if (!ctx.has(cap)) redirect("/?denied=1");
   return ctx;
 }

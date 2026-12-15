@@ -1,3 +1,4 @@
+import { peopleNames } from "@/lib/people";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { signedUrls } from "@/lib/storage";
 import { Badge, Card, Dl, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { entryAction } from "../../actions";
+import { Attachments } from "@/components/Attachments";
 
 const DECISION: Record<string, { label: string; icon: string; color: string }> = {
   submitted: { label: "أُرسل للاعتماد", icon: "send", color: "bg-amber-500" },
@@ -35,14 +37,11 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
       .order("line_no"),
     supabase.from("journal_approvals").select("*").eq("entry_id", id).order("at"),
   ]);
+  // a voucher entry: link to the voucher and show its documents and the request's documents too
+  const { data: voucher } = await supabase.from("vouchers").select("id, voucher_no, request_id").or(`entry_id.eq.${id},cancel_entry_id.eq.${id}`).maybeSingle();
   const actorIds = [...new Set([e.created_by, ...(hist ?? []).map((h) => h.actor)].filter(Boolean))];
-  const { data: people } = actorIds.length
-    ? await supabase.from("profiles").select("id, full_name, email").in("id", actorIds)
-    : { data: [] };
-  const who = (uid: string | null) => {
-    const p = (people ?? []).find((x) => x.id === uid);
-    return p ? p.full_name || p.email : "—";
-  };
+  const names = await peopleNames(supabase, actorIds);
+  const who = (uid: string | null) => (uid && names.get(uid)) || "—";
   const attachment = e.attachment_path ? (await signedUrls(supabase, [e.attachment_path])).get(e.attachment_path) : null;
   const company = ctx.companies.find((c) => c.id === e.company_id);
   const st = STATUS_BADGES[e.status];
@@ -183,6 +182,9 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
                     "—"
                   ),
                 ],
+                ...(voucher
+                  ? [[t("السند"), <Link key="v" href={`/finance/vouchers/${voucher.id}`} className="font-semibold text-brand hover:underline" dir="ltr">{voucher.voucher_no}</Link>] as [string, React.ReactNode]]
+                  : []),
                 ...(e.reverses_entry_id
                   ? [[t("يعكس القيد"), <Link key="r" href={`/finance/journal/${e.reverses_entry_id}`} className="text-brand hover:underline">{t("فتح")}</Link>] as [string, React.ReactNode]]
                   : []),
@@ -192,6 +194,18 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
               ]}
             />
           </Card>
+
+          <Attachments
+            entityType="journal_entry"
+            entityIds={[
+              { type: "journal_entry", id: e.id },
+              ...(voucher ? [{ type: "voucher", id: voucher.id }] : []),
+              ...(voucher?.request_id ? [{ type: "payment_request", id: voucher.request_id }] : []),
+            ]}
+            companyId={e.company_id}
+            back={`/finance/journal/${e.id}`}
+            canAdd={canAct && !voucher}
+          />
 
           <Card title={t("مسار الاعتماد والتدقيق")}>
             <ol className="relative space-y-5 border-s-2 border-slate-100 ps-6">

@@ -4,6 +4,7 @@ import { getI18n } from "@/lib/i18n";
 import { EMP_STATUS_LABELS, JOB_TYPE_LABELS } from "@/lib/labels";
 import { ButtonLink, Kpi, PageHeader } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
+import { signedUrls } from "@/lib/storage";
 
 export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
   const ctx = await requirePerm("hr", "view");
@@ -13,13 +14,15 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   const { data } = await supabase
     .from("employees")
     .select(
-      "id, full_name_ar, full_name_en, employee_no, job_type, status, phone, nationality, residency_expiry, license_expiry, company_id, driver_groups!employees_group_fk(name)",
+      "id, full_name_ar, full_name_en, employee_no, job_type, status, phone, nationality, photo_path, residency_expiry, license_expiry, company_id, driver_groups!employees_group_fk(name)",
     )
     .order("full_name_ar")
     .limit(10000);
   const cname = new Map(ctx.companies.map((c) => [c.id, lang === "en" ? c.name_en || c.name : c.name]));
+  const photos = await signedUrls(supabase, (data ?? []).map((r) => r.photo_path).filter(Boolean) as string[]);
   const rows = (data ?? []).map((r) => ({
     id: r.id,
+    photo: r.photo_path ? (photos.get(r.photo_path) ?? "") : "",
     name: lang === "en" ? r.full_name_en || r.full_name_ar : r.full_name_ar,
     no: r.employee_no ?? "",
     job: r.job_type,
@@ -58,7 +61,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
         exportName="employees"
         rows={initialType ? rows.filter((r) => r.job === initialType) : rows}
         columns={[
-          { key: "name", label: t("الاسم"), href: "/employees/{id}", bold: true },
+          { key: "name", label: t("الاسم"), href: "/employees/{id}", bold: true, avatar: "photo" },
           { key: "no", label: t("الرقم الوظيفي"), type: "ltr" },
           { key: "job", label: t("الوظيفة"), type: "badge", badges: badge(JOB_TYPE_LABELS, { driver: "blue", supervisor: "violet", admin: "slate" }) },
           { key: "group", label: t("المجموعة") },

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Avatar } from "./Avatar";
 import { useMemo, useState } from "react";
 import { Icon } from "./Icon";
 
@@ -22,6 +23,7 @@ export type Column = {
   href?: string; // pattern like "/employees/{id}"
   badges?: Record<string, { label: string; tone: Tone }>;
   bold?: boolean;
+  avatar?: string; // row key holding a photo URL: shows a round photo (or initials) before the text
 };
 export type Filter = { key: string; label: string; options: { value: string; label: string }[] };
 export type Row = Record<string, string | number | null | undefined>;
@@ -99,6 +101,21 @@ export function DataTable({
       if (n <= 30) return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONES.amber}`}>{v} · {L.left(n)}</span>;
       return <span className="num">{v}</span>;
     }
+    const text = v == null || v === "" ? "—" : String(v);
+    if (c.avatar) {
+      const src = r[c.avatar];
+      return (
+        <span className="flex items-center gap-2.5">
+          <Avatar name={text} src={src ? String(src) : null} size={34} />
+          {plain({ ...c, avatar: undefined }, r)}
+        </span>
+      );
+    }
+    return plain(c, r);
+  }
+
+  function plain(c: Column, r: Row) {
+    const v = r[c.key];
     const text = v == null || v === "" ? "—" : String(v);
     if (c.href) {
       let missing = false;

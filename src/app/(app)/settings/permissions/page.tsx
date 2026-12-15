@@ -43,6 +43,10 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/sett
   return (
     <div>
       <PageHeader module="admin" icon="permissions" title={t("الصلاحيات")} subtitle={t("ما يستطيع كل دور فعله في كل قسم. المدير العام له كل الصلاحيات دائماً.")} />
+      <a href="/settings/capabilities" className="mb-4 flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 hover:shadow">
+        {t("الصلاحيات المالية التفصيلية (طلب، مراجعة، اعتماد، صرف، تقارير) في صفحة مستقلة")}
+        <span aria-hidden>←</span>
+      </a>
       <Flash ok={sp.ok ? t("تم حفظ الصلاحيات.") : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
       <form action={savePermissions} className="space-y-6">
         {EDITABLE_ROLES.map((role) => (

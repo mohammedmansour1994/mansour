@@ -16,6 +16,7 @@ export async function EntityForm({
   dynamicOptions = {},
   submitLabel,
   hidden = {},
+  prefix,
 }: {
   sections: Section[];
   action: (fd: FormData) => Promise<void>;
@@ -23,6 +24,7 @@ export async function EntityForm({
   dynamicOptions?: Partial<Record<"company" | "group" | "supervisor", Opt[]>>;
   submitLabel?: string;
   hidden?: Record<string, string>;
+  prefix?: React.ReactNode;
 }) {
   const t = await getT();
   return (
@@ -30,6 +32,7 @@ export async function EntityForm({
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
+      {prefix}
       {sections.map((s) => (
         <fieldset key={s.title} className="card rise-2 p-5 md:p-6">
           <legend className="px-2 text-base font-semibold text-slate-800">{t(s.title)}</legend>

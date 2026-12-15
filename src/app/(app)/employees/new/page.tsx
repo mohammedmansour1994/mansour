@@ -22,6 +22,15 @@ export default async function NewEmployeePage({ searchParams }: PageProps<"/empl
         dynamicOptions={opts}
         values={{ job_type: type, status: "active", company_id: opts.company[0]?.value }}
         submitLabel={t("إضافة")}
+        prefix={
+          <fieldset className="card rise p-5 md:p-6">
+            <legend className="px-2 text-base font-semibold text-slate-800">{t("الصورة الشخصية")}</legend>
+            <label className="block">
+              <span className="mb-1 block text-sm text-slate-600">{t("صورة السائق / الموظف (اختياري، حتى 5 ميغابايت)")}</span>
+              <input type="file" name="photo" accept="image/*" className="text-sm file:me-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm" />
+            </label>
+          </fieldset>
+        }
       />
     </div>
   );
