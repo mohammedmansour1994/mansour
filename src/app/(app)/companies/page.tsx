@@ -5,32 +5,34 @@ import { Badge, Card, Flash, PageHeader, Table, Td } from "@/components/ui";
 import { CompanyFields } from "@/components/CompanyFields";
 import { SubmitButton } from "@/components/SubmitButton";
 import { saveCompany } from "./actions";
+import { getT } from "@/lib/i18n";
 
 export default async function CompaniesPage({ searchParams }: PageProps<"/companies">) {
+  const t = await getT();
   const ctx = await requirePerm("admin", "view");
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: companies } = await supabase.from("companies").select("*").order("is_parent", { ascending: false }).order("name");
   return (
     <div>
-      <PageHeader title="الشركات" subtitle="الشركة الأم والشركات التابعة" />
-      <Flash ok={sp.ok ? "تم الحفظ." : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
-      <Table head={["الشركة", "بالإنجليزي", "السجل التجاري", ""]} empty={!companies?.length}>
+      <PageHeader module="admin" icon="companies" title={t("الشركات")} subtitle={t("الشركة الأم والشركات التابعة")} />
+      <Flash ok={sp.ok ? t("تم الحفظ.") : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
+      <Table head={[t("الشركة"), t("بالإنجليزي"), t("السجل التجاري"), ""]} empty={!companies?.length}>
         {(companies ?? []).map((c) => (
           <tr key={c.id}>
             <Td><Link href={`/companies/${c.id}`} className="font-medium text-teal-700 hover:underline">{c.name}</Link></Td>
             <Td><span dir="ltr">{c.name_en ?? "—"}</span></Td>
             <Td>{c.cr_number ?? "—"}</Td>
-            <Td>{c.is_parent ? <Badge tone="teal">الشركة الأم</Badge> : <Badge>تابعة</Badge>}</Td>
+            <Td>{c.is_parent ? <Badge tone="teal">{t("الشركة الأم")}</Badge> : <Badge>{t("تابعة")}</Badge>}</Td>
           </tr>
         ))}
       </Table>
       {ctx.can("admin", "edit") && (
         <div className="mt-6">
-          <Card title="إضافة شركة تابعة">
+          <Card title={t("إضافة شركة تابعة")}>
             <form action={saveCompany} className="space-y-4">
               <CompanyFields />
-              <SubmitButton>إضافة</SubmitButton>
+              <SubmitButton>{t("إضافة")}</SubmitButton>
             </form>
           </Card>
         </div>

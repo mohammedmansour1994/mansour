@@ -1,82 +1,82 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n";
 import { signedUrls } from "@/lib/storage";
 import { ENTITY_LABELS } from "@/lib/labels";
-import { dateInDays, upcomingExpiries } from "@/lib/expiries";
-import { Card, ExpiryBadge, PageHeader, Table, Td, btnSecondaryCls, inputCls } from "@/components/ui";
+import { dateInDays } from "@/lib/expiries";
+import { Kpi, PageHeader } from "@/components/ui";
+import { DataTable } from "@/components/DataTable";
 
 export default async function DocumentsPage({ searchParams }: PageProps<"/documents">) {
   const ctx = await requirePerm("documents", "view");
   const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q.replace(/[,()%*\\.:]/g, " ").trim() : "";
-  const entity = typeof sp.entity === "string" ? sp.entity : "";
+  const { t, lang, date } = await getI18n();
   const expiring = sp.expiring === "1";
   const supabase = await createClient();
 
-  let query = supabase.from("documents").select("*").order("created_at", { ascending: false }).limit(300);
-  if (q) query = query.or(["doc_type", "doc_no", "file_name", "notes"].map((c) => `${c}.ilike.*${q}*`).join(","));
-  if (entity) query = query.eq("entity_type", entity);
+  let query = supabase.from("documents").select("*").order("created_at", { ascending: false }).limit(5000);
   if (expiring) query = query.lte("expiry_date", dateInDays(30)).order("expiry_date");
-  const [{ data: docs }, expiries] = await Promise.all([query, expiring ? upcomingExpiries(ctx, 30) : Promise.resolve([])]);
+  const { data: docs } = await query;
 
-  // Names of the records each document belongs to
   const empIds = (docs ?? []).filter((d) => d.entity_type === "employee").map((d) => d.entity_id);
   const vehIds = (docs ?? []).filter((d) => d.entity_type === "vehicle").map((d) => d.entity_id);
   const [{ data: emps }, { data: vehs }] = await Promise.all([
-    empIds.length ? supabase.from("employees").select("id, full_name_ar").in("id", empIds) : Promise.resolve({ data: [] }),
+    empIds.length ? supabase.from("employees").select("id, full_name_ar, full_name_en").in("id", empIds) : Promise.resolve({ data: [] }),
     vehIds.length ? supabase.from("vehicles").select("id, plate_no").in("id", vehIds) : Promise.resolve({ data: [] }),
   ]);
   const names = new Map<string, string>();
-  for (const e of (emps ?? []) as { id: string; full_name_ar: string }[]) names.set(e.id, e.full_name_ar);
-  for (const v of (vehs ?? []) as { id: string; plate_no: string }[]) names.set(v.id, `سيارة ${v.plate_no}`);
-  for (const c of ctx.companies) names.set(c.id, c.name);
+  for (const e of (emps ?? []) as { id: string; full_name_ar: string; full_name_en: string | null }[])
+    names.set(e.id, lang === "en" ? e.full_name_en || e.full_name_ar : e.full_name_ar);
+  for (const v of (vehs ?? []) as { id: string; plate_no: string }[]) names.set(v.id, `${t("سيارة")} ${v.plate_no}`);
+  for (const c of ctx.companies) names.set(c.id, lang === "en" ? c.name_en || c.name : c.name);
   const urls = await signedUrls(supabase, (docs ?? []).map((d) => d.file_path).filter(Boolean));
-  const href = (t: string, id: string) => (t === "employee" ? `/employees/${id}` : t === "vehicle" ? `/vehicles/${id}` : `/companies/${id}`);
+  const href = (k: string, id: string) => (k === "employee" ? `/employees/${id}` : k === "vehicle" ? `/vehicles/${id}` : `/companies/${id}`);
+  const soon = dateInDays(30);
+  const today = dateInDays(0);
+
+  const rows = (docs ?? []).map((d) => ({
+    id: d.id,
+    type: t(d.doc_type),
+    entity: d.entity_type,
+    who: names.get(d.entity_id) ?? t(ENTITY_LABELS[d.entity_type]),
+    who_href: href(d.entity_type, d.entity_id),
+    no: d.doc_no ?? "",
+    expiry: d.expiry_date,
+    file: d.file_path && urls.get(d.file_path) ? d.file_name ?? t("فتح") : "",
+    url: d.file_path ? urls.get(d.file_path) ?? "" : "",
+    added: date(d.created_at),
+  }));
 
   return (
     <div>
-      <PageHeader title="المستندات" subtitle="لإضافة مستند افتح ملف الموظف أو السيارة أو الشركة" />
-      <form className="mb-4 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="بحث في المستندات…" className={`${inputCls} max-w-xs`} />
-        <select name="entity" defaultValue={entity} className={`${inputCls} max-w-[10rem]`}>
-          <option value="">الكل</option>
-          {Object.entries(ENTITY_LABELS).map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="expiring" value="1" defaultChecked={expiring} /> المنتهي وما ينتهي خلال 30 يوماً
-        </label>
-        <button className={btnSecondaryCls}>تصفية</button>
-      </form>
-
-      {expiring && expiries.length > 0 && (
-        <Card title="تواريخ انتهاء من بيانات الموظفين والسيارات">
-          <Table head={["البند", "الخاص بـ", "تاريخ الانتهاء"]}>
-            {expiries.filter((e) => e.who !== "مستند").map((e, i) => (
-              <tr key={i}>
-                <Td>{e.label}</Td>
-                <Td><Link href={e.href} className="text-teal-700 hover:underline">{e.who}</Link></Td>
-                <Td><ExpiryBadge date={e.date} /></Td>
-              </tr>
-            ))}
-          </Table>
-        </Card>
-      )}
-
-      <Table head={["النوع", "الخاص بـ", "الرقم", "تاريخ الانتهاء", "الملف", "أضيف في"]} empty={!docs?.length}>
-        {(docs ?? []).map((d) => (
-          <tr key={d.id}>
-            <Td>{d.doc_type}</Td>
-            <Td><Link href={href(d.entity_type, d.entity_id)} className="text-teal-700 hover:underline">{names.get(d.entity_id) ?? ENTITY_LABELS[d.entity_type]}</Link></Td>
-            <Td>{d.doc_no ?? "—"}</Td>
-            <Td><ExpiryBadge date={d.expiry_date} /></Td>
-            <Td>{d.file_path && urls.get(d.file_path) ? <a href={urls.get(d.file_path)} target="_blank" className="text-teal-700 underline">{d.file_name ?? "فتح"}</a> : "—"}</Td>
-            <Td>{new Date(d.created_at).toLocaleDateString("ar-KW")}</Td>
-          </tr>
-        ))}
-      </Table>
+      <PageHeader
+        module="documents"
+        icon="documents"
+        title={expiring ? t("مستندات منتهية أو تنتهي قريباً") : t("المستندات")}
+        subtitle={t("لإضافة مستند افتح ملف الموظف أو السيارة أو الشركة")}
+      />
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Kpi module="documents" icon="documents" label={t("إجمالي المستندات")} value={rows.length} href="/documents" />
+        <Kpi module="documents" icon="bad" label={t("منتهية")} value={rows.filter((r) => r.expiry && r.expiry < today).length} negative href="/documents?expiring=1" />
+        <Kpi module="documents" icon="clock" label={t("تنتهي خلال 30 يوماً")} value={rows.filter((r) => r.expiry && r.expiry >= today && r.expiry <= soon).length} href="/documents?expiring=1" />
+      </div>
+      <DataTable
+        lang={lang}
+        exportName="documents"
+        rows={rows}
+        columns={[
+          { key: "type", label: t("النوع"), bold: true },
+          { key: "who", label: t("الخاص بـ"), href: "{who_href}" },
+          { key: "no", label: t("الرقم"), type: "ltr" },
+          { key: "expiry", label: t("تاريخ الانتهاء"), type: "expiry" },
+          { key: "file", label: t("الملف"), href: "{url}" },
+          { key: "added", label: t("أضيف في") },
+        ]}
+        filters={[
+          { key: "entity", label: t("الخاص بـ"), options: Object.entries(ENTITY_LABELS).map(([value, l]) => ({ value, label: t(l) })) },
+          { key: "type", label: t("النوع"), options: [...new Set(rows.map((r) => r.type))].map((x) => ({ value: x, label: x })) },
+        ]}
+      />
     </div>
   );
 }

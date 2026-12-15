@@ -1,59 +1,78 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
+import { getI18n } from "@/lib/i18n";
 import { OWNERSHIP_LABELS, VEHICLE_STATUS_LABELS, VEHICLE_TYPE_LABELS } from "@/lib/labels";
-import { Badge, ButtonLink, ExpiryBadge, PageHeader, Table, Td, btnSecondaryCls, inputCls } from "@/components/ui";
+import { ButtonLink, Kpi, PageHeader } from "@/components/ui";
+import { DataTable } from "@/components/DataTable";
 
-export default async function VehiclesPage({ searchParams }: PageProps<"/vehicles">) {
+export default async function VehiclesPage() {
   const ctx = await requirePerm("fleet", "view");
-  const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q.replace(/[,()%*\\.:]/g, " ").trim() : "";
-  const status = typeof sp.status === "string" ? sp.status : "";
+  const { t, lang, money } = await getI18n();
   const supabase = await createClient();
-  let query = supabase
+  const { data } = await supabase
     .from("vehicles")
-    .select("id, plate_no, vehicle_type, make, model, year, ownership, status, monthly_rent, registration_expiry, insurance_expiry, employees!vehicles_current_driver_id_fkey(id, full_name_ar)")
+    .select("id, plate_no, vehicle_type, make, model, year, ownership, status, monthly_rent, registration_expiry, insurance_expiry, current_driver_id, employees!vehicles_current_driver_id_fkey(id, full_name_ar, full_name_en)")
     .order("plate_no")
-    .limit(500);
-  if (q) query = query.or(["plate_no", "make", "model", "chassis_no"].map((c) => `${c}.ilike.*${q}*`).join(","));
-  if (status) query = query.eq("status", status);
-  const { data: rows } = await query;
+    .limit(10000);
+  const rows = (data ?? []).map((r) => {
+    const d = r.employees as unknown as { id: string; full_name_ar: string; full_name_en: string | null } | null;
+    return {
+      id: r.id,
+      plate: r.plate_no,
+      type: r.vehicle_type,
+      model: [r.make, r.model, r.year].filter(Boolean).join(" "),
+      ownership: r.ownership,
+      rent: r.monthly_rent != null ? Number(r.monthly_rent) : null,
+      driver: d ? (lang === "en" ? d.full_name_en || d.full_name_ar : d.full_name_ar) : t("غير مسلّمة"),
+      driver_id: d?.id ?? "",
+      status: r.status,
+      registration: r.registration_expiry,
+      insurance: r.insurance_expiry,
+    };
+  });
+  const active = rows.filter((r) => r.status === "active");
+  const rentTotal = rows.filter((r) => r.status !== "returned").reduce((s, r) => s + (r.rent ?? 0), 0);
+  const badge = (m: Record<string, string>, tones: Record<string, "green" | "amber" | "red" | "slate" | "blue" | "violet">) =>
+    Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { label: t(v), tone: tones[k] ?? "slate" }]));
+  const opts = (m: Record<string, string>) => Object.entries(m).map(([value, l]) => ({ value, label: t(l) }));
 
   return (
     <div>
       <PageHeader
-        title="الأسطول"
-        subtitle={`${rows?.length ?? 0} مركبة`}
-        actions={ctx.can("fleet", "create") && <ButtonLink href="/vehicles/new">+ إضافة سيارة</ButtonLink>}
+        module="fleet"
+        icon="vehicles"
+        title={t("الأسطول")}
+        subtitle={t("بيانات السيارات وصورها والسائق المستلم لكل سيارة")}
+        actions={ctx.can("fleet", "create") && <ButtonLink href="/vehicles/new" icon="plus">{t("إضافة سيارة")}</ButtonLink>}
       />
-      <form className="mb-4 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="بحث: رقم اللوحة، الماركة…" className={`${inputCls} max-w-xs`} />
-        <select name="status" defaultValue={status} className={`${inputCls} max-w-[10rem]`}>
-          <option value="">كل الحالات</option>
-          {Object.entries(VEHICLE_STATUS_LABELS).map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <button className={btnSecondaryCls}>تصفية</button>
-      </form>
-      <Table head={["اللوحة", "النوع", "الماركة / الموديل", "الملكية", "الإيجار الشهري", "السائق الحالي", "الحالة", "انتهاء الاستمارة", "انتهاء التأمين"]} empty={!rows?.length}>
-        {(rows ?? []).map((r) => {
-          const drv = r.employees as unknown as { id: string; full_name_ar: string } | null;
-          return (
-            <tr key={r.id} className="hover:bg-slate-50">
-              <Td><Link href={`/vehicles/${r.id}`} className="font-medium text-teal-700 hover:underline">{r.plate_no}</Link></Td>
-              <Td>{VEHICLE_TYPE_LABELS[r.vehicle_type]}</Td>
-              <Td>{[r.make, r.model, r.year].filter(Boolean).join(" ") || "—"}</Td>
-              <Td>{OWNERSHIP_LABELS[r.ownership]}</Td>
-              <Td>{r.monthly_rent != null ? `${r.monthly_rent} د.ك` : "—"}</Td>
-              <Td>{drv ? <Link href={`/employees/${drv.id}`} className="hover:underline">{drv.full_name_ar}</Link> : <span className="text-slate-400">غير مسلّمة</span>}</Td>
-              <Td><Badge tone={r.status === "active" ? "green" : "amber"}>{VEHICLE_STATUS_LABELS[r.status]}</Badge></Td>
-              <Td><ExpiryBadge date={r.registration_expiry} /></Td>
-              <Td><ExpiryBadge date={r.insurance_expiry} /></Td>
-            </tr>
-          );
-        })}
-      </Table>
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Kpi module="fleet" icon="vehicles" label={t("إجمالي المركبات")} value={rows.length} />
+        <Kpi module="fleet" icon="ok" label={t("تعمل الآن")} value={active.length} />
+        <Kpi module="fleet" icon="bad" label={t("سيارات بدون سائق")} value={active.filter((r) => !r.driver_id).length} negative={active.some((r) => !r.driver_id)} />
+        <Kpi module="fleet" icon="money" label={t("إجمالي الإيجار الشهري")} value={money(rentTotal)} />
+      </div>
+      <DataTable
+        lang={lang}
+        currency={t("د.ك")}
+        exportName="vehicles"
+        rows={rows}
+        columns={[
+          { key: "plate", label: t("اللوحة"), href: "/vehicles/{id}", bold: true, type: "ltr" },
+          { key: "type", label: t("النوع"), type: "badge", badges: badge(VEHICLE_TYPE_LABELS, { car: "blue", motorbike: "violet", van: "slate" }) },
+          { key: "model", label: t("الماركة / الموديل") },
+          { key: "ownership", label: t("الملكية"), type: "badge", badges: badge(OWNERSHIP_LABELS, { owned: "green", rented: "amber" }) },
+          { key: "rent", label: t("الإيجار الشهري"), type: "money" },
+          { key: "driver", label: t("السائق الحالي") },
+          { key: "status", label: t("الحالة"), type: "badge", badges: badge(VEHICLE_STATUS_LABELS, { active: "green", maintenance: "amber", stopped: "red", returned: "slate" }) },
+          { key: "registration", label: t("انتهاء الاستمارة"), type: "expiry" },
+          { key: "insurance", label: t("انتهاء التأمين"), type: "expiry" },
+        ]}
+        filters={[
+          { key: "status", label: t("الحالة"), options: opts(VEHICLE_STATUS_LABELS) },
+          { key: "type", label: t("النوع"), options: opts(VEHICLE_TYPE_LABELS) },
+          { key: "ownership", label: t("الملكية"), options: opts(OWNERSHIP_LABELS) },
+        ]}
+      />
     </div>
   );
 }

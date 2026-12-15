@@ -5,16 +5,17 @@ import type { ReactNode } from "react";
 
 export function SubmitButton({ children, className }: { children: ReactNode; className?: string }) {
   const { pending } = useFormStatus();
+  const en = typeof document !== "undefined" && document.documentElement.lang === "en";
   return (
     <button
       type="submit"
       disabled={pending}
       className={
         className ??
-        "rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+        "inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-semibold text-white shadow-sm shadow-brand/20 transition hover:bg-brand-600 active:scale-[.98] disabled:opacity-50"
       }
     >
-      {pending ? "جارٍ الحفظ…" : children}
+      {pending ? (en ? "Saving…" : "جارٍ الحفظ…") : children}
     </button>
   );
 }

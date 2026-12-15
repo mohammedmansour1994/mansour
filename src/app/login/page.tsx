@@ -1,42 +1,90 @@
 import { signIn, forgotPassword } from "./actions";
-import { inputCls } from "@/components/ui";
+import { btnCls, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
+import { Icon } from "@/components/Icon";
+import { getI18n } from "@/lib/i18n";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { t, lang } = await getI18n();
   const sp = await searchParams;
+  const features = [
+    { icon: "finance", text: t("محاسبة كاملة بالقيد المزدوج واعتماد متعدد المستويات") },
+    { icon: "employees", text: t("ملفات الموظفين والسائقين والمستندات وتنبيهات الانتهاء") },
+    { icon: "vehicles", text: t("الأسطول والتسليم والاستلام بالصور") },
+    { icon: "income", text: t("ربحية كل سائق وسيارة ومنصة") },
+  ];
+  const msg = (cls: string, text: string) => <p className={`mb-4 rounded-xl p-3 text-sm ${cls}`}>{text}</p>;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-teal-900 to-teal-700 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-xl">
-        <h1 className="text-center text-2xl font-bold text-teal-900">نظام سمو</h1>
-        <p className="mb-6 text-center text-sm text-slate-500">سمو العالمية لتوصيل الطلبات</p>
+    <div className="grid min-h-screen lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -end-32 -top-32 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -start-20 h-96 w-96 rounded-full bg-coral/20 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-xl font-bold ring-1 ring-white/20">S</div>
+          <div>
+            <div className="text-lg font-bold">{t("نظام سمو")}</div>
+            <div className="text-xs text-white/60">{t("سمو العالمية لتوصيل الطلبات")}</div>
+          </div>
+        </div>
+        <div className="relative">
+          <h2 className="rise mb-8 max-w-md text-4xl font-bold leading-tight">{t("كل عمليات الشركة في مكان واحد")}</h2>
+          <ul className="space-y-4">
+            {features.map((f) => (
+              <li key={f.icon} className="rise-2 flex items-center gap-3 text-white/85">
+                <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">
+                  <Icon name={f.icon} className="h-[18px] w-[18px]" />
+                </span>
+                {f.text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="relative text-xs text-white/40">© {new Date().getFullYear()} Sumou International</div>
+      </div>
 
-        {sp.error && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">البريد أو كلمة المرور غير صحيحة.</p>}
-        {sp.disabled && <p className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">هذا الحساب معطّل. تواصل مع الإدارة.</p>}
-        {sp.sent && <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">إن كان البريد مسجلاً، وصلك رابط لتعيين كلمة المرور.</p>}
+      <div className="flex items-center justify-center bg-canvas p-6">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 flex items-center justify-between">
+            <div className="lg:hidden">
+              <div className="text-xl font-bold text-ink">{t("نظام سمو")}</div>
+              <div className="text-xs text-slate-500">{t("سمو العالمية لتوصيل الطلبات")}</div>
+            </div>
+            <a
+              href={`/lang?to=${lang === "en" ? "ar" : "en"}&back=/login`}
+              className="ms-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            >
+              <Icon name="lang" className="h-4 w-4" />
+              {lang === "en" ? "العربية" : "English"}
+            </a>
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900">{t("تسجيل الدخول")}</h1>
+          <p className="mb-6 mt-1 text-sm text-slate-500">{t("أدخل بريدك وكلمة المرور للمتابعة")}</p>
 
-        <form action={signIn} className="space-y-4">
-          <label className="block">
-            <span className="mb-1 block text-sm text-slate-600">البريد الإلكتروني</span>
-            <input name="email" type="email" required dir="ltr" className={inputCls} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-sm text-slate-600">كلمة المرور</span>
-            <input name="password" type="password" required dir="ltr" className={inputCls} />
-          </label>
-          <SubmitButton className="w-full rounded-lg bg-teal-700 py-2.5 text-white hover:bg-teal-800 disabled:opacity-50">
-            دخول
-          </SubmitButton>
-        </form>
+          {sp.error && msg("bg-rose-50 text-rose-700", t("البريد أو كلمة المرور غير صحيحة."))}
+          {sp.disabled && msg("bg-rose-50 text-rose-700", t("هذا الحساب معطّل. تواصل مع الإدارة."))}
+          {sp.sent && msg("bg-emerald-50 text-emerald-700", t("إن كان البريد مسجلاً، وصلك رابط لتعيين كلمة المرور."))}
 
-        <details className="mt-6 text-sm">
-          <summary className="cursor-pointer text-teal-700">نسيت كلمة المرور؟</summary>
-          <form action={forgotPassword} className="mt-3 space-y-2">
-            <input name="email" type="email" required dir="ltr" placeholder="البريد الإلكتروني" className={inputCls} />
-            <SubmitButton className="w-full rounded-lg border border-teal-700 py-2 text-teal-700 hover:bg-teal-50">
-              أرسل رابط التعيين
-            </SubmitButton>
+          <form action={signIn} className="space-y-4">
+            <label className="block">
+              <span className="mb-1.5 block text-[13px] font-medium text-slate-600">{t("البريد الإلكتروني")}</span>
+              <input name="email" type="email" required dir="ltr" className={inputCls} />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-[13px] font-medium text-slate-600">{t("كلمة المرور")}</span>
+              <input name="password" type="password" required dir="ltr" className={inputCls} />
+            </label>
+            <SubmitButton className={`${btnCls} h-11 w-full justify-center`}>{t("دخول")}</SubmitButton>
           </form>
-        </details>
+
+          <details className="mt-6 text-sm">
+            <summary className="cursor-pointer font-medium text-brand">{t("نسيت كلمة المرور؟")}</summary>
+            <form action={forgotPassword} className="mt-3 space-y-2">
+              <input name="email" type="email" required dir="ltr" placeholder={t("البريد الإلكتروني")} className={inputCls} />
+              <SubmitButton className="h-10 w-full rounded-xl border border-brand text-brand hover:bg-teal-50">{t("أرسل رابط التعيين")}</SubmitButton>
+            </form>
+          </details>
+        </div>
       </div>
     </div>
   );

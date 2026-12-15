@@ -1,98 +1,80 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
-import { formOptions } from "@/lib/options";
+import { getI18n } from "@/lib/i18n";
 import { EMP_STATUS_LABELS, JOB_TYPE_LABELS } from "@/lib/labels";
-import { Badge, ButtonLink, ExpiryBadge, PageHeader, Table, Td, btnSecondaryCls, inputCls } from "@/components/ui";
+import { ButtonLink, Kpi, PageHeader } from "@/components/ui";
+import { DataTable } from "@/components/DataTable";
 
 export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
   const ctx = await requirePerm("hr", "view");
   const sp = await searchParams;
-  const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  // strip characters that have meaning in PostgREST filter syntax
-  const safeQ = q.replace(/[,()%*\\.:]/g, " ").trim();
-  const type = typeof sp.type === "string" ? sp.type : "";
-  const company = typeof sp.company === "string" ? sp.company : "";
-  const group = typeof sp.group === "string" ? sp.group : "";
-  const status = typeof sp.status === "string" ? sp.status : "";
-
+  const { t, lang } = await getI18n();
   const supabase = await createClient();
-  let query = supabase
+  const { data } = await supabase
     .from("employees")
     .select(
-      "id, full_name_ar, employee_no, job_type, status, phone, residency_expiry, license_expiry, companies(name), driver_groups!employees_group_fk(name)",
+      "id, full_name_ar, full_name_en, employee_no, job_type, status, phone, nationality, residency_expiry, license_expiry, company_id, driver_groups!employees_group_fk(name)",
     )
     .order("full_name_ar")
-    .limit(500);
-  if (safeQ)
-    query = query.or(
-      ["full_name_ar", "full_name_en", "phone", "civil_id", "employee_no"].map((c) => `${c}.ilike.*${safeQ}*`).join(","),
-    );
-  if (type) query = query.eq("job_type", type);
-  if (company) query = query.eq("company_id", company);
-  if (group) query = query.eq("group_id", group);
-  if (status) query = query.eq("status", status);
-  const [{ data: rows }, opts] = await Promise.all([query, formOptions()]);
+    .limit(10000);
+  const cname = new Map(ctx.companies.map((c) => [c.id, lang === "en" ? c.name_en || c.name : c.name]));
+  const rows = (data ?? []).map((r) => ({
+    id: r.id,
+    name: lang === "en" ? r.full_name_en || r.full_name_ar : r.full_name_ar,
+    no: r.employee_no ?? "",
+    job: r.job_type,
+    group: (r.driver_groups as unknown as { name: string } | null)?.name ?? "",
+    phone: r.phone ?? "",
+    nationality: r.nationality ?? "",
+    company: cname.get(r.company_id) ?? "",
+    status: r.status,
+    residency: r.residency_expiry,
+    license: r.license_expiry,
+  }));
+  const count = (f: (r: (typeof rows)[number]) => boolean) => rows.filter(f).length;
+  const badge = (m: Record<string, string>, tones: Record<string, "green" | "amber" | "red" | "slate" | "blue" | "violet">) =>
+    Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { label: t(v), tone: tones[k] ?? "slate" }]));
+  const opts = (m: Record<string, string>) => Object.entries(m).map(([value, l]) => ({ value, label: t(l) }));
+  const initialType = typeof sp.type === "string" ? sp.type : "";
 
   return (
     <div>
       <PageHeader
-        title="الموظفون والسائقون"
-        subtitle={`${rows?.length ?? 0} سجل`}
-        actions={ctx.can("hr", "create") && <ButtonLink href="/employees/new">+ إضافة موظف / سائق</ButtonLink>}
+        module="hr"
+        icon="employees"
+        title={t("الموظفون والسائقون")}
+        subtitle={t("الملف الكامل لكل موظف وسائق مع المستندات وتواريخ الانتهاء")}
+        actions={ctx.can("hr", "create") && <ButtonLink href="/employees/new" icon="plus">{t("إضافة موظف / سائق")}</ButtonLink>}
       />
-      <form className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-6">
-        <input name="q" defaultValue={q} placeholder="بحث: اسم، هاتف، رقم مدني…" className={`${inputCls} col-span-2`} />
-        <select name="type" defaultValue={type} className={inputCls}>
-          <option value="">كل الوظائف</option>
-          {Object.entries(JOB_TYPE_LABELS).map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <select name="status" defaultValue={status} className={inputCls}>
-          <option value="">كل الحالات</option>
-          {Object.entries(EMP_STATUS_LABELS).map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <select name="group" defaultValue={group} className={inputCls}>
-          <option value="">كل المجموعات</option>
-          {opts.group.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-        {ctx.companies.length > 1 ? (
-          <select name="company" defaultValue={company} className={inputCls}>
-            <option value="">كل الشركات</option>
-            {opts.company.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        ) : <span />}
-        <button className={btnSecondaryCls}>تصفية</button>
-      </form>
-
-      <Table head={["الاسم", "الرقم الوظيفي", "الوظيفة", "المجموعة", "الهاتف", "الحالة", "انتهاء الإقامة", "انتهاء الرخصة"]} empty={!rows?.length}>
-        {(rows ?? []).map((r) => {
-          const grp = r.driver_groups as unknown as { name: string } | null;
-          return (
-            <tr key={r.id} className="hover:bg-slate-50">
-              <Td>
-                <Link href={`/employees/${r.id}`} className="font-medium text-teal-700 hover:underline">{r.full_name_ar}</Link>
-              </Td>
-              <Td>{r.employee_no ?? "—"}</Td>
-              <Td>{JOB_TYPE_LABELS[r.job_type]}</Td>
-              <Td>{grp?.name ?? "—"}</Td>
-              <Td><span dir="ltr">{r.phone ?? "—"}</span></Td>
-              <Td>
-                <Badge tone={r.status === "active" ? "green" : r.status === "terminated" ? "red" : "amber"}>{EMP_STATUS_LABELS[r.status]}</Badge>
-              </Td>
-              <Td><ExpiryBadge date={r.residency_expiry} /></Td>
-              <Td><ExpiryBadge date={r.license_expiry} /></Td>
-            </tr>
-          );
-        })}
-      </Table>
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Kpi module="hr" icon="employees" label={t("إجمالي السجلات")} value={rows.length} />
+        <Kpi module="hr" icon="vehicles" label={t("سائقون نشطون")} value={count((r) => r.job === "driver" && r.status === "active")} />
+        <Kpi module="hr" icon="groups" label={t("مشرفون وإداريون")} value={count((r) => r.job !== "driver" && r.status === "active")} />
+        <Kpi module="hr" icon="clock" label={t("في إجازة أو موقوف")} value={count((r) => r.status === "on_leave" || r.status === "suspended")} />
+      </div>
+      <DataTable
+        key={initialType}
+        lang={lang}
+        exportName="employees"
+        rows={initialType ? rows.filter((r) => r.job === initialType) : rows}
+        columns={[
+          { key: "name", label: t("الاسم"), href: "/employees/{id}", bold: true },
+          { key: "no", label: t("الرقم الوظيفي"), type: "ltr" },
+          { key: "job", label: t("الوظيفة"), type: "badge", badges: badge(JOB_TYPE_LABELS, { driver: "blue", supervisor: "violet", admin: "slate" }) },
+          { key: "group", label: t("المجموعة") },
+          { key: "phone", label: t("الهاتف"), type: "ltr" },
+          ...(ctx.companies.length > 1 ? [{ key: "company", label: t("الشركة") }] : []),
+          { key: "status", label: t("الحالة"), type: "badge" as const, badges: badge(EMP_STATUS_LABELS, { active: "green", on_leave: "amber", suspended: "amber", terminated: "red" }) },
+          { key: "residency", label: t("انتهاء الإقامة"), type: "expiry" as const },
+          { key: "license", label: t("انتهاء الرخصة"), type: "expiry" as const },
+        ]}
+        filters={[
+          { key: "job", label: t("الوظيفة"), options: opts(JOB_TYPE_LABELS) },
+          { key: "status", label: t("الحالة"), options: opts(EMP_STATUS_LABELS) },
+          { key: "group", label: t("المجموعة"), options: [...new Set(rows.map((r) => r.group).filter(Boolean))].map((g) => ({ value: g, label: g })) },
+          ...(ctx.companies.length > 1 ? [{ key: "company", label: t("الشركة"), options: [...cname.values()].map((c) => ({ value: c, label: c })) }] : []),
+        ]}
+      />
     </div>
   );
 }

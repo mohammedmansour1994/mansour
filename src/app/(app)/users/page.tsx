@@ -4,8 +4,10 @@ import { ROLE_LABELS } from "@/lib/labels";
 import { Badge, Card, Flash, PageHeader, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { inviteUser, updateUser } from "./actions";
+import { getT } from "@/lib/i18n";
 
 export default async function UsersPage({ searchParams }: PageProps<"/users">) {
+  const t = await getT();
   const ctx = await requirePerm("admin", "view");
   const sp = await searchParams;
   const supabase = await createClient();
@@ -24,36 +26,36 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
 
   return (
     <div>
-      <PageHeader title="المستخدمون" subtitle="كل مستخدم يدخل ببريده، ويرى فقط ما يسمح به دوره وشركاته" />
+      <PageHeader module="admin" icon="users" title={t("المستخدمون")} subtitle={t("كل مستخدم يدخل ببريده، ويرى فقط ما يسمح به دوره وشركاته")} />
       <Flash ok={typeof sp.ok === "string" ? sp.ok : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
 
       {ctx.can("admin", "create") && (
-        <Card title="دعوة مستخدم جديد">
+        <Card title={t("دعوة مستخدم جديد")}>
           <form action={inviteUser} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <label className="block text-sm"><span className="mb-1 block text-slate-600">الاسم *</span><input name="full_name" required className={inputCls} /></label>
-            <label className="block text-sm"><span className="mb-1 block text-slate-600">البريد الإلكتروني *</span><input name="email" type="email" required dir="ltr" className={inputCls} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-slate-600">{t("الاسم *")}</span><input name="full_name" required className={inputCls} /></label>
+            <label className="block text-sm"><span className="mb-1 block text-slate-600">{t("البريد الإلكتروني *")}</span><input name="email" type="email" required dir="ltr" className={inputCls} /></label>
             <label className="block text-sm">
-              <span className="mb-1 block text-slate-600">الدور</span>
+              <span className="mb-1 block text-slate-600">{t("الدور")}</span>
               <select name="role" className={inputCls} defaultValue="hr">
                 {roles.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block text-slate-600">ربطه بملف موظف (ضروري للمشرف)</span>
+              <span className="mb-1 block text-slate-600">{t("ربطه بملف موظف (ضروري للمشرف)")}</span>
               <select name="employee_id" className={inputCls}>
                 <option value="">—</option>
                 {(staff ?? []).map((s) => <option key={s.id} value={s.id}>{s.full_name_ar}</option>)}
               </select>
             </label>
             <fieldset className="text-sm md:col-span-2">
-              <legend className="mb-1 text-slate-600">الشركات المسموحة</legend>
+              <legend className="mb-1 text-slate-600">{t("الشركات المسموحة")}</legend>
               <div className="flex flex-wrap gap-4">
                 {ctx.companies.map((c) => (
                   <label key={c.id} className="flex items-center gap-2"><input type="checkbox" name="companies" value={c.id} defaultChecked={c.is_parent} />{c.name}</label>
                 ))}
               </div>
             </fieldset>
-            <div className="md:col-span-2"><SubmitButton>إرسال الدعوة بالبريد</SubmitButton></div>
+            <div className="md:col-span-2"><SubmitButton>{t("إرسال الدعوة بالبريد")}</SubmitButton></div>
           </form>
         </Card>
       )}
@@ -67,15 +69,15 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
               <input name="full_name" defaultValue={u.full_name ?? ""} disabled={!canEdit} className={inputCls} />
             </label>
             <label className="block text-sm">
-              <span className="mb-1 block text-slate-600">الدور</span>
+              <span className="mb-1 block text-slate-600">{t("الدور")}</span>
               <select name="role" defaultValue={u.role} disabled={!canEdit || (u.role === "gm" && ctx.profile.role !== "gm")} className={inputCls}>
                 {(u.role === "gm" && ctx.profile.role !== "gm" ? Object.entries(ROLE_LABELS) : roles).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
             <div className="text-sm md:col-span-2">
-              <span className="mb-1 block text-slate-600">الشركات</span>
+              <span className="mb-1 block text-slate-600">{t("الشركات")}</span>
               {u.role === "gm" ? (
-                <Badge tone="teal">كل الشركات</Badge>
+                <Badge tone="teal">{t("كل الشركات")}</Badge>
               ) : (
                 <div className="flex flex-wrap gap-3">
                   {ctx.companies.map((c) => (
@@ -85,8 +87,8 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
               )}
             </div>
             <div className="flex items-center justify-between gap-2">
-              <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="is_active" defaultChecked={u.is_active} disabled={!canEdit} />نشط</label>
-              {canEdit && !(u.role === "gm" && ctx.profile.role !== "gm") && <SubmitButton className="rounded-lg border border-teal-700 px-3 py-1.5 text-sm text-teal-700 hover:bg-teal-50">حفظ</SubmitButton>}
+              <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="is_active" defaultChecked={u.is_active} disabled={!canEdit} />{t("نشط")}</label>
+              {canEdit && !(u.role === "gm" && ctx.profile.role !== "gm") && <SubmitButton className="rounded-lg border border-teal-700 px-3 py-1.5 text-sm text-teal-700 hover:bg-teal-50">{t("حفظ")}</SubmitButton>}
             </div>
           </form>
         ))}

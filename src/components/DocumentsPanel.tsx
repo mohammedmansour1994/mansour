@@ -5,6 +5,7 @@ import { addDocument, deleteDocument } from "@/lib/document-actions";
 import { DOC_TYPES } from "@/lib/labels";
 import { Card, ExpiryBadge, Table, Td, btnDangerCls, inputCls } from "./ui";
 import { SubmitButton } from "./SubmitButton";
+import { getT } from "@/lib/i18n";
 
 export async function DocumentsPanel({
   entityType,
@@ -17,6 +18,7 @@ export async function DocumentsPanel({
   companyId: string;
   back: string;
 }) {
+  const t = await getT();
   const ctx = await getCtx();
   if (!ctx.can("documents", "view")) return null;
   const supabase = await createClient();
@@ -29,8 +31,8 @@ export async function DocumentsPanel({
   const urls = await signedUrls(supabase, (docs ?? []).map((d) => d.file_path).filter(Boolean));
 
   return (
-    <Card title="المستندات والأوراق">
-      <Table head={["النوع", "الرقم", "تاريخ الانتهاء", "الملف", "ملاحظات", ""]} empty={!docs?.length}>
+    <Card title={t("المستندات والأوراق")}>
+      <Table head={[t("النوع"), t("الرقم"), t("تاريخ الانتهاء"), t("الملف"), t("ملاحظات"), ""]} empty={!docs?.length}>
         {(docs ?? []).map((d) => (
           <tr key={d.id}>
             <Td>{d.doc_type}</Td>
@@ -41,7 +43,7 @@ export async function DocumentsPanel({
             <Td>
               {d.file_path && urls.get(d.file_path) ? (
                 <a href={urls.get(d.file_path)} target="_blank" className="text-teal-700 underline">
-                  {d.file_name ?? "فتح"}
+                  {d.file_name ?? t("فتح")}
                 </a>
               ) : (
                 "—"
@@ -53,7 +55,7 @@ export async function DocumentsPanel({
                 <form action={deleteDocument}>
                   <input type="hidden" name="id" value={d.id} />
                   <input type="hidden" name="back" value={back} />
-                  <button className={btnDangerCls}>حذف</button>
+                  <button className={btnDangerCls}>{t("حذف")}</button>
                 </form>
               )}
             </Td>
@@ -68,35 +70,35 @@ export async function DocumentsPanel({
           <input type="hidden" name="company_id" value={companyId} />
           <input type="hidden" name="back" value={back} />
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">نوع المستند</span>
+            <span className="mb-1 block text-slate-600">{t("نوع المستند")}</span>
             <select name="doc_type" className={inputCls}>
-              {DOC_TYPES[entityType].map((t) => (
-                <option key={t}>{t}</option>
+              {DOC_TYPES[entityType].map((d) => (
+                <option key={d} value={d}>{t(d)}</option>
               ))}
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">رقم المستند</span>
+            <span className="mb-1 block text-slate-600">{t("رقم المستند")}</span>
             <input name="doc_no" className={inputCls} />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">تاريخ الإصدار</span>
+            <span className="mb-1 block text-slate-600">{t("تاريخ الإصدار")}</span>
             <input name="issue_date" type="date" className={inputCls} />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">تاريخ الانتهاء</span>
+            <span className="mb-1 block text-slate-600">{t("تاريخ الانتهاء")}</span>
             <input name="expiry_date" type="date" className={inputCls} />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">الملف (صورة أو PDF)</span>
+            <span className="mb-1 block text-slate-600">{t("الملف (صورة أو PDF)")}</span>
             <input name="file" type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" capture="environment" className="text-sm" />
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">ملاحظات</span>
+            <span className="mb-1 block text-slate-600">{t("ملاحظات")}</span>
             <input name="notes" className={inputCls} />
           </label>
           <div className="md:col-span-3">
-            <SubmitButton>إضافة المستند</SubmitButton>
+            <SubmitButton>{t("إضافة المستند")}</SubmitButton>
           </div>
         </form>
       )}

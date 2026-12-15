@@ -6,8 +6,10 @@ import { CompanyFields } from "@/components/CompanyFields";
 import { DocumentsPanel } from "@/components/DocumentsPanel";
 import { SubmitButton } from "@/components/SubmitButton";
 import { saveCompany } from "../actions";
+import { getT } from "@/lib/i18n";
 
 export default async function CompanyPage({ params, searchParams }: PageProps<"/companies/[id]">) {
+  const t = await getT();
   const ctx = await requirePerm("admin", "view");
   const { id } = await params;
   const sp = await searchParams;
@@ -16,14 +18,14 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
   if (!c) notFound();
   return (
     <div>
-      <PageHeader title={c.name} subtitle={c.is_parent ? "الشركة الأم" : "شركة تابعة"} />
-      <Flash ok={sp.ok ? "تم الحفظ." : undefined} />
+      <PageHeader module="admin" icon="companies" title={c.name} subtitle={c.is_parent ? t("الشركة الأم") : t("شركة تابعة")} />
+      <Flash ok={sp.ok ? t("تم الحفظ.") : undefined} />
       {ctx.can("admin", "edit") && (
-        <Card title="بيانات الشركة">
+        <Card title={t("بيانات الشركة")}>
           <form action={saveCompany} className="space-y-4">
             <input type="hidden" name="id" value={c.id} />
             <CompanyFields v={c} />
-            <SubmitButton>حفظ</SubmitButton>
+            <SubmitButton>{t("حفظ")}</SubmitButton>
           </form>
         </Card>
       )}

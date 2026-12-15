@@ -1,0 +1,130 @@
+"use client";
+
+import {
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
+
+const fmt = (locale: string) => (v: number) => Number(v).toLocaleString(locale, { maximumFractionDigits: 0 });
+
+/** Revenue vs expenses (and profit) by month. */
+export function TrendChart({
+  data,
+  labels,
+  rtl,
+  locale,
+}: {
+  data: { label: string; revenue: number; expense: number; profit: number }[];
+  labels: { revenue: string; expense: string; profit: string };
+  rtl: boolean;
+  locale: string;
+}) {
+  return (
+    <div className="h-[300px] w-full" dir="ltr">
+      <ResponsiveContainer>
+        <AreaChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0e7c6b" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#0e7c6b" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="gExp" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ff6f59" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="#ff6f59" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="label" reversed={rtl} tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
+          <YAxis orientation={rtl ? "right" : "left"} tickFormatter={fmt(locale)} tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} width={64} />
+          <Tooltip formatter={(v) => fmt(locale)(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }} />
+          <Legend wrapperStyle={{ fontSize: 13 }} />
+          <Area type="monotone" dataKey="revenue" name={labels.revenue} stroke="#0e7c6b" strokeWidth={2.5} fill="url(#gRev)" />
+          <Area type="monotone" dataKey="expense" name={labels.expense} stroke="#ff6f59" strokeWidth={2.5} fill="url(#gExp)" />
+          <Area type="monotone" dataKey="profit" name={labels.profit} stroke="#4f46e5" strokeWidth={2} strokeDasharray="5 4" fill="none" />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Share of a whole (e.g. expenses by category). */
+export function Donut({
+  data,
+  locale,
+  colors,
+  center,
+}: {
+  data: { name: string; value: number }[];
+  locale: string;
+  colors: string[];
+  center?: string;
+}) {
+  const total = data.reduce((s, d) => s + d.value, 0);
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row">
+      <div className="relative h-[200px] w-[200px] shrink-0" dir="ltr">
+        <ResponsiveContainer>
+          <PieChart>
+            <Pie data={data} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} paddingAngle={2} stroke="none">
+              {data.map((_, i) => (
+                <Cell key={i} fill={colors[i % colors.length]} />
+              ))}
+            </Pie>
+            <Tooltip formatter={(v) => fmt(locale)(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
+          </PieChart>
+        </ResponsiveContainer>
+        {center && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
+            <div>
+              <div className="num text-lg font-bold text-slate-900">{fmt(locale)(total)}</div>
+              <div className="text-[11px] text-slate-500">{center}</div>
+            </div>
+          </div>
+        )}
+      </div>
+      <ul className="w-full space-y-1.5 text-sm">
+        {data.map((d, i) => (
+          <li key={d.name} className="flex items-center justify-between gap-3">
+            <span className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full" style={{ background: colors[i % colors.length] }} />
+              {d.name}
+            </span>
+            <span className="num text-slate-600">
+              {fmt(locale)(d.value)} <span className="text-slate-400">· {total ? Math.round((d.value / total) * 100) : 0}%</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Horizontal bars: actual vs budget per item. */
+export function BudgetBars({
+  data,
+  labels,
+  locale,
+}: {
+  data: { name: string; actual: number; budget: number }[];
+  labels: { actual: string; budget: string };
+  locale: string;
+}) {
+  return (
+    <div className="w-full" style={{ height: Math.max(200, data.length * 44) }} dir="ltr">
+      <ResponsiveContainer>
+        <BarChart data={data} layout="vertical" margin={{ top: 0, right: 12, left: 8, bottom: 0 }} barGap={2}>
+          <CartesianGrid stroke="#eef2f1" horizontal={false} />
+          <XAxis type="number" tickFormatter={fmt(locale)} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
+          <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 12, fill: "#334155" }} axisLine={false} tickLine={false} />
+          <Tooltip formatter={(v) => fmt(locale)(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
+          <Legend wrapperStyle={{ fontSize: 13 }} />
+          <Bar dataKey="budget" name={labels.budget} fill="#cbd5e1" radius={[0, 6, 6, 0]} barSize={12} />
+          <Bar dataKey="actual" name={labels.actual} radius={[0, 6, 6, 0]} barSize={12}>
+            {data.map((d, i) => (
+              <Cell key={i} fill={d.budget && d.actual > d.budget ? "#ff6f59" : "#0e7c6b"} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

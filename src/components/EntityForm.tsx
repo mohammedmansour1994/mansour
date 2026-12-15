@@ -1,6 +1,7 @@
 import type { Section } from "@/lib/fields";
-import { inputCls } from "./ui";
+import { btnCls, inputCls } from "./ui";
 import { SubmitButton } from "./SubmitButton";
+import { getT } from "@/lib/i18n";
 
 type Opt = { value: string; label: string };
 
@@ -8,12 +9,12 @@ type Opt = { value: string; label: string };
  * Generic create/edit form built from field definitions.
  * `dynamicOptions` fills selects such as company / group.
  */
-export function EntityForm({
+export async function EntityForm({
   sections,
   action,
   values = {},
   dynamicOptions = {},
-  submitLabel = "حفظ",
+  submitLabel,
   hidden = {},
 }: {
   sections: Section[];
@@ -23,25 +24,26 @@ export function EntityForm({
   submitLabel?: string;
   hidden?: Record<string, string>;
 }) {
+  const t = await getT();
   return (
     <form action={action} className="space-y-6">
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       {sections.map((s) => (
-        <fieldset key={s.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <legend className="px-2 text-base font-semibold text-slate-800">{s.title}</legend>
+        <fieldset key={s.title} className="card rise-2 p-5 md:p-6">
+          <legend className="px-2 text-base font-semibold text-slate-800">{t(s.title)}</legend>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {s.fields.map((f) => {
               const v = values[f.name];
               const def = v === null || v === undefined ? "" : String(v);
               const opts: Opt[] = f.dynamic
                 ? (dynamicOptions[f.dynamic] ?? [])
-                : Object.entries(f.options ?? {}).map(([value, label]) => ({ value, label }));
+                : Object.entries(f.options ?? {}).map(([value, label]) => ({ value, label: t(label) }));
               return (
                 <label key={f.name} className={`block ${f.span === 2 ? "md:col-span-2 lg:col-span-3" : ""}`}>
                   <span className="mb-1 block text-sm text-slate-600">
-                    {f.label}
+                    {t(f.label)}
                     {f.required && <span className="text-red-600"> *</span>}
                   </span>
                   {f.type === "select" ? (
@@ -72,7 +74,7 @@ export function EntityForm({
           </div>
         </fieldset>
       ))}
-      <SubmitButton>{submitLabel}</SubmitButton>
+      <SubmitButton className={btnCls}>{submitLabel ?? t("حفظ")}</SubmitButton>
     </form>
   );
 }

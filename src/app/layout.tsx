@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { Cairo } from "next/font/google";
+import { getLang } from "@/lib/i18n";
 import "./globals.css";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
 
 export const metadata: Metadata = {
-  title: "نظام سمو",
+  title: "Sumou | نظام سمو",
   description: "النظام المتكامل لشركة سمو العالمية لتوصيل الطلبات",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const lang = await getLang();
   return (
-    <html lang="ar" dir="rtl" className={`${cairo.variable} h-full antialiased`}>
+    <html lang={lang} dir={lang === "en" ? "ltr" : "rtl"} className={`${cairo.variable} h-full antialiased`}>
       <body className="min-h-full bg-slate-50 font-sans text-slate-900">{children}</body>
     </html>
   );

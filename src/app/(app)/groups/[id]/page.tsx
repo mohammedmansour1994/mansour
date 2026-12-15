@@ -8,8 +8,10 @@ import { Badge, Card, Flash, PageHeader, Table, Td, btnDangerCls, btnSecondaryCl
 import { GroupFields } from "@/components/GroupFields";
 import { SubmitButton } from "@/components/SubmitButton";
 import { deleteGroup, setDriverGroup, updateGroup } from "../actions";
+import { getT } from "@/lib/i18n";
 
 export default async function GroupPage({ params, searchParams }: PageProps<"/groups/[id]">) {
+  const t = await getT();
   const ctx = await requirePerm("operations", "view");
   const { id } = await params;
   const sp = await searchParams;
@@ -41,27 +43,27 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
 
   return (
     <div>
-      <PageHeader title={g.name} subtitle={`${drivers?.length ?? 0} سائق${g.area ? " · " + g.area : ""}`} />
-      <Flash ok={sp.ok ? "تم الحفظ." : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
+      <PageHeader module="operations" icon="groups" title={g.name} subtitle={`${drivers?.length ?? 0} ${t("سائق")}${g.area ? " · " + g.area : ""}`} />
+      <Flash ok={sp.ok ? t("تم الحفظ.") : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
 
-      <Card title="المشرف المسؤول">
+      <Card title={t("المشرف المسؤول")}>
         {sup ? (
           <div className="flex flex-wrap gap-6 text-sm">
             <span className="font-medium">{sup.full_name_ar}</span>
             <span dir="ltr">{sup.phone ?? ""}</span>
-            {sup.whatsapp && <a className="text-teal-700 underline" href={`https://wa.me/${sup.whatsapp.replace(/\D/g, "")}`} target="_blank">واتساب</a>}
+            {sup.whatsapp && <a className="text-teal-700 underline" href={`https://wa.me/${sup.whatsapp.replace(/\D/g, "")}`} target="_blank">{t("واتساب")}</a>}
           </div>
         ) : (
-          <p className="text-sm text-slate-500">لم يُحدَّد مشرف لهذه المجموعة.</p>
+          <p className="text-sm text-slate-500">{t("لم يُحدَّد مشرف لهذه المجموعة.")}</p>
         )}
       </Card>
 
-      <Table head={["السائق", "الهاتف", "الحالة", "السيارة", "حساب طلبات", "حساب كيتا", ""]} empty={!drivers?.length}>
+      <Table head={[t("السائق"), t("الهاتف"), t("الحالة"), t("السيارة"), t("حساب طلبات"), t("حساب كيتا"), ""]} empty={!drivers?.length}>
         {(drivers ?? []).map((d) => (
           <tr key={d.id}>
             <Td><Link href={`/employees/${d.id}`} className="text-teal-700 hover:underline">{d.full_name_ar}</Link></Td>
             <Td><span dir="ltr">{d.phone ?? "—"}</span></Td>
-            <Td><Badge tone={d.status === "active" ? "green" : "amber"}>{EMP_STATUS_LABELS[d.status]}</Badge></Td>
+            <Td><Badge tone={d.status === "active" ? "green" : "amber"}>{t(EMP_STATUS_LABELS[d.status])}</Badge></Td>
             <Td>{vMap.get(d.id) ?? "—"}</Td>
             <Td>{d.talabat_account ?? "—"}</Td>
             <Td>{d.keeta_account ?? "—"}</Td>
@@ -71,7 +73,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
                   <input type="hidden" name="employee_id" value={d.id} />
                   <input type="hidden" name="group_id" value="" />
                   <input type="hidden" name="back" value={back} />
-                  <button className={btnDangerCls}>إخراج من المجموعة</button>
+                  <button className={btnDangerCls}>{t("إخراج من المجموعة")}</button>
                 </form>
               )}
             </Td>
@@ -84,30 +86,30 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           <input type="hidden" name="group_id" value={id} />
           <input type="hidden" name="back" value={back} />
           <label className="block text-sm">
-            <span className="mb-1 block text-slate-600">إضافة سائق أو نقله إلى هذه المجموعة</span>
+            <span className="mb-1 block text-slate-600">{t("إضافة سائق أو نقله إلى هذه المجموعة")}</span>
             <select name="employee_id" className={inputCls}>
               {(others ?? []).map((o) => (
                 <option key={o.id} value={o.id}>{o.full_name_ar}</option>
               ))}
             </select>
           </label>
-          <SubmitButton className={btnSecondaryCls}>إضافة</SubmitButton>
+          <SubmitButton className={btnSecondaryCls}>{t("إضافة")}</SubmitButton>
         </form>
       )}
 
       {canEditGroup && (
         <div className="mt-8">
-          <Card title="تعديل المجموعة">
+          <Card title={t("تعديل المجموعة")}>
             <form action={updateGroup} className="space-y-4">
               <input type="hidden" name="id" value={id} />
               <GroupFields values={g} companies={opts.company} supervisors={opts.supervisor} />
-              <SubmitButton>حفظ</SubmitButton>
+              <SubmitButton>{t("حفظ")}</SubmitButton>
             </form>
           </Card>
           {ctx.can("operations", "delete") && (
             <form action={deleteGroup}>
               <input type="hidden" name="id" value={id} />
-              <button className={btnDangerCls}>حذف المجموعة (يبقى السائقون بدون مجموعة)</button>
+              <button className={btnDangerCls}>{t("حذف المجموعة (يبقى السائقون بدون مجموعة)")}</button>
             </form>
           )}
         </div>

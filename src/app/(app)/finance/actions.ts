@@ -1,0 +1,260 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { getCtx, requirePerm } from "@/lib/auth";
+import { isFile, uploadFile } from "@/lib/storage";
+
+const s = (fd: FormData, k: string) => {
+  const v = String(fd.get(k) ?? "").trim();
+  return v === "" ? null : v;
+};
+const n = (fd: FormData, k: string) => {
+  const v = Number(String(fd.get(k) ?? "").replace(/,/g, ""));
+  return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : 0;
+};
+const back = (path: string, msg: string, kind: "error" | "ok" = "error") =>
+  redirect(`${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(msg)}`);
+
+type Line = {
+  account_id: string;
+  debit: number;
+  credit: number;
+  description?: string | null;
+  cost_center_id?: string | null;
+  employee_id?: string | null;
+  vehicle_id?: string | null;
+  group_id?: string | null;
+  platform?: string | null;
+};
+
+async function createEntry(
+  header: { company_id: string; entry_date: string; description: string; reference?: string | null; source: string },
+  lines: Line[],
+  file: FormDataEntryValue | null,
+  submit: boolean,
+) {
+  const supabase = await createClient();
+  let attachment_path: string | null = null;
+  let attachment_name: string | null = null;
+  if (isFile(file)) {
+    attachment_path = await uploadFile(supabase, header.company_id, "finance", file);
+    attachment_name = file.name;
+  }
+  const { data: e, error } = await supabase
+    .from("journal_entries")
+    .insert({ ...header, attachment_path, attachment_name })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  const { error: le } = await supabase
+    .from("journal_lines")
+    .insert(lines.map((l, i) => ({ ...l, entry_id: e.id, line_no: i + 1 })));
+  if (le) {
+    await supabase.from("journal_entries").delete().eq("id", e.id);
+    throw new Error(le.message);
+  }
+  if (submit) {
+    const { error: se } = await supabase.rpc("je_submit", { p_entry: e.id });
+    if (se) throw new Error(se.message);
+  }
+  return e.id as string;
+}
+
+/** Quick expense / revenue form → balanced journal entry, submitted for approval. */
+export async function createQuickEntry(fd: FormData) {
+  await requirePerm("finance", "create");
+  const kind = s(fd, "kind") === "revenue" ? "revenue" : "expense";
+  const amount = n(fd, "amount");
+  const main = s(fd, "account_id");
+  const counter = s(fd, "counter_account_id");
+  const company_id = s(fd, "company_id");
+  const date = s(fd, "entry_date");
+  const description = s(fd, "description");
+  if (!main || !counter || !company_id || !date || !description || amount <= 0)
+    back("/finance/expense", "أكمل الحقول المطلوبة وأدخل مبلغاً أكبر من صفر");
+  const dims = {
+    cost_center_id: s(fd, "cost_center_id"),
+    employee_id: s(fd, "employee_id"),
+    vehicle_id: s(fd, "vehicle_id"),
+    group_id: s(fd, "group_id"),
+    platform: s(fd, "platform"),
+  };
+  const lines: Line[] =
+    kind === "expense"
+      ? [
+          { account_id: main!, debit: amount, credit: 0, description, ...dims },
+          { account_id: counter!, debit: 0, credit: amount, description, employee_id: dims.employee_id },
+        ]
+      : [
+          { account_id: counter!, debit: amount, credit: 0, description, platform: dims.platform },
+          { account_id: main!, debit: 0, credit: amount, description, ...dims },
+        ];
+  let id = "";
+  try {
+    id = await createEntry(
+      { company_id: company_id!, entry_date: date!, description: description!, reference: s(fd, "reference"), source: kind },
+      lines,
+      fd.get("file"),
+      true,
+    );
+  } catch (e) {
+    back("/finance/expense", (e as Error).message);
+  }
+  revalidatePath("/finance", "layout");
+  redirect(`/finance/journal/${id}?ok=1`);
+}
+
+/** Manual multi-line journal entry. Lines come as arrays: account[], debit[], credit[], … */
+export async function createManualEntry(fd: FormData) {
+  await requirePerm("finance", "create");
+  const accounts = fd.getAll("line_account").map(String);
+  const debits = fd.getAll("line_debit").map((v) => Number(String(v).replace(/,/g, "")) || 0);
+  const credits = fd.getAll("line_credit").map((v) => Number(String(v).replace(/,/g, "")) || 0);
+  const descs = fd.getAll("line_desc").map(String);
+  const emps = fd.getAll("line_employee").map(String);
+  const vehs = fd.getAll("line_vehicle").map(String);
+  const ccs = fd.getAll("line_cc").map(String);
+  const lines: Line[] = [];
+  accounts.forEach((a, i) => {
+    if (!a || (!debits[i] && !credits[i])) return;
+    lines.push({
+      account_id: a,
+      debit: Math.round((debits[i] || 0) * 1000) / 1000,
+      credit: Math.round((credits[i] || 0) * 1000) / 1000,
+      description: descs[i] || null,
+      employee_id: emps[i] || null,
+      vehicle_id: vehs[i] || null,
+      cost_center_id: ccs[i] || null,
+    });
+  });
+  const company_id = s(fd, "company_id");
+  const date = s(fd, "entry_date");
+  const description = s(fd, "description");
+  if (!company_id || !date || !description || lines.length < 2) back("/finance/journal/new", "أدخل البيان وسطرين على الأقل");
+  if (lines.some((l) => l.debit > 0 && l.credit > 0)) back("/finance/journal/new", "السطر الواحد إما مدين أو دائن");
+  const submit = s(fd, "intent") === "submit";
+  let id = "";
+  try {
+    id = await createEntry(
+      { company_id: company_id!, entry_date: date!, description: description!, reference: s(fd, "reference"), source: "manual" },
+      lines,
+      fd.get("file"),
+      submit,
+    );
+  } catch (e) {
+    back("/finance/journal/new", (e as Error).message);
+  }
+  revalidatePath("/finance", "layout");
+  redirect(`/finance/journal/${id}?ok=1`);
+}
+
+/** submit | approve | reject | post | reverse | delete */
+export async function entryAction(fd: FormData) {
+  await getCtx();
+  const supabase = await createClient();
+  const id = String(fd.get("id"));
+  const action = String(fd.get("action"));
+  const path = `/finance/journal/${id}`;
+  let res: { error: { message: string } | null; data?: unknown } = { error: null };
+  if (action === "submit") res = await supabase.rpc("je_submit", { p_entry: id });
+  else if (action === "approve") res = await supabase.rpc("je_approve", { p_entry: id, p_comment: s(fd, "comment") });
+  else if (action === "reject") res = await supabase.rpc("je_reject", { p_entry: id, p_reason: s(fd, "comment") ?? "—" });
+  else if (action === "post") res = await supabase.rpc("je_post", { p_entry: id });
+  else if (action === "reverse")
+    res = await supabase.rpc("je_reverse", { p_entry: id, p_date: s(fd, "date") ?? undefined, p_reason: s(fd, "comment") });
+  else if (action === "approve_post") {
+    res = await supabase.rpc("je_approve", { p_entry: id, p_comment: s(fd, "comment") });
+    if (!res.error && res.data === "approved") res = await supabase.rpc("je_post", { p_entry: id });
+  } else if (action === "delete") {
+    res = await supabase.from("journal_entries").delete().eq("id", id);
+    if (!res.error) {
+      revalidatePath("/finance", "layout");
+      redirect("/finance/journal");
+    }
+  }
+  if (res.error) back(path, res.error.message);
+  revalidatePath("/finance", "layout");
+  if (action === "reverse" && typeof res.data === "string") redirect(`/finance/journal/${res.data}?ok=1`);
+  redirect(`${path}?ok=1`);
+}
+
+export async function addAccount(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const parent = s(fd, "parent_id");
+  const { data: p } = parent ? await supabase.from("gl_accounts").select("type").eq("id", parent).single() : { data: null };
+  const { error } = await supabase.from("gl_accounts").insert({
+    code: s(fd, "code"),
+    name_ar: s(fd, "name_ar"),
+    name_en: s(fd, "name_en"),
+    parent_id: parent,
+    type: p?.type ?? s(fd, "type"),
+    is_postable: fd.get("is_postable") === "on",
+  });
+  if (error) back("/finance/accounts", error.message);
+  revalidatePath("/finance/accounts");
+  back("/finance/accounts", "تمت إضافة الحساب", "ok");
+}
+
+export async function toggleAccount(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  await supabase.from("gl_accounts").update({ is_active: fd.get("active") === "1" }).eq("id", String(fd.get("id")));
+  revalidatePath("/finance/accounts");
+}
+
+export async function saveBudget(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const company_id = String(fd.get("company_id"));
+  const year = Number(fd.get("year"));
+  const month = Number(fd.get("month"));
+  const rows: { company_id: string; account_id: string; year: number; month: number; amount: number }[] = [];
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith("b_")) continue;
+    rows.push({ company_id, account_id: k.slice(2), year, month, amount: Number(String(v).replace(/,/g, "")) || 0 });
+  }
+  const { error } = await supabase.from("budgets").upsert(rows);
+  const path = `/finance/budget?company=${company_id}&month=${year}-${String(month).padStart(2, "0")}`;
+  if (error) back(path, error.message);
+  revalidatePath("/finance", "layout");
+  back(path, "تم حفظ الموازنة", "ok");
+}
+
+export async function copyBudget(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const company_id = String(fd.get("company_id"));
+  const year = Number(fd.get("year"));
+  const month = Number(fd.get("month"));
+  const prev = new Date(year, month - 2, 1);
+  const { data } = await supabase
+    .from("budgets")
+    .select("account_id, amount")
+    .eq("company_id", company_id)
+    .eq("year", prev.getFullYear())
+    .eq("month", prev.getMonth() + 1);
+  if (data?.length)
+    await supabase.from("budgets").upsert(data.map((r) => ({ ...r, company_id, year, month })));
+  revalidatePath("/finance/budget");
+  back(`/finance/budget?company=${company_id}&month=${year}-${String(month).padStart(2, "0")}`, "تم نسخ موازنة الشهر السابق", "ok");
+}
+
+export async function setPeriod(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const company = String(fd.get("company_id"));
+  const year = Number(fd.get("year"));
+  const { error } = await supabase.rpc("period_set_status", {
+    p_company: company,
+    p_year: year,
+    p_month: Number(fd.get("month")),
+    p_status: String(fd.get("status")),
+  });
+  const path = `/finance/periods?company=${company}&year=${year}`;
+  if (error) back(path, error.message);
+  revalidatePath("/finance/periods");
+  redirect(path);
+}
