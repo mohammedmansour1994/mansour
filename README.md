@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# نظام سمو المتكامل
 
-## Getting Started
+نظام إدارة شركة سمو العالمية لتوصيل الطلبات والشركات التابعة لها.
 
-First, run the development server:
+**المرحلة الأولى (الحالية):** الشركات، المستخدمون والصلاحيات، الموظفون والسائقون، المجموعات والمشرفون، الأسطول (السيارات والصور والاستلام والتسليم)، المستندات وتنبيهات الانتهاء.
 
+**المراحل القادمة:** التشغيل اليومي (الطلبات)، المالية والميزانية، المهام والبريد، التقارير والمساعد الذكي.
+
+- دليل التشغيل: [docs/SETUP.md](docs/SETUP.md)
+- قاعدة البيانات والصلاحيات: [supabase/migrations/0001_foundation.sql](supabase/migrations/0001_foundation.sql)
+
+## التقنيات
+Next.js 16 · Supabase (PostgreSQL، Auth، Storage، Row Level Security) · Tailwind CSS
+
+## التشغيل محلياً
 ```bash
+cp .env.example .env.local   # ثم ضع مفاتيح Supabase
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+الصلاحيات مطبّقة داخل قاعدة البيانات (RLS)، فالمشرف لا يصل إلا لسائقي مجموعاته وسياراتهم حتى لو حاول من خارج الواجهة.

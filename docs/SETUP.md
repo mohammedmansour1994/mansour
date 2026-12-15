@@ -1,0 +1,50 @@
+# دليل تشغيل نظام سمو (المرحلة الأولى)
+
+الوقت المتوقع: 20 إلى 30 دقيقة، مرة واحدة فقط.
+
+## 1. قاعدة البيانات (Supabase)
+
+1. افتح [supabase.com](https://supabase.com) وأنشئ مشروعاً جديداً باسم `sumou` (المنطقة الأقرب: Frankfurt أو Mumbai).
+2. من القائمة الجانبية افتح **SQL Editor**، والصق محتوى الملف `supabase/migrations/0001_foundation.sql` كاملاً، ثم اضغط **Run**.
+3. من **Authentication → Sign In / Providers**: أوقف خيار **Allow new users to sign up** (الدخول بالدعوة فقط).
+4. من **Authentication → URL Configuration**: ضع في **Site URL** رابط النظام (مثلاً `https://sumou.vercel.app`).
+5. من **Authentication → Emails → Templates**:
+   - قالب **Invite user**: غيّر الرابط إلى
+     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=invite&next=/auth/set-password`
+   - قالب **Reset Password**: غيّر الرابط إلى
+     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/auth/set-password`
+6. من **Project Settings → API** انسخ: `Project URL` و`anon public key` و`service_role key` (هذا المفتاح سري، لا ترسله لأحد).
+
+## 2. أول مستخدم (المدير العام)
+
+من **Authentication → Users → Add user → Create new user** أدخل بريدك وكلمة مرور، وفعّل **Auto Confirm User**.
+أول مستخدم يُنشأ في النظام يصبح تلقائياً **المدير العام** بكل الصلاحيات. بعد ذلك تُضاف بقية الحسابات من داخل النظام (صفحة المستخدمين).
+
+## 3. النشر (Vercel)
+
+1. افتح [vercel.com](https://vercel.com) وسجّل الدخول بحساب GitHub.
+2. **Add New → Project** واختر المستودع `sumou-system`.
+3. في **Environment Variables** أضف:
+
+| الاسم | القيمة |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key |
+| `SUPABASE_SERVICE_ROLE_KEY` | service_role key (سري) |
+| `NEXT_PUBLIC_SITE_URL` | رابط النظام بعد النشر، مثل `https://sumou.vercel.app` |
+
+4. اضغط **Deploy**. بعد النشر ادخل بالبريد وكلمة المرور من الخطوة 2.
+
+## 4. البريد الإلكتروني
+
+Supabase يرسل رسائل الدعوة واستعادة كلمة المرور ببريده المجاني (عدد محدود من الرسائل في الساعة).
+لاحقاً نربط بريد الشركة عبر **Project Settings → Authentication → SMTP** ليصل البريد باسم الشركة.
+
+## 5. أول استخدام مقترح
+
+1. **الشركات**: أضف الشركات التابعة.
+2. **الموظفون**: أضف المشرفين أولاً (نوع الوظيفة: مشرف)، ثم السائقين.
+3. **المجموعات**: أنشئ المجموعات واختر لكل مجموعة مشرفها، ثم أضف السائقين إليها.
+4. **الأسطول**: أضف السيارات، ثم سلّم كل سيارة لسائقها مع الصور وقراءة العداد.
+5. **المستخدمون**: ادعُ المشرفين والموظفين، واربط حساب كل مشرف بملفه الوظيفي ليرى سائقيه فقط.
+6. **الصلاحيات**: عدّل ما يراه كل دور إن احتجت.
