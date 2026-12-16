@@ -61,7 +61,14 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
       <PageHeader module="hr" icon="employees"
         title={emp.full_name_ar}
         subtitle={`${t(JOB_TYPE_LABELS[emp.job_type])} · ${(emp.companies as { name: string } | null)?.name ?? ""}`}
-        actions={<Badge tone={emp.status === "active" ? "green" : "amber"}>{t(EMP_STATUS_LABELS[emp.status])}</Badge>}
+        actions={
+          <>
+            <Badge tone={emp.status === "active" ? "green" : "amber"}>{t(EMP_STATUS_LABELS[emp.status])}</Badge>
+            <Link href={`/employees/${emp.id}/file`} className="bg-brand inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white">
+              <Icon name="documents" className="h-4 w-4" /> {emp.job_type === "driver" ? t("ملف السائق الكامل") : t("ملف الموظف الكامل")}
+            </Link>
+          </>
+        }
       />
       <Flash ok={sp.ok ? t("تم الحفظ.") : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
 

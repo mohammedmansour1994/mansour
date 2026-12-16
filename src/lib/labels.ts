@@ -78,6 +78,13 @@ export const DOC_TYPES: Record<string, string[]> = {
     "رخصة قيادة (ليسن)",
     "اختبار تراي",
     "عقد عمل",
+    "عقد العمل مع المنصة (طلبات / كيتا)",
+    "شهادة حسن سير وسلوك",
+    "إقرار استلام سيارة",
+    "إقرار عهدة",
+    "إنذار / جزاء",
+    "بطاقة بنكية / IBAN",
+    "شهادة دراسية / خبرة",
     "صورة شخصية",
     "أخرى",
   ],
@@ -89,4 +96,10 @@ export const ENTITY_LABELS: Record<string, string> = {
   employee: "موظف / سائق",
   vehicle: "سيارة",
   company: "شركة",
+};
+
+/** Papers every driver's file should hold; staff need the same minus the driving ones. */
+export const REQUIRED_DOCS: Record<"driver" | "staff", string[]> = {
+  driver: ["إقامة / بطاقة مدنية", "جواز سفر", "إذن عمل", "ضمان صحي", "رخصة قيادة (ليسن)", "عقد عمل", "صورة شخصية"],
+  staff: ["إقامة / بطاقة مدنية", "جواز سفر", "إذن عمل", "ضمان صحي", "عقد عمل", "صورة شخصية"],
 };

@@ -22,7 +22,7 @@ export function PageHeader({
   const [g1, g2, g3] = th.grad;
   return (
     <div
-      className="rise shine relative mb-7 overflow-hidden rounded-[30px] p-5 text-white shadow-xl ring-1 ring-white/15 md:p-7 print:rounded-none print:ring-0 print:p-0 print:text-black print:shadow-none"
+      className="rise shine relative mb-7 overflow-hidden rounded-[30px] p-5 text-white shadow-xl ring-1 ring-white/15 md:p-7 print:rounded-none print:!bg-none print:!bg-transparent print:!shadow-none print:ring-0 print:p-0 print:text-black print:shadow-none"
       style={{ background: `radial-gradient(120% 140% at 100% 0%, ${g3}55 0%, transparent 45%), linear-gradient(120deg, ${g1} 0%, ${g2} 58%, ${g3} 130%)`, boxShadow: `0 24px 50px -22px ${g2}aa, inset 0 1px 0 rgb(255 255 255 / 0.18)` }}
     >
       <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09] print:hidden" />
@@ -42,7 +42,7 @@ export function PageHeader({
             {subtitle && <p className="mt-1 text-sm text-white/80 print:text-slate-500">{subtitle}</p>}
           </div>
         </div>
-        {actions && <div className="banner-actions flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="banner-actions flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
       </div>
     </div>
   );

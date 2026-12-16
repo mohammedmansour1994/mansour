@@ -91,7 +91,7 @@ export async function DocumentsPanel({
           </label>
           <label className="block text-sm">
             <span className="mb-1 block text-slate-600">{t("الملف (صورة أو PDF)")}</span>
-            <input name="file" type="file" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" capture="environment" className="text-sm" />
+            <input name="file" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx" className="text-sm" />
           </label>
           <label className="block text-sm">
             <span className="mb-1 block text-slate-600">{t("ملاحظات")}</span>

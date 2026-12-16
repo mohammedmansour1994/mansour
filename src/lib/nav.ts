@@ -62,6 +62,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },
             { href: "/finance/accounts", label: t("دليل الحسابات"), icon: "accounts" },
             { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },
+            { href: "/finance/budget/analysis", label: t("الموازنة المتوقعة والانحراف"), icon: "costcenter" },
             { href: "/finance/periods", label: t("الفترات المالية"), icon: "periods" },
           ]),
         },

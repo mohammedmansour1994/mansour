@@ -86,7 +86,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/finance/b
 
   return (
     <div>
-      <PageHeader module="finance" icon="budget" title={t("الموازنة التقديرية")} subtitle={t("موازنة شهرية لكل بند ومقارنتها بالفعلي")} />
+      <PageHeader module="finance" icon="budget" title={t("الموازنة التقديرية")} subtitle={t("موازنة شهرية لكل بند ومقارنتها بالفعلي")} actions={<a href={`/finance/budget/analysis?company=${company}&year=${mb.year}`} className={btnCls}>{t("الموازنة المتوقعة وتحليل الانحراف")}</a>} />
       <Flash ok={sp1(sp, "ok") || undefined} error={sp1(sp, "error") || undefined} />
       <FinanceFilters
         t={t}

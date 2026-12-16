@@ -16,17 +16,13 @@ export async function addDocument(fd: FormData) {
   const back = String(fd.get("back") ?? "/documents");
   const file = fd.get("file");
 
-  let file_path: string | null = null;
-  let file_name: string | null = null;
-  if (isFile(file)) {
-    file_path = await uploadFile(supabase, company_id, `${entity_type}s/${entity_id}`, file);
-    file_name = file.name;
-  }
   const str = (k: string) => {
     const v = String(fd.get(k) ?? "").trim();
     return v === "" ? null : v;
   };
-  const { error } = await supabase.from("documents").insert({
+  // one document row per uploaded file (several pages or photos can be picked at once)
+  const files = fd.getAll("file").filter(isFile).slice(0, 20);
+  const base = {
     company_id,
     entity_type,
     entity_id,
@@ -35,10 +31,15 @@ export async function addDocument(fd: FormData) {
     issue_date: str("issue_date"),
     expiry_date: str("expiry_date"),
     notes: str("notes"),
-    file_path,
-    file_name,
     uploaded_by: ctx.profile.id,
-  });
+  };
+  const rows: (typeof base & { file_path: string | null; file_name: string | null })[] = [];
+  for (const file of files) {
+    if (file.size > 15 * 1024 * 1024) throw new Error(`الملف ${file.name} أكبر من 15 ميغابايت`);
+    rows.push({ ...base, file_path: await uploadFile(supabase, company_id, `${entity_type}s/${entity_id}`, file), file_name: file.name });
+  }
+  if (rows.length === 0) rows.push({ ...base, file_path: null, file_name: null });
+  const { error } = await supabase.from("documents").insert(rows);
   if (error) throw new Error(error.message);
   revalidatePath(back);
 }

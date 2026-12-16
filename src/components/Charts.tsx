@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 
 const fmt = (locale: string) => (v: number) => Number(v).toLocaleString(locale, { maximumFractionDigits: 0 });
@@ -124,6 +124,48 @@ export function BudgetBars({
             ))}
           </Bar>
         </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Per month: budget, actual (past months) and forecast (coming months), with a line for the variance. */
+export function ForecastChart({
+  data,
+  labels,
+  locale,
+  rtl,
+}: {
+  data: { label: string; budget: number; actual: number | null; forecast: number | null; variance: number | null }[];
+  labels: { budget: string; actual: string; forecast: string; variance: string };
+  locale: string;
+  rtl?: boolean;
+}) {
+  const rows = rtl ? [...data].reverse() : data;
+  return (
+    <div className="h-[320px] w-full" dir="ltr">
+      <ResponsiveContainer>
+        <ComposedChart data={rows} margin={{ top: 10, right: 8, left: 8, bottom: 0 }} barGap={3}>
+          <defs>
+            <linearGradient id="fcActual" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6366f1" />
+              <stop offset="100%" stopColor="#3730a3" />
+            </linearGradient>
+            <linearGradient id="fcForecast" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fcd34d" />
+              <stop offset="100%" stopColor="#f5b83d" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="#e5e7f5" vertical={false} />
+          <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
+          <YAxis orientation={rtl ? "right" : "left"} tickFormatter={fmt(locale)} tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} width={64} />
+          <Tooltip formatter={(v) => (v == null ? "—" : fmt(locale)(Number(v)))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
+          <Legend wrapperStyle={{ fontSize: 13 }} />
+          <Bar dataKey="budget" name={labels.budget} fill="#cbd5e1" radius={[6, 6, 0, 0]} barSize={14} />
+          <Bar dataKey="actual" name={labels.actual} fill="url(#fcActual)" radius={[6, 6, 0, 0]} barSize={14} />
+          <Bar dataKey="forecast" name={labels.forecast} fill="url(#fcForecast)" radius={[6, 6, 0, 0]} barSize={14} />
+          <Line type="monotone" dataKey="variance" name={labels.variance} stroke="#e11d48" strokeWidth={2.5} dot={{ r: 3 }} connectNulls={false} />
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

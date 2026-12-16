@@ -38,7 +38,7 @@ export function Shell({
   theme: "light" | "dark";
   alerts: number;
   brandLogo: string | null;
-  labels: { brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string };
+  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string };
 }) {
   const path = usePathname() ?? "/";
 
@@ -99,6 +99,15 @@ export function Shell({
               />
             </form>
             <div className="ms-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="grid h-10 w-10 place-items-center rounded-xl text-indigo-100 hover:bg-white/10"
+                aria-label={labels.print}
+                title={labels.print}
+              >
+                <Icon name="print" className="h-[19px] w-[19px]" />
+              </button>
               <a
                 href={`/lang?to=${lang === "en" ? "ar" : "en"}&back=${encodeURIComponent(path)}`}
                 className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-indigo-100 hover:bg-white/10"
@@ -158,7 +167,33 @@ export function Shell({
           </nav>
         )}
       </header>
-      <main className="mx-auto max-w-[1400px] px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{children}</main>
+      {/* Printed pages: brand on top, designer credit and copyright at the bottom of every page.
+          In print the wrapper acts as a table so the footer space repeats on each page. */}
+      <div className="pw">
+        <div className="pw-h">
+          <div className="print-header hidden items-center justify-between border-b-2 border-[#3730a3] pb-2 mb-4 print:flex">
+            <div className="flex items-center gap-2.5">
+              {brandMark}
+              <div className="leading-tight">
+                <div className="text-[15px] font-extrabold text-black">{labels.brand}</div>
+                <div className="text-[11px] text-slate-600">{labels.company}</div>
+              </div>
+            </div>
+            <div className="text-[11px] text-slate-600">{labels.printedOn}: {new Date().toLocaleDateString()}</div>
+          </div>
+        </div>
+        <div className="pw-b">
+          <main className="mx-auto max-w-[1400px] px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{children}</main>
+        </div>
+        <div className="pw-f"><div className="hidden h-16 print:block" /></div>
+      </div>
+      <div className="print-footer hidden items-center justify-between border-t border-slate-300 pt-1.5 print:flex">
+        <span className="text-[10px] text-slate-600">© {new Date().getFullYear()} {labels.brand} · {labels.company} · {labels.rights}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="text-[10px] text-slate-500">{labels.by}</span>
+          <DesignerCredit name={labels.designer} role={labels.designerRole} />
+        </span>
+      </div>
       <footer className="mt-4 border-t border-slate-200/70 bg-white/60 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-5 text-[12px] text-slate-500 md:flex-row md:px-8">
           <div className="text-center md:text-start">

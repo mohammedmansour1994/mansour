@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx, requirePerm } from "@/lib/auth";
 import { isFile, uploadFile } from "@/lib/storage";
+import { accountTotals, loadGl, naturalBalance } from "@/lib/gl";
 
 const s = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -257,4 +258,47 @@ export async function setPeriod(fd: FormData) {
   if (error) back(path, error.message);
   revalidatePath("/finance/periods");
   redirect(path);
+}
+
+/** Fill the coming months of a year with a forecast budget: the average actual of the last 3 closed months, only where no budget was entered. */
+export async function forecastBudget(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const company_id = String(fd.get("company_id"));
+  const year = Number(fd.get("year"));
+  const now = new Date();
+  const firstMonth = year === now.getFullYear() ? now.getMonth() + 1 : year > now.getFullYear() ? 1 : 13;
+  const path = `/finance/budget/analysis?company=${company_id}&year=${year}`;
+  if (firstMonth > 12) back(path, "لا توجد أشهر قادمة في هذه السنة");
+
+  const gl = await loadGl(supabase);
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const totals = await Promise.all(
+    [1, 2, 3].map((k) => {
+      const s = new Date(Date.UTC(now.getFullYear(), now.getMonth() - k, 1));
+      const e = new Date(Date.UTC(now.getFullYear(), now.getMonth() - k + 1, 0));
+      return accountTotals(supabase, company_id, iso(s), iso(e));
+    }),
+  );
+  const { data: have } = await supabase.from("budgets").select("account_id, month").eq("company_id", company_id).eq("year", year);
+  const taken = new Set((have ?? []).map((b) => `${b.account_id}|${b.month}`));
+  const rows: { company_id: string; account_id: string; year: number; month: number; amount: number }[] = [];
+  for (const a of gl.postable) {
+    if (a.type !== "expense" && a.type !== "revenue") continue;
+    const avg =
+      totals.reduce((s, tot) => {
+        const x = tot.get(a.id);
+        return s + (x ? naturalBalance(a.type, x.debit, x.credit) : 0);
+      }, 0) / 3;
+    const amount = Math.round(avg * 1000) / 1000;
+    if (amount <= 0) continue;
+    for (let m = firstMonth; m <= 12; m++)
+      if (!taken.has(`${a.id}|${m}`)) rows.push({ company_id, account_id: a.id, year, month: m, amount });
+  }
+  if (rows.length) {
+    const { error } = await supabase.from("budgets").upsert(rows);
+    if (error) back(path, error.message);
+  }
+  revalidatePath("/finance/budget");
+  back(path, rows.length ? "تم توليد الموازنة المتوقعة" : "لا توجد بنود تحتاج موازنة", "ok");
 }
