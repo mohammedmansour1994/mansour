@@ -19,6 +19,22 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
+/* Soft colour mesh behind every page */
+.bg-canvas {
+  background-color: var(--color-canvas);
+  background-image:
+    radial-gradient(60rem 30rem at 100% -10%, rgb(20 184 166 / 0.10), transparent 60%),
+    radial-gradient(40rem 26rem at -10% 110%, rgb(255 111 89 / 0.07), transparent 60%),
+    radial-gradient(rgb(10 43 42 / 0.05) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
+  background-attachment: fixed;
+}
+
+/* Primary buttons sitting on a coloured page banner turn white */
+.banner-actions .bg-brand { background: #fff; color: #0a2b2a; }
+.banner-actions .bg-brand:hover { background: #f0fdfa; }
+.banner-actions a, .banner-actions button { box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.45); }
+
 .card {
   background: white;
   border: 1px solid rgb(226 232 240 / 0.8);
@@ -68,6 +84,13 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
     --color-slate-950: #f7faf9;
   }
   .dark body, .dark .bg-canvas { background-color: #091211; }
+  .dark .bg-canvas {
+    background-image:
+      radial-gradient(60rem 30rem at 100% -10%, rgb(20 184 166 / 0.12), transparent 60%),
+      radial-gradient(40rem 26rem at -10% 110%, rgb(255 111 89 / 0.06), transparent 60%),
+      radial-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  }
+  .dark .banner-actions .bg-brand { background: #fff; color: #0a2b2a; }
   .dark body { color: var(--color-slate-900); }
   .dark .bg-white, .dark .card { background-color: var(--surface); }
   .dark .card { border-color: var(--color-slate-200); }

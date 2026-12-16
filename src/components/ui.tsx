@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 import { MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { getT } from "@/lib/i18n";
+import { Dots, ModuleArt } from "./Illustrations";
 
 export function PageHeader({
   title,
@@ -18,20 +19,30 @@ export function PageHeader({
   icon?: string;
 }) {
   const th = MODULE_THEME[module];
+  const [g1, g2, g3] = th.grad;
   return (
-    <div className="rise mb-7 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex items-center gap-4">
-        {icon && (
-          <div className={`grid h-12 w-12 place-items-center rounded-2xl ${th.badge} text-white shadow-lg shadow-slate-900/10`}>
-            <Icon name={icon} className="h-6 w-6" />
+    <div
+      className="rise relative mb-7 overflow-hidden rounded-[28px] p-5 text-white shadow-xl md:p-7 print:rounded-none print:p-0 print:text-black print:shadow-none"
+      style={{ background: `linear-gradient(120deg, ${g1} 0%, ${g2} 58%, ${g3} 130%)`, boxShadow: `0 18px 40px -18px ${g2}99` }}
+    >
+      <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09] print:hidden" />
+      <div aria-hidden className="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl print:hidden" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 end-1/3 h-48 w-48 rounded-full blur-3xl print:hidden" style={{ background: `${g3}55` }} />
+      <ModuleArt module={module} className="pointer-events-none absolute bottom-0 end-4 hidden h-[88%] max-h-32 w-auto opacity-95 drop-shadow-xl xl:block print:hidden" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4 xl:pe-56">
+        <div className="flex min-w-0 items-center gap-4">
+          {icon && (
+            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-white shadow-inner ring-1 ring-white/25 backdrop-blur print:hidden">
+              <Icon name={icon} className="h-7 w-7" />
+            </div>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-[26px] font-extrabold leading-tight tracking-tight md:text-[30px]">{title}</h1>
+            {subtitle && <p className="mt-1 text-sm text-white/80 print:text-slate-500">{subtitle}</p>}
           </div>
-        )}
-        <div>
-          <h1 className="text-[26px] font-bold leading-tight tracking-tight text-slate-900">{title}</h1>
-          {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
         </div>
+        {actions && <div className="banner-actions flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -85,17 +96,20 @@ export function Kpi({
   negative?: boolean;
 }) {
   const th = MODULE_THEME[module];
+  const [, g2, g3] = th.grad;
   const body = (
-    <div className="card rise-2 group h-full p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
-      <div className="flex items-start justify-between gap-3">
+    <div className="card rise-2 group relative h-full overflow-hidden p-5 transition duration-200 hover:-translate-y-1 hover:shadow-xl">
+      <div aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-28 w-28 rounded-full opacity-[0.12] transition group-hover:scale-125" style={{ background: g2 }} />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: `linear-gradient(90deg, ${g2}, ${g3})` }} />
+      <div className="relative flex items-start justify-between gap-3">
         <div className="text-[13px] font-medium text-slate-500">{label}</div>
-        <div className={`grid h-9 w-9 place-items-center rounded-xl ${th.soft} ${th.text}`}>
-          <Icon name={icon} className="h-[18px] w-[18px]" />
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-md" style={{ background: `linear-gradient(135deg, ${g3}, ${g2})`, boxShadow: `0 8px 18px -8px ${g2}` }}>
+          <Icon name={icon} className="h-[19px] w-[19px]" />
         </div>
       </div>
-      <div className={`num mt-2 text-[26px] font-bold leading-tight tracking-tight ${negative ? "text-coral" : "text-slate-900"}`}>{value}</div>
+      <div className={`num relative mt-2 text-[28px] font-extrabold leading-tight tracking-tight ${negative ? "text-coral" : "text-slate-900"}`}>{value}</div>
       {delta && (
-        <div className={`mt-1.5 inline-flex items-center gap-1 text-xs font-medium ${(delta.good ?? delta.up) ? "text-emerald-600" : "text-coral"}`}>
+        <div className={`relative mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${(delta.good ?? delta.up) ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
           <Icon name={delta.up ? "up" : "dn"} className="h-3.5 w-3.5" />
           {delta.text}
         </div>

@@ -4,10 +4,11 @@ import { getI18n } from "@/lib/i18n";
 import { upcomingExpiries } from "@/lib/expiries";
 import { accountTotals, lastMonths, loadGl, sumType } from "@/lib/gl";
 import { EMP_STATUS_LABELS, VEHICLE_STATUS_LABELS } from "@/lib/labels";
-import { CHART_COLORS } from "@/lib/theme";
+import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
 import { Icon } from "@/components/Icon";
+import { DeliveryScene, Dots, ModuleArt } from "@/components/Illustrations";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { buildModules } from "@/lib/nav";
 import { getBranding } from "@/lib/branding";
@@ -81,52 +82,72 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   return (
     <div>
       {/* Hero */}
-      <section className="rise relative mb-6 overflow-hidden rounded-3xl p-6 text-white shadow-xl ring-1 ring-white/5 md:p-8" style={{ background: "linear-gradient(135deg, #0a2b2a 0%, #0d453f 55%, #0b302e 100%)" }}>
-        <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 h-72 w-72 rounded-full bg-teal-400/20 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 start-1/3 h-72 w-72 rounded-full bg-coral/15 blur-3xl" />
-        <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" preserveAspectRatio="none" viewBox="0 0 400 120">
-          <path d="M-10 90 C 60 20, 120 120, 200 60 S 330 10, 410 50" fill="none" stroke="white" strokeWidth="1.2" strokeDasharray="4 5" />
-          <path d="M-10 110 C 80 60, 160 130, 240 90 S 350 60, 410 90" fill="none" stroke="white" strokeWidth="1" />
-        </svg>
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-teal-100">
-              <Icon name="sparkle" className="h-3.5 w-3.5" /> {today}
+      <section
+        className="rise relative mb-6 overflow-hidden rounded-[32px] text-white shadow-2xl"
+        style={{ background: "linear-gradient(120deg, #072221 0%, #0b4a43 45%, #0e7c6b 100%)", boxShadow: "0 30px 60px -30px rgb(14 124 107 / 0.6)" }}
+      >
+        <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" />
+        <div aria-hidden className="pointer-events-none absolute -start-20 -top-24 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-28 end-1/4 h-80 w-80 rounded-full bg-coral/25 blur-3xl" />
+        <div className="relative grid items-end gap-2 lg:grid-cols-[1.15fr_1fr]">
+          <div className="p-6 md:p-9">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-teal-50 ring-1 ring-white/15 backdrop-blur">
+              <Icon name="sparkle" className="h-3.5 w-3.5 text-amber-300" /> {today}
             </div>
-            <h1 className="text-[28px] font-bold leading-tight md:text-[32px]">{`${greet}${name ? `، ${name}` : ""}`}</h1>
-            <p className="mt-1 text-sm text-teal-100/80">{t("نظرة شاملة على الشركة اليوم")}</p>
+            <h1 className="text-[30px] font-extrabold leading-[1.15] md:text-[40px]">
+              {greet}
+              {name && <span className="block bg-gradient-to-l from-amber-200 via-white to-teal-200 bg-clip-text text-transparent">{name}</span>}
+            </h1>
+            <p className="mt-2 max-w-md text-[15px] text-teal-50/80">{t("نظرة شاملة على الشركة اليوم")}</p>
+            {quick.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {quick.map((q, i) => (
+                  <Link
+                    key={q.href}
+                    href={q.href}
+                    className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 ${
+                      i === 0 ? "bg-coral text-white shadow-lg shadow-coral/30 hover:bg-[#ff5a40]" : "bg-white/10 text-white ring-1 ring-white/20 backdrop-blur hover:bg-white/20"
+                    }`}
+                  >
+                    <Icon name={q.icon} className="h-4 w-4" /> {q.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+            {branding.partners.length > 0 && (
+              <div className="mt-6 flex flex-wrap items-center gap-2">
+                <span className="me-1 text-xs text-teal-100/70">{t("شركاؤنا")}</span>
+                {branding.partners.map((p) => <PartnerLogo key={p.id ?? p.name} p={p} lang={lang} size="sm" />)}
+              </div>
+            )}
           </div>
-          {quick.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {quick.map((q) => (
-                <Link key={q.href} href={q.href} className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2.5 text-sm font-medium text-white ring-1 ring-white/15 transition hover:bg-white/20">
-                  <Icon name={q.icon} className="h-4 w-4" /> {q.label}
-                </Link>
-              ))}
-            </div>
-          )}
+          <DeliveryScene className="hidden h-full max-h-[320px] w-full self-end lg:block" />
         </div>
-        {branding.partners.length > 0 && (
-          <div className="relative mt-6 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
-            <span className="me-1 text-xs text-teal-100/70">{t("شركاؤنا")}</span>
-            {branding.partners.map((p) => <PartnerLogo key={p.id ?? p.name} p={p} lang={lang} size="sm" />)}
-          </div>
-        )}
       </section>
 
       {/* Workspaces */}
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {modules.map((m) => (
-          <Link key={m.key} href={m.sections[0].items[0].href} className="card rise-2 group flex flex-col gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl text-white shadow-md transition group-hover:scale-105" style={{ background: m.color }}>
-              <Icon name={m.icon} className="h-5 w-5" />
-            </span>
-            <span>
-              <span className="block font-semibold text-slate-800">{m.label}</span>
-              <span className="mt-0.5 block text-xs leading-snug text-slate-500">{m.desc}</span>
-            </span>
-          </Link>
-        ))}
+      <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        {modules.map((m) => {
+          const th = MODULE_THEME[(m.key in MODULE_THEME ? m.key : "home") as ModuleKey];
+          return (
+            <Link
+              key={m.key}
+              href={m.sections[0].items[0].href}
+              className="rise-2 group relative flex min-h-[170px] flex-col justify-between overflow-hidden rounded-3xl p-5 text-white shadow-lg transition duration-200 hover:-translate-y-1 hover:shadow-2xl"
+              style={{ background: `linear-gradient(140deg, ${th.grad[1]}, ${th.grad[0]})`, boxShadow: `0 16px 34px -18px ${th.grad[1]}` }}
+            >
+              <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]" />
+              <ModuleArt module={(m.key in MODULE_THEME ? m.key : "home") as ModuleKey} className="pointer-events-none absolute -bottom-2 -end-4 h-24 w-auto opacity-30 transition duration-300 group-hover:scale-110 group-hover:opacity-50" />
+              <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
+                <Icon name={m.icon} className="h-6 w-6" />
+              </span>
+              <span className="relative">
+                <span className="block text-[17px] font-bold">{m.label}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-white/75">{m.desc}</span>
+              </span>
+            </Link>
+          );
+        })}
       </div>
 
       <Flash error={sp.denied ? t("لا تملك صلاحية لفتح تلك الصفحة.") : undefined} />
