@@ -31,6 +31,9 @@ const ICON_FOR: Record<string, string> = {
   "ضمان صحي": "ok",
   "فحص طبي": "ok",
   "بطاقة بلدية": "companies",
+  "إصدار الليسن": "vehicles",
+  "إصدار استمارة": "receipt",
+  "بطاقة بترول": "money",
   "رخصة قيادة (ليسن)": "vehicles",
   "اختبار تراي": "route",
   "عقد عمل": "journal",
@@ -52,7 +55,7 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
   const supabase = await createClient();
   const { data: emp } = await supabase
     .from("employees")
-    .select("*, companies(name), driver_groups!employees_group_fk(name)")
+    .select("*, companies(name), driver_groups!employees_group_fk(name, platform)")
     .eq("id", id)
     .maybeSingle();
   if (!emp) notFound();
@@ -70,9 +73,9 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
 
   const isDriver = emp.job_type === "driver";
   const required = REQUIRED_DOCS[isDriver ? "driver" : "staff"];
-  const types = DOC_TYPES.employee.filter((x) => isDriver || !["رخصة قيادة (ليسن)", "اختبار تراي", "إقرار استلام سيارة", "بطاقة بلدية"].includes(x));
+  const types = DOC_TYPES.employee.filter((x) => isDriver || !["رخصة قيادة (ليسن)", "اختبار تراي", "إقرار استلام سيارة", "بطاقة بلدية", "إصدار الليسن", "إصدار استمارة", "بطاقة بترول"].includes(x));
   // cards have two sides: remind to photograph both
-  const TWO_SIDED = new Set(["إقامة / بطاقة مدنية", "رخصة قيادة (ليسن)", "بطاقة بلدية", "بطاقة بنكية / IBAN"]);
+  const TWO_SIDED = new Set(["إقامة / بطاقة مدنية", "رخصة قيادة (ليسن)", "بطاقة بلدية", "بطاقة بنكية / IBAN", "بطاقة بترول"]);
   const byType = new Map<string, Doc[]>();
   for (const d of docs) (byType.get(d.doc_type) ?? byType.set(d.doc_type, []).get(d.doc_type)!).push(d);
   // a personal photo on the profile counts as that paper
@@ -104,6 +107,13 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
   const canDel = ctx.can("documents", "delete");
   const isImg = (n: string | null) => !!n && /\.(png|jpe?g|webp|gif|heic)$/i.test(n);
 
+  // where the driver works: their platform accounts, or the platform of their group
+  const gPlat = String((emp.driver_groups as { name: string; platform?: string | null } | null)?.platform ?? "");
+  const workplace = [
+    ...(emp.talabat_account || /طلبات|talabat/i.test(gPlat) ? [t("طلبات")] : []),
+    ...(emp.keeta_account || /كيتا|keeta/i.test(gPlat) ? [t("كيتا")] : []),
+    ...(emp.other_platform_account ? [t("منصة أخرى")] : []),
+  ];
   const info: [string, string | null | undefined][] = [
     [t("الرقم الوظيفي"), emp.employee_no],
     [t("الشركة"), (emp.companies as { name: string } | null)?.name],
@@ -113,10 +123,14 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
     [t("الرقم المدني"), emp.civil_id],
     [t("رقم الجواز"), emp.passport_no],
     [t("رقم رخصة القيادة (الليسن)"), emp.license_no],
+    [t("مكان العمل"), workplace.length ? workplace.join(" + ") : null],
     [t("رقم الحساب في طلبات"), emp.talabat_account],
     [t("رقم الحساب في كيتا"), emp.keeta_account],
     [t("السيارة المستلمة"), vehicle ? `${vehicle.plate_no} · ${vehicle.make ?? ""} ${vehicle.model ?? ""}` : null],
     [t("تاريخ التعيين"), emp.hire_date ? date(emp.hire_date) : null],
+    [t("البنك"), emp.bank_name],
+    [t("رقم الآيبان"), emp.iban],
+    [t("الراتب الأساسي (د.ك)"), emp.basic_salary != null ? String(emp.basic_salary) : null],
   ];
 
   return (

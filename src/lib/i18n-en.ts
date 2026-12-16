@@ -1017,4 +1017,9 @@ export const EN: Record<string, string> = {
   "لا تملك صلاحية عرض المستندات.": "You don't have permission to view documents.",
   "بطاقة بلدية": "Municipality card",
   "ارفع صورة الوجه الأمامي والخلفي للبطاقة": "Upload photos of the front and back of the card",
+  "إصدار الليسن": "Licence issuance",
+  "إصدار استمارة": "Vehicle registration issuance",
+  "بطاقة بترول": "Petrol card",
+  "مكان العمل": "Workplace",
+  "منصة أخرى": "Other platform",
 };
