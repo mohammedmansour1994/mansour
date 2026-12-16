@@ -24,8 +24,8 @@ export function TrendChart({
         <AreaChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0e7c6b" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#0e7c6b" stopOpacity={0} />
+              <stop offset="0%" stopColor="#4f46e5" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#4f46e5" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="gExp" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#ff6f59" stopOpacity={0.2} />
@@ -37,7 +37,7 @@ export function TrendChart({
           <YAxis orientation={rtl ? "right" : "left"} tickFormatter={fmt(locale)} tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} width={64} />
           <Tooltip formatter={(v) => fmt(locale)(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }} />
           <Legend wrapperStyle={{ fontSize: 13 }} />
-          <Area type="monotone" dataKey="revenue" name={labels.revenue} stroke="#0e7c6b" strokeWidth={2.5} fill="url(#gRev)" />
+          <Area type="monotone" dataKey="revenue" name={labels.revenue} stroke="#4f46e5" strokeWidth={2.5} fill="url(#gRev)" />
           <Area type="monotone" dataKey="expense" name={labels.expense} stroke="#ff6f59" strokeWidth={2.5} fill="url(#gExp)" />
           <Area type="monotone" dataKey="profit" name={labels.profit} stroke="#4f46e5" strokeWidth={2} strokeDasharray="5 4" fill="none" />
         </AreaChart>
@@ -120,7 +120,7 @@ export function BudgetBars({
           <Bar dataKey="budget" name={labels.budget} fill="#cbd5e1" radius={[0, 6, 6, 0]} barSize={12} />
           <Bar dataKey="actual" name={labels.actual} radius={[0, 6, 6, 0]} barSize={12}>
             {data.map((d, i) => (
-              <Cell key={i} fill={d.budget && d.actual > d.budget ? "#ff6f59" : "#0e7c6b"} />
+              <Cell key={i} fill={d.budget && d.actual > d.budget ? "#ff6f59" : "#4f46e5"} />
             ))}
           </Bar>
         </BarChart>

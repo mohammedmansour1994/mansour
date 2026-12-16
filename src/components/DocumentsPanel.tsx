@@ -42,7 +42,7 @@ export async function DocumentsPanel({
             </Td>
             <Td>
               {d.file_path && urls.get(d.file_path) ? (
-                <a href={urls.get(d.file_path)} target="_blank" className="text-teal-700 underline">
+                <a href={urls.get(d.file_path)} target="_blank" className="text-indigo-700 underline">
                   {d.file_name ?? t("فتح")}
                 </a>
               ) : (

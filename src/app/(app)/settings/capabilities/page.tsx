@@ -120,10 +120,10 @@ export default async function CapabilitiesPage({ searchParams }: PageProps<"/set
                       <div className="font-medium text-slate-800">{lang === "en" ? c.label_en : c.label_ar}</div>
                       <div className="text-xs text-slate-400" dir="ltr">{c.key}</div>
                     </td>
-                    <td className="text-center"><input type="checkbox" checked disabled className="h-4 w-4 accent-teal-700" readOnly /></td>
+                    <td className="text-center"><input type="checkbox" checked disabled className="h-4 w-4 accent-indigo-700" readOnly /></td>
                     {ROLES.map((r) => (
                       <td key={r} className="text-center">
-                        <input type="checkbox" name={`${r}|${c.key}`} defaultChecked={on.has(`${r}|${c.key}`)} disabled={!canEdit} className="h-4 w-4 accent-teal-700" />
+                        <input type="checkbox" name={`${r}|${c.key}`} defaultChecked={on.has(`${r}|${c.key}`)} disabled={!canEdit} className="h-4 w-4 accent-indigo-700" />
                       </td>
                     ))}
                   </tr>
@@ -183,7 +183,7 @@ export default async function CapabilitiesPage({ searchParams }: PageProps<"/set
               <input name="gm_approval_above" defaultValue={fs?.gm_approval_above ?? 2000} inputMode="decimal" disabled={ctx.profile.role !== "gm"} className={`${inputCls} num`} />
             </Field>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="require_attachment" defaultChecked={fs?.require_attachment ?? true} disabled={ctx.profile.role !== "gm"} className="h-4 w-4 accent-teal-700" />
+              <input type="checkbox" name="require_attachment" defaultChecked={fs?.require_attachment ?? true} disabled={ctx.profile.role !== "gm"} className="h-4 w-4 accent-indigo-700" />
               {t("المستندات المؤيدة إلزامية لإرسال أي طلب صرف")}
             </label>
             {ctx.profile.role === "gm" && <div><SubmitButton>{t("حفظ الضوابط")}</SubmitButton></div>}

@@ -51,7 +51,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
           <div className="flex flex-wrap gap-6 text-sm">
             <span className="font-medium">{sup.full_name_ar}</span>
             <span dir="ltr">{sup.phone ?? ""}</span>
-            {sup.whatsapp && <a className="text-teal-700 underline" href={`https://wa.me/${sup.whatsapp.replace(/\D/g, "")}`} target="_blank">{t("واتساب")}</a>}
+            {sup.whatsapp && <a className="text-indigo-700 underline" href={`https://wa.me/${sup.whatsapp.replace(/\D/g, "")}`} target="_blank">{t("واتساب")}</a>}
           </div>
         ) : (
           <p className="text-sm text-slate-500">{t("لم يُحدَّد مشرف لهذه المجموعة.")}</p>
@@ -61,7 +61,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
       <Table head={[t("السائق"), t("الهاتف"), t("الحالة"), t("السيارة"), t("حساب طلبات"), t("حساب كيتا"), ""]} empty={!drivers?.length}>
         {(drivers ?? []).map((d) => (
           <tr key={d.id}>
-            <Td><Link href={`/employees/${d.id}`} className="text-teal-700 hover:underline">{d.full_name_ar}</Link></Td>
+            <Td><Link href={`/employees/${d.id}`} className="text-indigo-700 hover:underline">{d.full_name_ar}</Link></Td>
             <Td><span dir="ltr">{d.phone ?? "—"}</span></Td>
             <Td><Badge tone={d.status === "active" ? "green" : "amber"}>{t(EMP_STATUS_LABELS[d.status])}</Badge></Td>
             <Td>{vMap.get(d.id) ?? "—"}</Td>

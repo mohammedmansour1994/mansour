@@ -142,7 +142,7 @@ export function JournalLines({
                     setLines((ls) => [...ls, blank(next)]);
                     setNext((n) => n + 1);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-brand hover:bg-teal-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-brand hover:bg-indigo-50"
                 >
                   <Icon name="plus" className="h-4 w-4" /> {labels.add}
                 </button>

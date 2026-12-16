@@ -5,13 +5,13 @@ import { Avatar } from "./Avatar";
 import { useMemo, useState } from "react";
 import { Icon } from "./Icon";
 
-type Tone = "slate" | "green" | "amber" | "red" | "teal" | "blue" | "violet";
+type Tone = "slate" | "green" | "amber" | "red" | "indigo" | "blue" | "violet";
 const TONES: Record<Tone, string> = {
   slate: "bg-slate-100 text-slate-700 ring-slate-200",
   green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   amber: "bg-amber-50 text-amber-800 ring-amber-200",
   red: "bg-rose-50 text-rose-700 ring-rose-200",
-  teal: "bg-teal-50 text-teal-700 ring-teal-200",
+  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
   blue: "bg-sky-50 text-sky-700 ring-sky-200",
   violet: "bg-violet-50 text-violet-700 ring-violet-200",
 };
@@ -214,7 +214,7 @@ export function DataTable({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {shown.map((r, i) => (
-              <tr key={String(r.id ?? i)} className="transition-colors hover:bg-teal-50/40">
+              <tr key={String(r.id ?? i)} className="transition-colors hover:bg-indigo-50/40">
                 {columns.map((c) => (
                   <td key={c.key} className={`px-4 py-3 ${!c.type || c.type === "text" ? "min-w-[9rem] max-w-[22rem]" : "whitespace-nowrap"} ${c.type === "money" || c.type === "number" ? "text-end" : ""}`}>
                     {cell(c, r)}

@@ -19,7 +19,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       label: t("الرئيسية"),
       desc: t("نظرة شاملة على الشركة"),
       icon: "dashboard",
-      color: "#0e7c6b",
+      color: "#4f46e5",
       sections: [
         {
           title: t("الرئيسية"),
@@ -82,7 +82,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       label: t("الموارد البشرية"),
       desc: t("الموظفون والسائقون والمستندات"),
       icon: "employees",
-      color: "#4f46e5",
+      color: "#c026d3",
       sections: [
         {
           title: t("الموارد البشرية"),
@@ -102,7 +102,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       label: t("التشغيل"),
       desc: t("المجموعات والمشرفون"),
       icon: "route",
-      color: "#7c3aed",
+      color: "#ea580c",
       sections: [
         {
           title: t("التشغيل"),
@@ -115,7 +115,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       label: t("الأسطول"),
       desc: t("السيارات والتسليم والاستلام"),
       icon: "vehicles",
-      color: "#0284c7",
+      color: "#0d9488",
       sections: [
         {
           title: t("الأسطول"),
@@ -131,7 +131,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       label: t("الإدارة والإعدادات"),
       desc: t("الشركات والمستخدمون والصلاحيات والهوية"),
       icon: "permissions",
-      color: "#334155",
+      color: "#d97706",
       sections: [
         {
           title: t("الإدارة"),

@@ -4,7 +4,7 @@ import type { Partner } from "@/lib/branding";
 export function PartnerLogo({ p, lang = "ar", size = "md", className = "" }: { p: Partner; lang?: "ar" | "en"; size?: "sm" | "md" | "lg"; className?: string }) {
   const name = lang === "en" ? p.name_en || p.name : p.name;
   const h = size === "sm" ? "h-7" : size === "lg" ? "h-14" : "h-10";
-  const color = p.color || "#0e7c6b";
+  const color = p.color || "#4f46e5";
   if (p.logo)
     return (
       <span className={`inline-flex ${h} items-center justify-center rounded-xl bg-white px-3 ring-1 ring-slate-200/80 ${className}`} title={name}>

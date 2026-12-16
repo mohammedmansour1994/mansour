@@ -65,7 +65,7 @@ export default async function PermissionsPage({ searchParams }: PageProps<"/sett
                     <td className="py-1.5">{t(MODULE_LABELS[m])}</td>
                     {ACTIONS.map((a) => (
                       <td key={a} className="text-center">
-                        <input type="checkbox" name={`${role}:${m}:${a}`} defaultChecked={has.has(`${role}:${m}:${a}`)} disabled={!canEdit} className="h-4 w-4 accent-teal-700" />
+                        <input type="checkbox" name={`${role}:${m}:${a}`} defaultChecked={has.has(`${role}:${m}:${a}`)} disabled={!canEdit} className="h-4 w-4 accent-indigo-700" />
                       </td>
                     ))}
                   </tr>

@@ -54,7 +54,7 @@ export default async function BrandingPage({ searchParams }: PageProps<"/setting
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <label className="flex items-center gap-2 text-sm text-slate-600">
                   {t("لون الهوية")}
-                  <input type="color" name="brand_color" defaultValue={c.brand_color ?? "#0e7c6b"} className="h-9 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white" />
+                  <input type="color" name="brand_color" defaultValue={c.brand_color ?? "#4f46e5"} className="h-9 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white" />
                 </label>
                 <div className="flex items-center gap-2">
                   {src && (
@@ -87,10 +87,10 @@ export default async function BrandingPage({ searchParams }: PageProps<"/setting
             <div className="flex flex-wrap items-center justify-between gap-3">
               <label className="flex items-center gap-2 text-sm text-slate-600">
                 {t("لون الهوية")}
-                <input type="color" name="brand_color" defaultValue={p.brand_color ?? "#0e7c6b"} className="h-9 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white" />
+                <input type="color" name="brand_color" defaultValue={p.brand_color ?? "#4f46e5"} className="h-9 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white" />
               </label>
               <label className="flex items-center gap-1.5 text-xs text-slate-600">
-                <input type="checkbox" name="show_on_login" defaultChecked={p.show_on_login} className="h-4 w-4 accent-teal-700" /> {t("يظهر في صفحة الدخول")}
+                <input type="checkbox" name="show_on_login" defaultChecked={p.show_on_login} className="h-4 w-4 accent-indigo-700" /> {t("يظهر في صفحة الدخول")}
               </label>
             </div>
             <div className="flex items-center justify-end gap-2">
@@ -112,7 +112,7 @@ export default async function BrandingPage({ searchParams }: PageProps<"/setting
             <input name="name_en" dir="ltr" placeholder="English name" className={inputCls} />
             <input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" className={`${fileCls} self-center`} />
             <div className="flex items-center justify-end gap-3">
-              <input type="color" name="brand_color" defaultValue="#0e7c6b" className="h-10 w-12 rounded-lg border border-slate-200 bg-white" />
+              <input type="color" name="brand_color" defaultValue="#4f46e5" className="h-10 w-12 rounded-lg border border-slate-200 bg-white" />
               <input type="hidden" name="show_on_login" value="on" />
               <SubmitButton>{t("إضافة")}</SubmitButton>
             </div>

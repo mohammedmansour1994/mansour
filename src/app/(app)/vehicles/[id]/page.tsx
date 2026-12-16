@@ -71,7 +71,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
         <Card title={t("السائق الحالي")}>
           {driver ? (
             <div className="space-y-1 text-sm">
-              <Link href={`/employees/${driver.id}`} className="text-lg font-medium text-teal-700 hover:underline">{driver.full_name_ar}</Link>
+              <Link href={`/employees/${driver.id}`} className="text-lg font-medium text-indigo-700 hover:underline">{driver.full_name_ar}</Link>
               <div dir="ltr" className="text-end">{driver.phone ?? ""}</div>
               <div className="text-slate-500">{t("قراءة العداد الحالية:")} {v.current_odometer ?? "—"} {t("كم")}</div>
             </div>
@@ -131,7 +131,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
                   </label>
                 </div>
                 <PhotoInputs />
-                <SubmitButton className="rounded-lg border border-teal-700 px-5 py-2.5 text-sm text-teal-700 hover:bg-teal-50">{t("استلام")}</SubmitButton>
+                <SubmitButton className="rounded-lg border border-indigo-700 px-5 py-2.5 text-sm text-indigo-700 hover:bg-indigo-50">{t("استلام")}</SubmitButton>
               </form>
             )}
           </div>
@@ -144,10 +144,10 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
             const e = h.employees as unknown as { id: string; full_name_ar: string } | null;
             return (
               <tr key={h.id}>
-                <Td>{e ? <Link href={`/employees/${e.id}`} className="text-teal-700 hover:underline">{e.full_name_ar}</Link> : "—"}</Td>
+                <Td>{e ? <Link href={`/employees/${e.id}`} className="text-indigo-700 hover:underline">{e.full_name_ar}</Link> : "—"}</Td>
                 <Td>{fmt(h.assigned_at)}</Td>
                 <Td>{h.odometer_start ?? "—"}</Td>
-                <Td>{h.returned_at ? fmt(h.returned_at) : <Badge tone="teal">{t("معه حالياً")}</Badge>}</Td>
+                <Td>{h.returned_at ? fmt(h.returned_at) : <Badge tone="indigo">{t("معه حالياً")}</Badge>}</Td>
                 <Td>{h.odometer_end ?? "—"}</Td>
                 <Td>{h.notes ?? ""}</Td>
               </tr>

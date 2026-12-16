@@ -8,7 +8,7 @@ import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
 import { Icon } from "@/components/Icon";
-import { DeliveryScene, Dots, ModuleArt } from "@/components/Illustrations";
+import { DeliveryScene, Dots } from "@/components/Illustrations";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { buildModules } from "@/lib/nav";
 import { getBranding } from "@/lib/branding";
@@ -26,7 +26,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const canFin = ctx.can("finance", "view");
   const months = lastMonths(6);
 
-  const [branding, emps, vehs, groups, expiries, fin] = await Promise.all([
+  const [{ count: unread }, branding, emps, vehs, groups, expiries, fin] = await Promise.all([
+    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", ctx.profile.id).is("read_at", null),
     getBranding(),
     canHr ? supabase.from("employees").select("job_type, status").limit(20000) : Promise.resolve({ data: [] as { job_type: string; status: string }[] }),
     canFleet
@@ -70,7 +71,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const hour = new Date().getHours();
   const greet = hour < 12 ? t("صباح الخير") : t("مساء الخير");
 
-  const modules = buildModules(ctx, t).filter((m) => m.key !== "home");
+  const all = buildModules(ctx, t);
+  const homeItems = all.find((m) => m.key === "home")?.sections.flatMap((x) => x.items) ?? [];
+  const apps: { key: string; href: string; label: string; desc: string; icon: string; badge?: number }[] = [
+    ...all.filter((m) => m.key !== "home").map((m) => ({ key: m.key, href: m.sections[0].items[0].href, label: m.label, desc: m.desc, icon: m.icon })),
+    ...homeItems
+      .filter((i) => i.href !== "/")
+      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
+  ];
   const today = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const quick = [
     ...(ctx.has("pr.create") ? [{ href: "/finance/requests/new", icon: "request", label: t("طلب صرف جديد") }] : []),
@@ -81,24 +89,58 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
 
   return (
     <div>
+      {/* App launcher: every section the person may open, like apps on a phone */}
+      <section className="rise card relative mb-6 overflow-hidden p-5 md:p-8">
+        <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 h-64 w-64 rounded-full bg-indigo-400/10 blur-3xl" />
+        <div className="relative mb-6 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[20px] font-extrabold text-slate-900 md:text-[22px]">{t("أقسام النظام")}</h2>
+            <p className="text-sm text-slate-500">{t("اختر القسم للدخول إليه")}</p>
+          </div>
+          <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-amber-700">{apps.length} {t("قسم")}</span>
+        </div>
+        <div className="relative grid grid-cols-3 gap-x-3 gap-y-7 sm:grid-cols-4 lg:grid-cols-7">
+          {apps.map((m) => {
+            const key = (m.key in MODULE_THEME ? m.key : "home") as ModuleKey;
+            const th = MODULE_THEME[key];
+            return (
+              <Link key={m.key + m.href} href={m.href} className="group flex flex-col items-center text-center">
+                <span
+                  className="relative grid h-[74px] w-[74px] place-items-center overflow-hidden rounded-[24px] text-white transition duration-200 group-hover:-translate-y-1 group-hover:scale-105 md:h-[92px] md:w-[92px] md:rounded-[28px]"
+                  style={{ background: `linear-gradient(145deg, ${th.grad[2]} -20%, ${th.grad[1]} 45%, ${th.grad[0]} 120%)`, boxShadow: `0 14px 28px -12px ${th.grad[1]}, inset 0 1px 0 rgb(255 255 255 / 0.35)` }}
+                >
+                  <span aria-hidden className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
+                  <Icon name={m.icon} className="relative h-8 w-8 md:h-10 md:w-10" />
+                  {m.badge ? (
+                    <span className="absolute end-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[10.5px] font-extrabold text-ink">{m.badge > 99 ? "99+" : m.badge}</span>
+                  ) : null}
+                </span>
+                <span className="mt-2.5 text-[13.5px] font-bold leading-tight text-slate-800 md:text-[14.5px]">{m.label}</span>
+                <span className="mt-0.5 hidden max-w-[150px] text-[11.5px] leading-snug text-slate-500 md:block">{m.desc}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Hero */}
       <section
-        className="rise relative mb-6 overflow-hidden rounded-[32px] text-white shadow-2xl"
-        style={{ background: "linear-gradient(120deg, #072221 0%, #0b4a43 45%, #0e7c6b 100%)", boxShadow: "0 30px 60px -30px rgb(14 124 107 / 0.6)" }}
+        className="rise-2 relative mb-8 overflow-hidden rounded-[32px] text-white shadow-2xl"
+        style={{ background: "linear-gradient(120deg, #0a0c2b 0%, #1e1b6b 50%, #4f46e5 115%)", boxShadow: "0 30px 60px -30px rgb(79 70 229 / 0.55)" }}
       >
         <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" />
-        <div aria-hidden className="pointer-events-none absolute -start-20 -top-24 h-80 w-80 rounded-full bg-teal-300/20 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-28 end-1/4 h-80 w-80 rounded-full bg-coral/25 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -start-20 -top-24 h-80 w-80 rounded-full bg-indigo-300/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-28 end-1/4 h-80 w-80 rounded-full bg-gold/25 blur-3xl" />
         <div className="relative grid items-end gap-2 lg:grid-cols-[1.15fr_1fr]">
           <div className="p-6 md:p-9">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-teal-50 ring-1 ring-white/15 backdrop-blur">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-indigo-50 ring-1 ring-white/15 backdrop-blur">
               <Icon name="sparkle" className="h-3.5 w-3.5 text-amber-300" /> {today}
             </div>
             <h1 className="text-[30px] font-extrabold leading-[1.15] md:text-[40px]">
               {greet}
-              {name && <span className="block bg-gradient-to-l from-amber-200 via-white to-teal-200 bg-clip-text text-transparent">{name}</span>}
+              {name && <span className="block bg-gradient-to-l from-amber-200 via-white to-indigo-200 bg-clip-text text-transparent">{name}</span>}
             </h1>
-            <p className="mt-2 max-w-md text-[15px] text-teal-50/80">{t("نظرة شاملة على الشركة اليوم")}</p>
+            <p className="mt-2 max-w-md text-[15px] text-indigo-50/80">{t("نظرة شاملة على الشركة اليوم")}</p>
             {quick.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2">
                 {quick.map((q, i) => (
@@ -106,7 +148,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                     key={q.href}
                     href={q.href}
                     className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 ${
-                      i === 0 ? "bg-coral text-white shadow-lg shadow-coral/30 hover:bg-[#ff5a40]" : "bg-white/10 text-white ring-1 ring-white/20 backdrop-blur hover:bg-white/20"
+                      i === 0 ? "bg-gold text-ink shadow-lg shadow-gold/30 hover:bg-amber-300" : "bg-white/10 text-white ring-1 ring-white/20 backdrop-blur hover:bg-white/20"
                     }`}
                   >
                     <Icon name={q.icon} className="h-4 w-4" /> {q.label}
@@ -116,39 +158,14 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             )}
             {branding.partners.length > 0 && (
               <div className="mt-6 flex flex-wrap items-center gap-2">
-                <span className="me-1 text-xs text-teal-100/70">{t("شركاؤنا")}</span>
+                <span className="me-1 text-xs text-indigo-100/70">{t("شركاؤنا")}</span>
                 {branding.partners.map((p) => <PartnerLogo key={p.id ?? p.name} p={p} lang={lang} size="sm" />)}
               </div>
             )}
           </div>
-          <DeliveryScene className="hidden h-full max-h-[320px] w-full self-end lg:block" />
+          <DeliveryScene className="hidden h-full max-h-[280px] w-full self-end lg:block" />
         </div>
       </section>
-
-      {/* Workspaces */}
-      <div className="mb-8 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        {modules.map((m) => {
-          const th = MODULE_THEME[(m.key in MODULE_THEME ? m.key : "home") as ModuleKey];
-          return (
-            <Link
-              key={m.key}
-              href={m.sections[0].items[0].href}
-              className="rise-2 group relative flex min-h-[170px] flex-col justify-between overflow-hidden rounded-3xl p-5 text-white shadow-lg transition duration-200 hover:-translate-y-1 hover:shadow-2xl"
-              style={{ background: `linear-gradient(140deg, ${th.grad[1]}, ${th.grad[0]})`, boxShadow: `0 16px 34px -18px ${th.grad[1]}` }}
-            >
-              <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.08]" />
-              <ModuleArt module={(m.key in MODULE_THEME ? m.key : "home") as ModuleKey} className="pointer-events-none absolute -bottom-2 -end-4 h-24 w-auto opacity-30 transition duration-300 group-hover:scale-110 group-hover:opacity-50" />
-              <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur">
-                <Icon name={m.icon} className="h-6 w-6" />
-              </span>
-              <span className="relative">
-                <span className="block text-[17px] font-bold">{m.label}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-white/75">{m.desc}</span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
 
       <Flash error={sp.denied ? t("لا تملك صلاحية لفتح تلك الصفحة.") : undefined} />
 

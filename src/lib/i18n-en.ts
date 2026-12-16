@@ -872,5 +872,9 @@ export const EN: Record<string, string> = {
   "السيارات والتسليم والاستلام": "Vehicles, handover & return",
   "الإدارة والإعدادات": "Administration",
   "الشركات والمستخدمون والصلاحيات والهوية": "Companies, users, permissions & branding",
-  "أقسام النظام": "Workspaces",
+  "أقسام النظام": "Apps",
+  "اختر القسم للدخول إليه": "Pick a section to open it",
+  "قسم": "sections",
+  "طلبات بانتظارك وتنبيهات": "Requests waiting for you and alerts",
+  "ابحث في كل النظام": "Search the whole system",
 };

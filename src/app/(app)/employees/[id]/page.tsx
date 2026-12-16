@@ -110,10 +110,10 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={t("التشغيل")}>
           <dl className="space-y-2 text-sm">
-            <div className="flex justify-between"><dt className="text-slate-500">{t("المجموعة")}</dt><dd>{group ? <Link className="text-teal-700 underline" href={`/groups/${group.id}`}>{group.name}</Link> : "—"}</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500">{t("المجموعة")}</dt><dd>{group ? <Link className="text-indigo-700 underline" href={`/groups/${group.id}`}>{group.name}</Link> : "—"}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">{t("المشرف المسؤول")}</dt><dd>{supervisor ? supervisor.full_name_ar : "—"}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">{t("هاتف المشرف")}</dt><dd dir="ltr">{supervisor?.phone ?? "—"}</dd></div>
-            <div className="flex justify-between"><dt className="text-slate-500">{t("السيارة المستلمة")}</dt><dd>{vehicle ? <Link className="text-teal-700 underline" href={`/vehicles/${vehicle.id}`}>{vehicle.plate_no} {vehicle.make ?? ""}</Link> : "—"}</dd></div>
+            <div className="flex justify-between"><dt className="text-slate-500">{t("السيارة المستلمة")}</dt><dd>{vehicle ? <Link className="text-indigo-700 underline" href={`/vehicles/${vehicle.id}`}>{vehicle.plate_no} {vehicle.make ?? ""}</Link> : "—"}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-500">{t("الهاتف")}</dt><dd dir="ltr">{emp.phone ?? "—"}</dd></div>
           </dl>
         </Card>

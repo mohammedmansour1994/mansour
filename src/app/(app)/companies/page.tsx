@@ -20,10 +20,10 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
       <Table head={[t("الشركة"), t("بالإنجليزي"), t("السجل التجاري"), ""]} empty={!companies?.length}>
         {(companies ?? []).map((c) => (
           <tr key={c.id}>
-            <Td><Link href={`/companies/${c.id}`} className="font-medium text-teal-700 hover:underline">{c.name}</Link></Td>
+            <Td><Link href={`/companies/${c.id}`} className="font-medium text-indigo-700 hover:underline">{c.name}</Link></Td>
             <Td><span dir="ltr">{c.name_en ?? "—"}</span></Td>
             <Td>{c.cr_number ?? "—"}</Td>
-            <Td>{c.is_parent ? <Badge tone="teal">{t("الشركة الأم")}</Badge> : <Badge>{t("تابعة")}</Badge>}</Td>
+            <Td>{c.is_parent ? <Badge tone="indigo">{t("الشركة الأم")}</Badge> : <Badge>{t("تابعة")}</Badge>}</Td>
           </tr>
         ))}
       </Table>

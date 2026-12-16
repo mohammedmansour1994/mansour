@@ -26,12 +26,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div
         className="relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between"
-        style={{ background: "linear-gradient(150deg, #072221 0%, #0b4a43 55%, #0e7c6b 120%)" }}
+        style={{ background: "linear-gradient(150deg, #0a0c2b 0%, #1e1b6b 55%, #4f46e5 125%)" }}
       >
         <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" />
         <DeliveryScene className="pointer-events-none absolute bottom-0 end-0 w-[46%] max-w-[360px] opacity-40" />
         <div className="pointer-events-none absolute -end-32 -top-32 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -start-20 h-96 w-96 rounded-full bg-coral/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -start-20 h-96 w-96 rounded-full bg-gold/25 blur-3xl" />
         <div className="relative flex items-center gap-3">
           {brand.companyLogo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -118,7 +118,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <summary className="cursor-pointer font-medium text-brand">{t("نسيت كلمة المرور؟")}</summary>
             <form action={forgotPassword} className="mt-3 space-y-2">
               <input name="email" type="email" required dir="ltr" placeholder={t("البريد الإلكتروني")} className={inputCls} />
-              <SubmitButton className="h-10 w-full rounded-xl border border-brand text-brand hover:bg-teal-50">{t("أرسل رابط التعيين")}</SubmitButton>
+              <SubmitButton className="h-10 w-full rounded-xl border border-brand text-brand hover:bg-indigo-50">{t("أرسل رابط التعيين")}</SubmitButton>
             </form>
           </details>
         </div>

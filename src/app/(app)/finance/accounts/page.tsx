@@ -52,7 +52,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/finance
                       <td className="px-4 py-2.5" style={{ paddingInlineStart: 16 + depth * 22 }}>
                         <span className="num me-2 text-slate-400">{a.code}</span>
                         {accLabel(a, lang)}
-                        {a.suggested && <span className="ms-2"><Badge tone="teal">{t("مقترح")}</Badge></span>}
+                        {a.suggested && <span className="ms-2"><Badge tone="indigo">{t("مقترح")}</Badge></span>}
                         {a.is_contra && <span className="ms-2"><Badge tone="violet">{t("مقابل")}</Badge></span>}
                       </td>
                       <td className="px-4 py-2.5 text-xs text-slate-500">{t(TYPE_LABELS[a.type])}</td>

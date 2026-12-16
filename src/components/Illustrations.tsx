@@ -13,14 +13,14 @@ export function DeliveryScene({ className = "" }: { className?: string }) {
         </linearGradient>
         <linearGradient id="ds-sun" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#ffd27a" />
-          <stop offset="1" stopColor="#ff6f59" />
+          <stop offset="1" stopColor="#f5b83d" />
         </linearGradient>
         <linearGradient id="ds-box" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#ff8a73" />
           <stop offset="1" stopColor="#ff5a40" />
         </linearGradient>
         <linearGradient id="ds-body" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#2dd4bf" />
+          <stop offset="0" stopColor="#a5b4fc" />
           <stop offset="1" stopColor="#0e9f87" />
         </linearGradient>
       </defs>
@@ -52,8 +52,8 @@ export function DeliveryScene({ className = "" }: { className?: string }) {
       {/* route + pins */}
       <path d="M40 210 C 120 150, 170 230, 250 170 S 380 120, 470 160" stroke="#fff" strokeOpacity="0.7" strokeWidth="2.5" strokeDasharray="2 9" strokeLinecap="round" />
       <g>
-        <path d="M40 214c-9-11-14-19-14-25a14 14 0 1 1 28 0c0 6-5 14-14 25z" fill="#2dd4bf" />
-        <circle cx="40" cy="189" r="5" fill="#0a2b2a" />
+        <path d="M40 214c-9-11-14-19-14-25a14 14 0 1 1 28 0c0 6-5 14-14 25z" fill="#a5b4fc" />
+        <circle cx="40" cy="189" r="5" fill="#0d1033" />
       </g>
       <g>
         <path d="M470 164c-11-13-17-22-17-30a17 17 0 1 1 34 0c0 8-6 17-17 30z" fill="url(#ds-sun)" />
@@ -63,11 +63,11 @@ export function DeliveryScene({ className = "" }: { className?: string }) {
       <g transform="translate(190 168)">
         <ellipse cx="70" cy="88" rx="78" ry="7" fill="#000" fillOpacity="0.25" />
         {/* wheels */}
-        <circle cx="20" cy="72" r="16" fill="#0a2b2a" stroke="#e6fffa" strokeWidth="4" />
-        <circle cx="122" cy="72" r="16" fill="#0a2b2a" stroke="#e6fffa" strokeWidth="4" />
+        <circle cx="20" cy="72" r="16" fill="#0d1033" stroke="#eef0ff" strokeWidth="4" />
+        <circle cx="122" cy="72" r="16" fill="#0d1033" stroke="#eef0ff" strokeWidth="4" />
         {/* body */}
         <path d="M8 62c6-22 30-28 52-26h40l18-30h10l-16 34c12 6 20 16 22 30H96c-4-12-14-18-28-18H40c-14 0-22 6-26 10z" fill="url(#ds-body)" />
-        <path d="M112 6h20" stroke="#e6fffa" strokeWidth="5" strokeLinecap="round" />
+        <path d="M112 6h20" stroke="#eef0ff" strokeWidth="5" strokeLinecap="round" />
         {/* delivery box */}
         <rect x="4" y="2" width="50" height="40" rx="7" fill="url(#ds-box)" />
         <path d="M4 16h50" stroke="#fff" strokeOpacity="0.5" strokeWidth="2" />
@@ -77,8 +77,8 @@ export function DeliveryScene({ className = "" }: { className?: string }) {
         <path d="M62 40l8-30c2-7 10-10 16-6l10 8-6 30z" fill="#1e3a5f" />
         <path d="M88 14l22 10" stroke="#1e3a5f" strokeWidth="8" strokeLinecap="round" />
         <circle cx="80" cy="-4" r="13" fill="#fde2c8" />
-        <path d="M66 -6a14 14 0 0 1 28 0v3H66z" fill="#ff6f59" />
-        <path d="M92 -3h8" stroke="#ff6f59" strokeWidth="4" strokeLinecap="round" />
+        <path d="M66 -6a14 14 0 0 1 28 0v3H66z" fill="#f5b83d" />
+        <path d="M92 -3h8" stroke="#f5b83d" strokeWidth="4" strokeLinecap="round" />
         <path d="M68 44l-6 22h10l8-18z" fill="#1e3a5f" />
       </g>
       {/* speed lines */}
@@ -136,10 +136,10 @@ export function ModuleArt({ module, className = "" }: { module: ModuleKey; class
           <path d="M0 104h220" stroke={W} strokeOpacity="0.4" strokeWidth="3" strokeDasharray="14 10" />
           <g transform="translate(36 30)">
             <path d="M10 50l14-30c3-6 8-9 15-9h54c7 0 12 3 15 9l14 30v18H10z" fill={W} />
-            <path d="M32 24h66l10 22H22z" fill="#bae6fd" />
-            <rect x="10" y="48" width="112" height="14" rx="4" fill="#38bdf8" />
-            <circle cx="34" cy="68" r="12" fill="#0c4a6e" stroke={W} strokeWidth="4" />
-            <circle cx="98" cy="68" r="12" fill="#0c4a6e" stroke={W} strokeWidth="4" />
+            <path d="M32 24h66l10 22H22z" fill="#99f6e4" />
+            <rect x="10" y="48" width="112" height="14" rx="4" fill="#2dd4bf" />
+            <circle cx="34" cy="68" r="12" fill="#134e4a" stroke={W} strokeWidth="4" />
+            <circle cx="98" cy="68" r="12" fill="#134e4a" stroke={W} strokeWidth="4" />
             <rect x="112" y="44" width="10" height="6" rx="2" fill="#ffd27a" />
           </g>
           <path d="M196 20c-8-10-12-16-12-21a12 12 0 1 1 24 0c0 5-4 11-12 21z" transform="translate(0 30)" fill="#ffd27a" />
@@ -193,10 +193,10 @@ export function ModuleArt({ module, className = "" }: { module: ModuleKey; class
       return (
         <svg {...common}>
           <g transform="translate(40 18) scale(0.75)">
-            <circle cx="20" cy="104" r="16" fill="#0a2b2a" stroke={W} strokeWidth="4" />
-            <circle cx="122" cy="104" r="16" fill="#0a2b2a" stroke={W} strokeWidth="4" />
+            <circle cx="20" cy="104" r="16" fill="#0d1033" stroke={W} strokeWidth="4" />
+            <circle cx="122" cy="104" r="16" fill="#0d1033" stroke={W} strokeWidth="4" />
             <path d="M8 94c6-22 30-28 52-26h40l18-30h10l-16 34c12 6 20 16 22 30H96c-4-12-14-18-28-18H40c-14 0-22 6-26 10z" fill={W} />
-            <rect x="4" y="34" width="50" height="40" rx="7" fill="#ff6f59" />
+            <rect x="4" y="34" width="50" height="40" rx="7" fill="#f5b83d" />
             <circle cx="80" cy="28" r="13" fill="#fde2c8" />
             <path d="M62 72l8-30c2-7 10-10 16-6l10 8-6 30z" fill="#1e3a5f" />
           </g>

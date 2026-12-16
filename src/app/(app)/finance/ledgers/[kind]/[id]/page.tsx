@@ -123,7 +123,7 @@ export default async function StatementPage({ params, searchParams }: PageProps<
                 <td className="num px-4 py-2.5 text-end">{money(opening)}</td>
               </tr>
               {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-teal-50/40">
+                <tr key={r.id} className="hover:bg-indigo-50/40">
                   <td className="num whitespace-nowrap px-4 py-2.5">{r.journal_entries.entry_date}</td>
                   <td className="px-4 py-2.5">
                     <Link href={`/finance/journal/${r.journal_entries.id}`} className="num font-semibold text-brand hover:underline">#{r.journal_entries.entry_no}</Link>

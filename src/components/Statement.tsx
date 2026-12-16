@@ -39,7 +39,7 @@ export function Statement({
                       ? "font-semibold text-slate-800"
                       : "text-slate-600";
               return (
-                <tr key={r.key} className={`${cls} transition-colors hover:bg-teal-50/40`}>
+                <tr key={r.key} className={`${cls} transition-colors hover:bg-indigo-50/40`}>
                   <td className="px-5 py-2.5" style={{ paddingInlineStart: 20 + r.depth * 20 }}>
                     {r.code && <span className="num me-2 text-slate-400">{r.code}</span>}
                     {r.label}

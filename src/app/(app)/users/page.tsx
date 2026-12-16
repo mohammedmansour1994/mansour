@@ -82,7 +82,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
             <div className="text-sm md:col-span-2">
               <span className="mb-1 block text-slate-600">{t("الشركات")}</span>
               {u.role === "gm" ? (
-                <Badge tone="teal">{t("كل الشركات")}</Badge>
+                <Badge tone="indigo">{t("كل الشركات")}</Badge>
               ) : (
                 <div className="flex flex-wrap gap-3">
                   {ctx.companies.map((c) => (
@@ -93,7 +93,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
             </div>
             <div className="flex items-center justify-between gap-2">
               <label className="flex items-center gap-1 text-sm"><input type="checkbox" name="is_active" defaultChecked={u.is_active} disabled={!canEdit} />{t("نشط")}</label>
-              {canEdit && !(u.role === "gm" && ctx.profile.role !== "gm") && <SubmitButton className="rounded-lg border border-teal-700 px-3 py-1.5 text-sm text-teal-700 hover:bg-teal-50">{t("حفظ")}</SubmitButton>}
+              {canEdit && !(u.role === "gm" && ctx.profile.role !== "gm") && <SubmitButton className="rounded-lg border border-indigo-700 px-3 py-1.5 text-sm text-indigo-700 hover:bg-indigo-50">{t("حفظ")}</SubmitButton>}
             </div>
           </form>
         ))}

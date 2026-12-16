@@ -21,14 +21,14 @@ export default async function SetPasswordPage({ searchParams }: PageProps<"/auth
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/login");
   return (
-    <div className="flex min-h-screen items-center justify-center bg-teal-900 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-indigo-900 p-4">
       <form action={setPassword} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow-xl">
-        <h1 className="text-xl font-bold text-teal-900">{t("تعيين كلمة المرور")}</h1>
+        <h1 className="text-xl font-bold text-indigo-900">{t("تعيين كلمة المرور")}</h1>
         <p className="text-sm text-slate-500">{data.user.email}</p>
         {sp.error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{t("8 أحرف على الأقل، ويجب أن تتطابق الكلمتان.")}</p>}
         <input name="password" type="password" minLength={8} required placeholder={t("كلمة المرور الجديدة")} dir="ltr" className={inputCls} />
         <input name="confirm" type="password" minLength={8} required placeholder={t("تأكيد كلمة المرور")} dir="ltr" className={inputCls} />
-        <SubmitButton className="w-full rounded-lg bg-teal-700 py-2.5 text-white hover:bg-teal-800">{t("حفظ")}</SubmitButton>
+        <SubmitButton className="w-full rounded-lg bg-indigo-700 py-2.5 text-white hover:bg-indigo-800">{t("حفظ")}</SubmitButton>
       </form>
     </div>
   );
