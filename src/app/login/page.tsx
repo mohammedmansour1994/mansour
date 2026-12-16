@@ -6,6 +6,7 @@ import { getI18n, getTheme } from "@/lib/i18n";
 import { Logo } from "@/components/Logo";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { DeliveryScene, Dots } from "@/components/Illustrations";
+import { DesignerCredit } from "@/components/DesignerMark";
 import { getPublicBranding } from "@/lib/branding";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -29,7 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         style={{ background: "linear-gradient(150deg, #0a0c2b 0%, #1e1b6b 55%, #4f46e5 125%)" }}
       >
         <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" />
-        <DeliveryScene className="pointer-events-none absolute bottom-0 end-0 w-[46%] max-w-[360px] opacity-40" />
+        <DeliveryScene className="pointer-events-none absolute top-6 end-0 w-[44%] max-w-[340px] opacity-30" />
         <div className="pointer-events-none absolute -end-32 -top-32 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-40 -start-20 h-96 w-96 rounded-full bg-gold/25 blur-3xl" />
         <div className="relative flex items-center gap-3">
@@ -40,7 +41,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <Logo className="h-12 w-12 drop-shadow-xl" />
           )}
           <div>
-            <div className="text-lg font-bold">{t("نظام سمو")}</div>
+            <div className="text-lg font-bold">{t("سمو ERP")}</div>
             <div className="text-xs text-white/60">{t("سمو العالمية لتوصيل الطلبات")}</div>
           </div>
         </div>
@@ -66,7 +67,13 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               </div>
             </div>
           )}
-          <div className="text-xs text-white/40">© {new Date().getFullYear()} Sumou International</div>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
+            <div className="text-xs text-white/50">© {new Date().getFullYear()} {t("سمو ERP")} · {t("جميع الحقوق محفوظة")}</div>
+            <span className="flex items-center gap-2">
+              <span className="text-[11px] text-white/50">{t("تصميم وتطوير")}</span>
+              <DesignerCredit name={t("محمد منصور")} role={t("مصمم ومطوّر النظام")} tone="dark" />
+            </span>
+          </div>
         </div>
       </div>
 
@@ -76,7 +83,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <div className="flex items-center gap-3 lg:hidden">
               <Logo className="h-10 w-10" />
               <div>
-              <div className="text-xl font-bold text-slate-900">{t("نظام سمو")}</div>
+              <div className="text-xl font-bold text-slate-900">{t("سمو ERP")}</div>
               <div className="text-xs text-slate-500">{t("سمو العالمية لتوصيل الطلبات")}</div>
               </div>
             </div>
@@ -121,6 +128,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <SubmitButton className="h-10 w-full rounded-xl border border-brand text-brand hover:bg-indigo-50">{t("أرسل رابط التعيين")}</SubmitButton>
             </form>
           </details>
+
+          <div className="mt-12 flex flex-col items-center gap-2 border-t border-slate-200 pt-6 text-center lg:hidden">
+            <DesignerCredit name={t("محمد منصور")} role={t("مصمم ومطوّر النظام")} />
+            <div className="text-[11px] text-slate-400">© {new Date().getFullYear()} {t("سمو ERP")} · {t("جميع الحقوق محفوظة")}</div>
+          </div>
         </div>
       </div>
     </div>

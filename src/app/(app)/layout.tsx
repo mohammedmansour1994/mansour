@@ -25,8 +25,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       brandLogo={branding.parentLogo}
       user={{ name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: t(ROLE_LABELS[ctx.profile.role]) }}
       labels={{
-        brand: t("نظام سمو"),
-        tagline: t("سمو العالمية لتوصيل الطلبات"),
+        brand: t("سمو ERP"),
+        tagline: t("منصة إدارة موارد المؤسسة"),
+        company: t("سمو العالمية لتوصيل الطلبات"),
+        designer: t("محمد منصور"),
+        designerRole: t("مصمم ومطوّر النظام"),
+        rights: t("جميع الحقوق محفوظة"),
+        by: t("تصميم وتطوير"),
         search: t("ابحث عن موظف، سائق، سيارة…"),
         signout: t("تسجيل الخروج"),
         alerts: t("الإشعارات"),

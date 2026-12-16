@@ -6,7 +6,7 @@ import "./globals.css";
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
 
 export const metadata: Metadata = {
-  title: "Sumou | نظام سمو",
+  title: "Sumou ERP | سمو ERP",
   description: "النظام المتكامل لشركة سمو العالمية لتوصيل الطلبات",
 };
 

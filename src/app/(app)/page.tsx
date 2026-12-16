@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { upcomingExpiries } from "@/lib/expiries";
-import { accountTotals, lastMonths, loadGl, sumType } from "@/lib/gl";
+import { accLabel, accountTotals, lastMonths, loadGl, rolledBalance, sumType, todayIso } from "@/lib/gl";
 import { EMP_STATUS_LABELS, VEHICLE_STATUS_LABELS } from "@/lib/labels";
 import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
@@ -26,10 +26,13 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const canFin = ctx.can("finance", "view");
   const months = lastMonths(6);
 
-  const [{ count: unread }, branding, emps, vehs, groups, expiries, fin] = await Promise.all([
+  type Emp = { job_type: string; status: string; group_id: string | null; talabat_account: string | null; keeta_account: string | null };
+  const [{ count: unread }, branding, emps, vehs, groups, expiries, fin, platGroups, position] = await Promise.all([
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", ctx.profile.id).is("read_at", null),
     getBranding(),
-    canHr ? supabase.from("employees").select("job_type, status").limit(20000) : Promise.resolve({ data: [] as { job_type: string; status: string }[] }),
+    canHr
+      ? supabase.from("employees").select("job_type, status, group_id, talabat_account, keeta_account").limit(20000).returns<Emp[]>()
+      : Promise.resolve({ data: [] as Emp[] }),
     canFleet
       ? supabase.from("vehicles").select("status, current_driver_id").limit(20000)
       : Promise.resolve({ data: [] as { status: string; current_driver_id: string | null }[] }),
@@ -51,6 +54,27 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           });
         })()
       : Promise.resolve(null),
+    canHr || canOps
+      ? supabase.from("driver_groups").select("id, platform").limit(5000)
+      : Promise.resolve({ data: [] as { id: string; platform: string | null }[] }),
+    canFin
+      ? (async () => {
+          const gl = await loadGl(supabase);
+          const tot = await accountTotals(supabase, null, null, todayIso());
+          const cashTop = gl.all.filter((a) => a.is_cash && !(a.parent_id && gl.byId.get(a.parent_id)?.is_cash));
+          const cash = cashTop.map((a) => ({ id: a.id, label: accLabel(a, lang), value: rolledBalance(gl, tot, a) }));
+          const rows = ["1131", "1132", "1140", "1145", "1147"]
+            .map((c) => gl.byCode.get(c))
+            .filter((a): a is NonNullable<typeof a> => !!a)
+            .map((a) => ({ id: a.id, label: accLabel(a, lang), value: rolledBalance(gl, tot, a) }));
+          return {
+            cash,
+            cashTotal: cash.reduce((x, r) => x + r.value, 0),
+            rows,
+            liabilities: sumType(gl, tot, "liability"),
+          };
+        })()
+      : Promise.resolve(null),
   ]);
 
   const E = emps.data ?? [];
@@ -61,6 +85,17 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const noDriver = activeV.filter((v) => !v.current_driver_id).length;
   const expired = expiries.filter((e) => e.date < new Date().toISOString().slice(0, 10)).length;
   const thisMonth = fin?.[fin.length - 1];
+
+  // Active drivers per platform: the driver's own platform account, or the platform of their group
+  const gPlat = new Map((platGroups.data ?? []).map((g) => [g.id, (g.platform ?? "").toLowerCase()]));
+  const onPlat = (e: Emp, acc: string | null, words: string[]) =>
+    !!acc?.trim() || (e.group_id ? words.some((w) => (gPlat.get(e.group_id!) ?? "").includes(w)) : false);
+  const drivers = E.filter((e) => e.job_type === "driver" && e.status === "active");
+  const talabatN = drivers.filter((e) => onPlat(e, e.talabat_account, ["طلبات", "talabat"])).length;
+  const keetaN = drivers.filter((e) => onPlat(e, e.keeta_account, ["كيتا", "keeta"])).length;
+  const partner = (code: string, fallback: string, color: string) =>
+    branding.partners.find((p) => p.code === code) ?? { code, name: fallback, name_en: null, logo: null, color };
+  const vCount = (st: string) => V.filter((v) => v.status === st).length;
 
   const statusDonut = (rows: { status: string }[], labels: Record<string, string>) =>
     Object.entries(labels)
@@ -122,6 +157,112 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           })}
         </div>
       </section>
+
+      {/* ERP snapshot: liquidity, balances, drivers per platform, fleet */}
+      {(position || canHr || canFleet) && (
+        <section className="rise-2 mb-8">
+          <div className="mb-3 flex items-end justify-between">
+            <div>
+              <h2 className="text-[20px] font-extrabold text-slate-900">{t("ملخص الشركة الآن")}</h2>
+              <p className="text-sm text-slate-500">{t("السيولة والأرصدة والسائقون والأسطول في لحظة واحدة")}</p>
+            </div>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
+            {position && (
+              <Link
+                href="/finance/accounts"
+                className="group relative overflow-hidden rounded-3xl p-6 text-white shadow-xl transition hover:-translate-y-0.5"
+                style={{ background: "linear-gradient(150deg, #0a0c2b 0%, #1e1b6b 70%, #3730a3 130%)", boxShadow: "0 24px 40px -24px rgb(30 27 107 / 0.8)" }}
+              >
+                <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]" />
+                <div aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold/25 blur-2xl" />
+                <div className="relative flex items-center gap-2 text-sm text-indigo-100/80">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-gold text-ink"><Icon name="wallet" className="h-[18px] w-[18px]" /></span>
+                  {t("الرصيد المتوفر في البنوك والصندوق")}
+                </div>
+                <div className="num relative mt-4 text-[30px] font-extrabold leading-none text-amber-200">{money(position.cashTotal)}</div>
+                <ul className="relative mt-5 space-y-2 border-t border-white/10 pt-4 text-sm">
+                  {position.cash.map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-3">
+                      <span className="text-indigo-100/80">{c.label}</span>
+                      <span className="num whitespace-nowrap font-bold">{money(c.value)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Link>
+            )}
+            {position && (
+              <div className="card p-6">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white"><Icon name="accounts" className="h-[18px] w-[18px]" /></span>
+                  {t("أرصدة الحسابات")}
+                </div>
+                <ul className="mt-4 space-y-2.5 text-sm">
+                  {position.rows.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3">
+                      <span className="text-slate-600">{r.label}</span>
+                      <span className="num whitespace-nowrap font-bold text-slate-900">{money(r.value)}</span>
+                    </li>
+                  ))}
+                  <li className="flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5">
+                    <span className="font-semibold text-slate-700">{t("إجمالي الالتزامات")}</span>
+                    <span className="num whitespace-nowrap font-extrabold text-coral">{money(position.liabilities)}</span>
+                  </li>
+                </ul>
+              </div>
+            )}
+            {canHr && (
+              <Link href="/employees?type=driver" className="card group p-6 transition hover:-translate-y-0.5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-fuchsia-600 text-white"><Icon name="employees" className="h-[18px] w-[18px]" /></span>
+                  {t("السائقون الفعّالون حسب المنصة")}
+                </div>
+                <div className="num mt-3 text-[30px] font-extrabold leading-none text-slate-900">{activeDrivers}</div>
+                <div className="text-xs text-slate-500">{t("سائق فعّال")}</div>
+                <div className="mt-4 space-y-3">
+                  {[
+                    { p: partner("talabat", "طلبات", "#ff5a00"), n: talabatN },
+                    { p: partner("keeta", "كيتا", "#ffd000"), n: keetaN },
+                  ].map(({ p, n }) => (
+                    <div key={p.code}>
+                      <div className="flex items-center justify-between">
+                        <PartnerLogo p={p} lang={lang} size="sm" />
+                        <span className="num text-lg font-extrabold text-slate-900">{n}</span>
+                      </div>
+                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full" style={{ width: `${activeDrivers ? Math.round((n / activeDrivers) * 100) : 0}%`, background: p.color ?? "#4f46e5" }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Link>
+            )}
+            {canFleet && (
+              <Link href="/vehicles" className="card group p-6 transition hover:-translate-y-0.5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-teal-600 text-white"><Icon name="vehicles" className="h-[18px] w-[18px]" /></span>
+                  {t("السيارات")}
+                </div>
+                <div className="num mt-3 text-[30px] font-extrabold leading-none text-slate-900">{V.length}</div>
+                <div className="text-xs text-slate-500">{t("إجمالي المركبات")}</div>
+                <div className="mt-4 grid grid-cols-2 gap-2 text-center">
+                  {[
+                    { l: t("تعمل"), n: vCount("active"), c: "text-emerald-600 bg-emerald-50" },
+                    { l: t("بدون سائق"), n: noDriver, c: "text-amber-700 bg-amber-50" },
+                    { l: t("في الصيانة"), n: vCount("maintenance"), c: "text-orange-700 bg-orange-50" },
+                    { l: t("متوقفة"), n: vCount("stopped"), c: "text-rose-700 bg-rose-50" },
+                  ].map((x) => (
+                    <div key={x.l} className={`rounded-2xl px-2 py-2.5 ${x.c}`}>
+                      <div className="num text-xl font-extrabold">{x.n}</div>
+                      <div className="text-[11px] font-medium">{x.l}</div>
+                    </div>
+                  ))}
+                </div>
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Hero */}
       <section

@@ -7,6 +7,7 @@ import type { NavModule } from "@/lib/nav";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { Avatar } from "./Avatar";
+import { DesignerCredit } from "./DesignerMark";
 
 export type { NavItem, NavSection, NavModule } from "@/lib/nav";
 
@@ -37,7 +38,7 @@ export function Shell({
   theme: "light" | "dark";
   alerts: number;
   brandLogo: string | null;
-  labels: { brand: string; tagline: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string };
+  labels: { brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string };
 }) {
   const path = usePathname() ?? "/";
 
@@ -157,7 +158,17 @@ export function Shell({
         )}
       </header>
       <main className="mx-auto max-w-[1400px] px-4 py-6 md:px-8 md:py-8 print:max-w-none print:p-0">{children}</main>
-      <footer className="pb-6 text-center text-[11px] text-slate-400 print:hidden">{labels.brand} · {labels.tagline}</footer>
+      <footer className="mt-4 border-t border-slate-200/70 bg-white/60 backdrop-blur print:hidden">
+        <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-5 text-[12px] text-slate-500 md:flex-row md:px-8">
+          <div className="text-center md:text-start">
+            <span className="font-semibold text-slate-700">© {new Date().getFullYear()} {labels.brand}</span> · {labels.company} · {labels.rights}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400">{labels.by}</span>
+            <DesignerCredit name={labels.designer} role={labels.designerRole} />
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
