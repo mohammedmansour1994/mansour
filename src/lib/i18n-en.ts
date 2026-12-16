@@ -1067,4 +1067,11 @@ export const EN: Record<string, string> = {
   "الراتب المتوقع = الراتب الأساسي + البدلات + (العمولة لكل طلب × الطلبات المتوقعة)، من ملف السائق.": "Expected salary = basic salary + allowances + (commission per order × projected orders), from the driver's file.",
   "سعر الطلب لكل منصة (ما تدفعه المنصة للشركة)": "Price per order for each platform (what the platform pays the company)",
   "حفظ الأسعار": "Save prices",
+  "كشف العمالة": "Workforce report",
+  "كشف العمالة (القوى العاملة)": "Workforce report (Manpower Authority)",
+  "ارفع كشف العمالة": "Upload the workforce report",
+  "ارفع ملف PDF كما نزل من موقع الهيئة العامة للقوى العاملة، أو ملف Excel بنفس الأعمدة. نطابق العمال بالرقم المدني: الموجود يُحدَّث والجديد يُضاف.": "Upload the PDF exactly as downloaded from the Public Authority for Manpower, or an Excel file with the same columns. Workers are matched by civil ID: existing ones are updated, new ones are added.",
+  "اضغط لاختيار كشف العمالة (PDF أو Excel)": "Tap to choose the workforce report (PDF or Excel)",
+  "موظفون نشطون في النظام غير موجودين في كشف العمالة": "Active people in the system who are not on the workforce report",
+  "تعذّرت قراءة ملف PDF. ارفع كشف العمالة كما نزل من موقع القوى العاملة.": "Could not read the PDF. Upload the workforce report as downloaded from the Manpower Authority site.",
 };

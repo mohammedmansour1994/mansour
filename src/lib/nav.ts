@@ -94,7 +94,10 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
           items: when(ctx.can("hr", "view"), [
             { href: "/employees", label: t("الموظفون والسائقون"), icon: "employees" },
             ...when(ctx.can("hr", "create"), [{ href: "/employees/new", label: t("إضافة موظف / سائق"), icon: "plus" }]),
-            ...when(ctx.can("hr", "create") || ctx.can("hr", "edit"), [{ href: "/import?kind=employees", label: t("استيراد من Excel"), icon: "sheet" }]),
+            ...when(ctx.can("hr", "create") || ctx.can("hr", "edit"), [
+              { href: "/import?kind=employees", label: t("استيراد من Excel"), icon: "sheet" },
+              { href: "/import?kind=manpower", label: t("كشف العمالة"), icon: "documents" },
+            ]),
           ]),
         },
         {

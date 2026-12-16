@@ -5,7 +5,7 @@ import type { T } from "@/lib/i18n";
 import { EMPLOYEE_SECTIONS, VEHICLE_SECTIONS, type Field, type Section } from "@/lib/fields";
 
 /** What can be filled into the system from an Excel sheet. */
-export type ImportKind = "employees" | "vehicles";
+export type ImportKind = "employees" | "vehicles" | "manpower";
 
 type KindDef = {
   table: "employees" | "vehicles";
@@ -18,6 +18,18 @@ type KindDef = {
   defaults: Record<string, string>;
   sample: Record<string, string | number>;
 };
+
+/** The columns of the workforce report (كشف العمالة) from the Public Authority for Manpower. */
+const MANPOWER_FIELDS = ["civil_id", "full_name_ar", "company_id", "nationality", "job_title", "hire_date", "work_permit_expiry", "basic_salary"];
+const MANPOWER_SECTIONS: Section[] = [
+  {
+    title: "كشف العمالة",
+    fields: MANPOWER_FIELDS.map((n) => {
+      const f = EMPLOYEE_SECTIONS.flatMap((x) => x.fields).find((x) => x.name === n)!;
+      return n === "civil_id" ? { ...f, required: true } : f;
+    }),
+  },
+];
 
 export const KINDS: Record<ImportKind, KindDef> = {
   employees: {
@@ -44,6 +56,23 @@ export const KINDS: Record<ImportKind, KindDef> = {
       basic_salary: 150,
     },
   },
+  manpower: {
+    table: "employees",
+    title: "كشف العمالة (القوى العاملة)",
+    sections: MANPOWER_SECTIONS,
+    key: "civil_id",
+    module: "hr",
+    defaults: { job_type: "driver", status: "active" },
+    sample: {
+      civil_id: "290010112345",
+      full_name_ar: "أحمد محمد علي",
+      nationality: "مصر",
+      job_title: "سائق / سيارة خصوصي",
+      hire_date: "2026-01-01",
+      work_permit_expiry: "2027-01-01",
+      basic_salary: 125,
+    },
+  },
   vehicles: {
     table: "vehicles",
     title: "السيارات",
@@ -67,7 +96,7 @@ export const KINDS: Record<ImportKind, KindDef> = {
   },
 };
 
-export const isKind = (k: unknown): k is ImportKind => k === "employees" || k === "vehicles";
+export const isKind = (k: unknown): k is ImportKind => k === "employees" || k === "vehicles" || k === "manpower";
 
 /** Fields that can be imported (photos and the like are not columns). */
 export function importFields(kind: ImportKind): Field[] {
@@ -294,7 +323,7 @@ export async function readWorkbook(
         else errors.push(`${t("الشركة")}: ${t("غير موجودة")} (${text})`);
       } else if (f.dynamic === "group") {
         data.__group = text;
-      } else data[f.name] = text;
+      } else data[f.name] = f.name === "job_title" ? text.replace(/\s*-\s*\d+\s*$/, "") : text;
     }
     if (!any) continue;
 
@@ -330,6 +359,7 @@ export async function readWorkbook(
           const f = fields.find((x) => x.name === k);
           if (f?.options) show[k] = t(f.options[v]);
         }
+      if (kind === "manpower" && typeof data.job_title === "string" && !/^سائق/.test(data.job_title)) data.job_type = "admin";
       for (const f of fields)
         if (f.required && f.dynamic !== "company" && (data[f.name] == null || data[f.name] === "")) errors.push(`${t(f.label)}: ${t("مطلوب")}`);
     }

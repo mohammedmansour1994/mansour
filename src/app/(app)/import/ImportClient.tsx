@@ -12,17 +12,20 @@ const btnCls =
 type L = Record<
   | "step1" | "step1d" | "download" | "step2" | "step2d" | "company" | "fromSheet" | "file" | "read" | "reading"
   | "step3" | "rows" | "new" | "update" | "errors" | "line" | "status" | "problems" | "save" | "saving"
-  | "unknown" | "missing" | "doneTitle" | "inserted" | "updated" | "failed" | "again" | "onlyGood" | "nothing",
+  | "unknown" | "missing" | "doneTitle" | "inserted" | "updated" | "failed" | "again" | "onlyGood" | "nothing"
+  | "pdfStep" | "pdfStepD" | "pdfFile" | "notInSheet",
   string
 >;
 
 export function ImportClient({
   kind,
+  pdf = false,
   companies,
   columns,
   labels: l,
 }: {
   kind: string;
+  pdf?: boolean;
   companies: { id: string; name: string }[];
   columns: { name: string; label: string }[];
   labels: L;
@@ -58,7 +61,7 @@ export function ImportClient({
         </section>
 
         <section className="card p-6">
-          {step(2, l.step2, l.step2d, true)}
+          {pdf ? step(2, l.pdfStep, l.pdfStepD, true) : step(2, l.step2, l.step2d, true)}
           <form action={readAction} className="space-y-3">
             <input type="hidden" name="kind" value={kind} />
             <label className="block">
@@ -72,11 +75,11 @@ export function ImportClient({
             </label>
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition hover:border-brand hover:bg-indigo-50">
               <Icon name="sheet" className="h-9 w-9 text-emerald-600" />
-              <span className="text-sm font-semibold text-slate-700">{fileName || l.file}</span>
+              <span className="text-sm font-semibold text-slate-700">{fileName || (pdf ? l.pdfFile : l.file)}</span>
               <input
                 type="file"
                 name="file"
-                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                accept={pdf ? ".pdf,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
                 required
                 className="sr-only"
                 onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")}
@@ -110,6 +113,14 @@ export function ImportClient({
             <p className="mx-5 mt-4 rounded-xl bg-rose-50 px-4 py-2 text-sm text-rose-700 ring-1 ring-rose-200">
               {l.missing}: {preview.missingRequired!.join("، ")}
             </p>
+          )}
+          {(preview.notInSheet?.length ?? 0) > 0 && (
+            <details className="mx-5 mt-4 rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-800 ring-1 ring-amber-200">
+              <summary className="cursor-pointer font-semibold">{l.notInSheet}: {preview.notInSheet!.length}</summary>
+              <ul className="mt-2 list-disc space-y-0.5 ps-5">
+                {preview.notInSheet!.slice(0, 200).map((n, i) => <li key={i}>{n}</li>)}
+              </ul>
+            </details>
           )}
           <div className="max-h-[520px] overflow-auto">
             <table className="w-full min-w-[760px] text-sm">

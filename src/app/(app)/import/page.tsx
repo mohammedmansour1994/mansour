@@ -9,6 +9,7 @@ import { ImportClient } from "./ImportClient";
 
 const COLUMNS: Record<ImportKind, string[]> = {
   employees: ["full_name_ar", "employee_no", "job_type", "status", "company_id", "phone", "group_id", "talabat_account", "keeta_account"],
+  manpower: ["civil_id", "full_name_ar", "nationality", "job_title", "hire_date", "work_permit_expiry", "basic_salary"],
   vehicles: ["plate_no", "vehicle_type", "make", "model", "year", "status", "ownership", "company_id", "registration_expiry"],
 };
 
@@ -39,13 +40,14 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
               k === kind ? "bg-ink text-white shadow-lg" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
             }`}
           >
-            <Icon name={k === "employees" ? "employees" : "vehicles"} className="h-4 w-4" /> {t(KINDS[k].title)}
+            <Icon name={k === "vehicles" ? "vehicles" : k === "manpower" ? "documents" : "employees"} className="h-4 w-4" /> {t(KINDS[k].title)}
           </Link>
         ))}
       </div>
       <ImportClient
         key={kind}
         kind={kind}
+        pdf={kind === "manpower"}
         companies={ctx.companies.map((c) => ({ id: c.id, name: c.name }))}
         columns={columns}
         labels={{
@@ -78,6 +80,10 @@ export default async function ImportPage({ searchParams }: PageProps<"/import">)
           again: t("استيراد ملف آخر"),
           onlyGood: t("سيتم حفظ الصفوف السليمة فقط. صحّح الأخطاء في الملف وارفعه مرة أخرى."),
           nothing: t("لا توجد صفوف سليمة للحفظ."),
+          pdfStep: t("ارفع كشف العمالة"),
+          pdfStepD: t("ارفع ملف PDF كما نزل من موقع الهيئة العامة للقوى العاملة، أو ملف Excel بنفس الأعمدة. نطابق العمال بالرقم المدني: الموجود يُحدَّث والجديد يُضاف."),
+          pdfFile: t("اضغط لاختيار كشف العمالة (PDF أو Excel)"),
+          notInSheet: t("موظفون نشطون في النظام غير موجودين في كشف العمالة"),
         }}
       />
     </div>
