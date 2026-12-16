@@ -1,5 +1,6 @@
 "use server";
 
+import { siteUrl } from "@/lib/site-url";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ export async function inviteUser(fd: FormData) {
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
     data: { full_name },
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/set-password`,
+    redirectTo: `${await siteUrl()}/auth/set-password`,
   });
   if (error || !data.user) redirect("/users?error=" + encodeURIComponent(error?.message ?? "تعذّر إرسال الدعوة"));
 

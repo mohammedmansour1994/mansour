@@ -1,5 +1,6 @@
 "use server";
 
+import { siteUrl } from "@/lib/site-url";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,7 +19,7 @@ export async function forgotPassword(fd: FormData) {
   const email = String(fd.get("email") ?? "").trim();
   if (email) {
     await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=/auth/set-password`,
+      redirectTo: `${await siteUrl()}/auth/callback?next=/auth/set-password`,
     });
   }
   redirect("/login?sent=1");
