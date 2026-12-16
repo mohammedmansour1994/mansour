@@ -7,7 +7,7 @@
 1. افتح [supabase.com](https://supabase.com) وأنشئ مشروعاً جديداً باسم `sumou` (المنطقة الأقرب: Frankfurt أو Mumbai).
 2. من القائمة الجانبية افتح **SQL Editor**، والصق محتوى الملف `supabase/migrations/0001_foundation.sql` كاملاً، ثم اضغط **Run**.
    بعدها افتح استعلاماً جديداً والصق الملف `supabase/migrations/0002_general_ledger.sql` (النظام المالي والمحاسبي ودليل الحسابات) ثم **Run**.
-   ثم استعلاماً ثالثاً والصق الملف `supabase/migrations/0003_spend_cycle.sql` (طلبات الصرف، السندات، كشوف حساب السائقين والموظفين، الصلاحيات المالية، الإشعارات، التدفقات النقدية) ثم **Run**. ثم الملف `supabase/migrations/0004_branding.sql` (الشعارات وهوية الشركات والشركاء). ثم `supabase/migrations/0005_branding_tighten.sql`. ثم `supabase/migrations/0006_driver_daily.sql` (السجل اليومي للسائقين وأسعار المنصات). الترتيب مهم: من 0001 إلى 0006.
+   ثم استعلاماً ثالثاً والصق الملف `supabase/migrations/0003_spend_cycle.sql` (طلبات الصرف، السندات، كشوف حساب السائقين والموظفين، الصلاحيات المالية، الإشعارات، التدفقات النقدية) ثم **Run**. ثم الملف `supabase/migrations/0004_branding.sql` (الشعارات وهوية الشركات والشركاء). ثم `supabase/migrations/0005_branding_tighten.sql`. ثم `supabase/migrations/0006_driver_daily.sql` (السجل اليومي للسائقين وأسعار المنصات). ثم `supabase/migrations/0007_cash_handovers.sql` (تسليم الكاش مع صورة المستند). الترتيب مهم: من 0001 إلى 0007.
    إن كان النظام يعمل عندك من قبل، شغّل فقط الملفات الجديدة التي لم تشغّلها بعد (كل ملف يمكن تشغيله أكثر من مرة دون ضرر في 0004).
 3. من **Authentication → Sign In / Providers**: أوقف خيار **Allow new users to sign up** (الدخول بالدعوة فقط).
 4. من **Authentication → URL Configuration**: ضع في **Site URL** رابط النظام (مثلاً `https://sumou.vercel.app`).

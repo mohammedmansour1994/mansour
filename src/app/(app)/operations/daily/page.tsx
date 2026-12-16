@@ -74,9 +74,14 @@ export default async function DailyPage({ searchParams }: PageProps<"/operations
         title={t("السجل اليومي للسائقين")}
         subtitle={t("عدد الطلبات وساعات العمل والكاش لكل سائق في اليوم")}
         actions={
-          <Link href="/operations/performance" className={btnSecondaryCls}>
-            {t("أداء الشهر والراتب المتوقع")}
-          </Link>
+          <>
+            <Link href={`/operations/report?date=${date}`} className={btnSecondaryCls}>
+              {t("التقرير اليومي وتسليم الكاش")}
+            </Link>
+            <Link href="/operations/performance" className={btnSecondaryCls}>
+              {t("أداء الشهر والراتب المتوقع")}
+            </Link>
+          </>
         }
       />
       <Flash ok={sp.ok ? `${t("تم الحفظ.")} (${sp.ok})` : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />

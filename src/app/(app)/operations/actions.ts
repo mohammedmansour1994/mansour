@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getCtx, requirePerm } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PLATFORMS, type Platform } from "@/lib/ops";
+import { BUCKET, isFile, uploadFile } from "@/lib/storage";
 
 type In = {
   id?: string | null;
@@ -93,4 +94,64 @@ export async function saveRates(fd: FormData) {
   if (error) redirect(`${back}${sep}error=${encodeURIComponent(error.message)}`);
   revalidatePath("/operations/performance");
   redirect(`${back}${sep}ok=rates`);
+}
+
+/** A driver handed cash to the company: amount, who received it and a photo of the signed receipt. */
+export async function addHandover(fd: FormData) {
+  const ctx = await requirePerm("operations", "create");
+  const back = String(fd.get("back") ?? "/operations/report");
+  const sep = back.includes("?") ? "&" : "?";
+  const fail = (m: string) => redirect(`${back}${sep}error=${encodeURIComponent(m)}#cash`);
+  const employee_id = String(fd.get("employee_id") ?? "");
+  const date = String(fd.get("handover_date") ?? "");
+  const amount = Number(String(fd.get("amount") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
+  if (!employee_id) fail("اختر السائق");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail("التاريخ غير صحيح");
+  if (!Number.isFinite(amount) || amount <= 0) fail("اكتب مبلغًا صحيحًا");
+  const supabase = await createClient();
+  const { data: emp } = await supabase.from("employees").select("company_id").eq("id", employee_id).single();
+  if (!emp || !ctx.companies.some((c) => c.id === emp.company_id)) fail("السائق غير موجود");
+  const file = fd.get("receipt");
+  let receipt_path: string | null = null;
+  let receipt_name: string | null = null;
+  if (isFile(file)) {
+    if (file.size > 15 * 1024 * 1024) fail("حجم الصورة أكبر من 15 ميغابايت");
+    try {
+      receipt_path = await uploadFile(supabase, emp!.company_id, `cash/${employee_id}`, file);
+      receipt_name = file.name;
+    } catch (e) {
+      fail((e as Error).message);
+    }
+  }
+  const { error } = await supabase.from("cash_handovers").insert({
+    company_id: emp!.company_id,
+    employee_id,
+    handover_date: date,
+    amount: Math.round(amount * 1000) / 1000,
+    received_by: String(fd.get("received_by") ?? "").trim().slice(0, 120) || ctx.profile.full_name,
+    reference: String(fd.get("reference") ?? "").trim().slice(0, 120) || null,
+    notes: String(fd.get("notes") ?? "").trim().slice(0, 500) || null,
+    receipt_path,
+    receipt_name,
+  });
+  if (error) {
+    if (receipt_path) await supabase.storage.from(BUCKET).remove([receipt_path]);
+    fail(error.message);
+  }
+  revalidatePath("/operations/report");
+  redirect(`${back}${sep}ok=cash#cash`);
+}
+
+export async function deleteHandover(fd: FormData) {
+  await requirePerm("operations", "delete");
+  const id = String(fd.get("id") ?? "");
+  const back = String(fd.get("back") ?? "/operations/report");
+  const supabase = await createClient();
+  const { data: row } = await supabase.from("cash_handovers").select("receipt_path").eq("id", id).single();
+  const { error } = await supabase.from("cash_handovers").delete().eq("id", id);
+  const sep = back.includes("?") ? "&" : "?";
+  if (error) redirect(`${back}${sep}error=${encodeURIComponent(error.message)}#cash`);
+  if (row?.receipt_path) await supabase.storage.from(BUCKET).remove([row.receipt_path]);
+  revalidatePath("/operations/report");
+  redirect(`${back}${sep}ok=deleted#cash`);
 }
