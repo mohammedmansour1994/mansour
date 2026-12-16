@@ -30,6 +30,7 @@ const ICON_FOR: Record<string, string> = {
   "إذن عمل": "post",
   "ضمان صحي": "ok",
   "فحص طبي": "ok",
+  "بطاقة بلدية": "companies",
   "رخصة قيادة (ليسن)": "vehicles",
   "اختبار تراي": "route",
   "عقد عمل": "journal",
@@ -69,7 +70,9 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
 
   const isDriver = emp.job_type === "driver";
   const required = REQUIRED_DOCS[isDriver ? "driver" : "staff"];
-  const types = DOC_TYPES.employee.filter((x) => isDriver || !["رخصة قيادة (ليسن)", "اختبار تراي", "إقرار استلام سيارة"].includes(x));
+  const types = DOC_TYPES.employee.filter((x) => isDriver || !["رخصة قيادة (ليسن)", "اختبار تراي", "إقرار استلام سيارة", "بطاقة بلدية"].includes(x));
+  // cards have two sides: remind to photograph both
+  const TWO_SIDED = new Set(["إقامة / بطاقة مدنية", "رخصة قيادة (ليسن)", "بطاقة بلدية", "بطاقة بنكية / IBAN"]);
   const byType = new Map<string, Doc[]>();
   for (const d of docs) (byType.get(d.doc_type) ?? byType.set(d.doc_type, []).get(d.doc_type)!).push(d);
   // a personal photo on the profile counts as that paper
@@ -211,6 +214,9 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
                   </div>
                 </div>
 
+                {TWO_SIDED.has(ty) && list.length < 2 && (
+                  <p className="mt-3 rounded-lg bg-fuchsia-50 px-3 py-1.5 text-[11.5px] text-fuchsia-700 print:hidden">{t("ارفع صورة الوجه الأمامي والخلفي للبطاقة")}</p>
+                )}
                 {(list.length > 0 || (ty === "صورة شخصية" && photo)) && (
                   <ul className="mt-4 space-y-2">
                     {ty === "صورة شخصية" && photo && list.length === 0 && (

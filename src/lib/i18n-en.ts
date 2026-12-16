@@ -1015,4 +1015,6 @@ export const EN: Record<string, string> = {
   "ملف السائق الكامل": "Full driver file",
   "ملف الموظف الكامل": "Full employee file",
   "لا تملك صلاحية عرض المستندات.": "You don't have permission to view documents.",
+  "بطاقة بلدية": "Municipality card",
+  "ارفع صورة الوجه الأمامي والخلفي للبطاقة": "Upload photos of the front and back of the card",
 };

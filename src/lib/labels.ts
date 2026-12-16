@@ -71,11 +71,12 @@ export const PHOTO_ANGLE_LABELS: Record<string, string> = {
 export const DOC_TYPES: Record<string, string[]> = {
   employee: [
     "إقامة / بطاقة مدنية",
+    "رخصة قيادة (ليسن)",
+    "بطاقة بلدية",
+    "فحص طبي",
     "جواز سفر",
     "إذن عمل",
     "ضمان صحي",
-    "فحص طبي",
-    "رخصة قيادة (ليسن)",
     "اختبار تراي",
     "عقد عمل",
     "عقد العمل مع المنصة (طلبات / كيتا)",
@@ -88,6 +89,7 @@ export const DOC_TYPES: Record<string, string[]> = {
     "صورة شخصية",
     "أخرى",
   ],
+
   vehicle: ["استمارة مرور", "تأمين", "عقد إيجار", "فاتورة صيانة", "مخالفة", "أخرى"],
   company: ["سجل تجاري", "ترخيص بلدية", "عقد إيجار مكتب", "عقد مع منصة", "أخرى"],
 };
@@ -100,6 +102,6 @@ export const ENTITY_LABELS: Record<string, string> = {
 
 /** Papers every driver's file should hold; staff need the same minus the driving ones. */
 export const REQUIRED_DOCS: Record<"driver" | "staff", string[]> = {
-  driver: ["إقامة / بطاقة مدنية", "جواز سفر", "إذن عمل", "ضمان صحي", "رخصة قيادة (ليسن)", "عقد عمل", "صورة شخصية"],
+  driver: ["إقامة / بطاقة مدنية", "رخصة قيادة (ليسن)", "بطاقة بلدية", "فحص طبي", "جواز سفر", "إذن عمل", "ضمان صحي", "عقد عمل", "صورة شخصية"],
   staff: ["إقامة / بطاقة مدنية", "جواز سفر", "إذن عمل", "ضمان صحي", "عقد عمل", "صورة شخصية"],
 };
