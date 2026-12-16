@@ -112,7 +112,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     ...all.filter((m) => m.key !== "home").map((m) => ({ key: m.key, href: m.sections[0].items[0].href, label: m.label, desc: m.desc, icon: m.icon })),
     ...homeItems
       .filter((i) => i.href !== "/")
-      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
+      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : i.href === "/import" ? t("رفع ملفات الموظفين والسيارات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
   ];
   const today = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const quick = [
@@ -136,7 +136,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         </div>
         <div className="relative grid grid-cols-3 gap-x-3 gap-y-7 sm:grid-cols-4 lg:grid-cols-7">
           {apps.map((m) => {
-            const key = (m.key in MODULE_THEME ? m.key : "home") as ModuleKey;
+            const key = (m.href === "/import" ? "finance" : m.key in MODULE_THEME ? m.key : "home") as ModuleKey;
             const th = MODULE_THEME[key];
             return (
               <Link key={m.key + m.href} href={m.href} className="group flex flex-col items-center text-center">

@@ -27,6 +27,10 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             { href: "/", label: t("لوحة التحكم"), icon: "dashboard" },
             { href: "/notifications", label: t("الإشعارات"), icon: "bell" },
             { href: "/search", label: t("البحث"), icon: "search" },
+            ...when(
+              ctx.can("hr", "create") || ctx.can("hr", "edit") || ctx.can("fleet", "create") || ctx.can("fleet", "edit"),
+              [{ href: "/import", label: t("استيراد Excel"), icon: "sheet" }],
+            ),
           ],
         },
       ],
@@ -89,6 +93,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
           items: when(ctx.can("hr", "view"), [
             { href: "/employees", label: t("الموظفون والسائقون"), icon: "employees" },
             ...when(ctx.can("hr", "create"), [{ href: "/employees/new", label: t("إضافة موظف / سائق"), icon: "plus" }]),
+            ...when(ctx.can("hr", "create") || ctx.can("hr", "edit"), [{ href: "/import?kind=employees", label: t("استيراد من Excel"), icon: "sheet" }]),
           ]),
         },
         {
@@ -122,6 +127,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
           items: when(ctx.can("fleet", "view"), [
             { href: "/vehicles", label: t("السيارات"), icon: "vehicles" },
             ...when(ctx.can("fleet", "create"), [{ href: "/vehicles/new", label: t("إضافة سيارة"), icon: "plus" }]),
+            ...when(ctx.can("fleet", "create") || ctx.can("fleet", "edit"), [{ href: "/import?kind=vehicles", label: t("استيراد من Excel"), icon: "sheet" }]),
           ]),
         },
       ],
