@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/lang", "/theme"];
+const PUBLIC_PATHS = ["/login", "/auth", "/lang", "/theme", "/api/cron"];
 
 /** A plain bilingual page that says what is wrong with the server settings (never shows a secret). */
 function setupProblem(lines: string[]) {

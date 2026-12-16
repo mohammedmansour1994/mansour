@@ -94,7 +94,25 @@ export const DOC_TYPES: Record<string, string[]> = {
   ],
 
   vehicle: ["استمارة مرور", "تأمين", "عقد إيجار", "فاتورة صيانة", "مخالفة", "أخرى"],
-  company: ["سجل تجاري", "ترخيص بلدية", "عقد إيجار مكتب", "عقد مع منصة", "أخرى"],
+  company: [
+    "الرخصة التجارية",
+    "مستخرج الرخصة / السجل التجاري",
+    "عقد التأسيس",
+    "البطاقة المدنية لصاحب الشركة",
+    "بيانات المستفيدين",
+    "اعتماد التوقيع",
+    "شهادة بيانات البنك",
+    "كشف العمالة (القوى العاملة)",
+    "عقد طلبات",
+    "عقد كيتا",
+    "عقود السيارات (إيجار / شراء)",
+    "عقد إيجار المكتب",
+    "ترخيص بلدية",
+    "عقود أخرى تمثل الشركة",
+    "سجل تجاري",
+    "عقد مع منصة",
+    "أخرى",
+  ],
 };
 
 export const ENTITY_LABELS: Record<string, string> = {
@@ -102,6 +120,19 @@ export const ENTITY_LABELS: Record<string, string> = {
   vehicle: "سيارة",
   company: "شركة",
 };
+
+/** Papers the company file should hold. */
+export const COMPANY_REQUIRED_DOCS = [
+  "الرخصة التجارية",
+  "مستخرج الرخصة / السجل التجاري",
+  "عقد التأسيس",
+  "البطاقة المدنية لصاحب الشركة",
+  "بيانات المستفيدين",
+  "اعتماد التوقيع",
+  "شهادة بيانات البنك",
+];
+/** Older company paper names, shown only when something was filed under them. */
+export const COMPANY_LEGACY_DOCS = ["سجل تجاري", "عقد مع منصة"];
 
 /** Papers every driver's file should hold; staff need the same minus the driving ones. */
 export const REQUIRED_DOCS: Record<"driver" | "staff", string[]> = {

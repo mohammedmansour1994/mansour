@@ -7,7 +7,7 @@
 1. افتح [supabase.com](https://supabase.com) وأنشئ مشروعاً جديداً باسم `sumou` (المنطقة الأقرب: Frankfurt أو Mumbai).
 2. من القائمة الجانبية افتح **SQL Editor**، والصق محتوى الملف `supabase/migrations/0001_foundation.sql` كاملاً، ثم اضغط **Run**.
    بعدها افتح استعلاماً جديداً والصق الملف `supabase/migrations/0002_general_ledger.sql` (النظام المالي والمحاسبي ودليل الحسابات) ثم **Run**.
-   ثم استعلاماً ثالثاً والصق الملف `supabase/migrations/0003_spend_cycle.sql` (طلبات الصرف، السندات، كشوف حساب السائقين والموظفين، الصلاحيات المالية، الإشعارات، التدفقات النقدية) ثم **Run**. ثم الملف `supabase/migrations/0004_branding.sql` (الشعارات وهوية الشركات والشركاء). ثم `supabase/migrations/0005_branding_tighten.sql`. ثم `supabase/migrations/0006_driver_daily.sql` (السجل اليومي للسائقين وأسعار المنصات). ثم `supabase/migrations/0007_cash_handovers.sql` (تسليم الكاش مع صورة المستند). الترتيب مهم: من 0001 إلى 0007.
+   ثم استعلاماً ثالثاً والصق الملف `supabase/migrations/0003_spend_cycle.sql` (طلبات الصرف، السندات، كشوف حساب السائقين والموظفين، الصلاحيات المالية، الإشعارات، التدفقات النقدية) ثم **Run**. ثم الملف `supabase/migrations/0004_branding.sql` (الشعارات وهوية الشركات والشركاء). ثم `supabase/migrations/0005_branding_tighten.sql`. ثم `supabase/migrations/0006_driver_daily.sql` (السجل اليومي للسائقين وأسعار المنصات). ثم `supabase/migrations/0007_cash_handovers.sql` (تسليم الكاش مع صورة المستند). ثم `supabase/migrations/0008_payroll_leave_alerts.sql` (الرواتب الشهرية والإجازات وتنبيهات الإيميل). الترتيب مهم: من 0001 إلى 0008.
    إن كان النظام يعمل عندك من قبل، شغّل فقط الملفات الجديدة التي لم تشغّلها بعد (كل ملف يمكن تشغيله أكثر من مرة دون ضرر في 0004).
 3. من **Authentication → Sign In / Providers**: أوقف خيار **Allow new users to sign up** (الدخول بالدعوة فقط).
 4. من **Authentication → URL Configuration**: ضع في **Site URL** رابط النظام (مثلاً `https://sumou.vercel.app`).
@@ -51,3 +51,15 @@ Supabase يرسل رسائل الدعوة واستعادة كلمة المرور
 4. **الأسطول**: أضف السيارات، ثم سلّم كل سيارة لسائقها مع الصور وقراءة العداد.
 5. **المستخدمون**: ادعُ المشرفين والموظفين، واربط حساب كل مشرف بملفه الوظيفي ليرى سائقيه فقط.
 6. **الصلاحيات**: عدّل ما يراه كل دور إن احتجت.
+
+## تنبيهات الانتهاء بالإيميل (اختياري)
+
+1. أنشئ حساباً مجانياً في https://resend.com ثم API Keys ثم Create API Key، وانسخ المفتاح.
+2. في Vercel: Settings ثم Environment Variables، أضف:
+   - `RESEND_API_KEY` = المفتاح من Resend
+   - `CRON_SECRET` = أي كلمة طويلة عشوائية (يستخدمها Vercel لتشغيل التنبيه اليومي)
+   - (اختياري) `ALERT_FROM` = عنوان المرسل بعد توثيق نطاقك في Resend، مثل `Sumou ERP <alerts@yourdomain.com>`
+3. Deployments ثم Redeploy.
+4. في النظام: الإدارة والإعدادات ثم «تنبيهات الانتهاء بالإيميل» ثم «أرسل رسالة تجربة إلى بريدي الآن».
+
+بدون توثيق نطاق في Resend، يصل الإيميل فقط إلى البريد الذي سجّلت به في Resend.

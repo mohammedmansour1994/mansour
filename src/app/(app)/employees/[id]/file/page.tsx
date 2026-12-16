@@ -145,6 +145,9 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
             <Link href={`/employees/${id}`} className={btnSecondaryCls}>
               <Icon name="employees" className="h-4 w-4" /> {t("البيانات الشخصية")}
             </Link>
+            <Link href={`/employees/${id}/payroll`} className={btnSecondaryCls}>
+              <Icon name="wallet" className="h-4 w-4" /> {t("الرواتب والإجازات ونهاية الخدمة")}
+            </Link>
             <PrintButton label={t("طباعة الملف")} />
           </>
         }

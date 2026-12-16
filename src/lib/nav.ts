@@ -85,7 +85,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
     {
       key: "hr",
       label: t("الموارد البشرية"),
-      desc: t("الموظفون والسائقون والمستندات"),
+      desc: t("الموظفون والرواتب والإجازات والمستندات"),
       icon: "employees",
       color: "#c026d3",
       sections: [
@@ -93,6 +93,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
           title: t("الموارد البشرية"),
           items: when(ctx.can("hr", "view"), [
             { href: "/employees", label: t("الموظفون والسائقون"), icon: "employees" },
+            { href: "/payroll", label: t("الرواتب الشهرية"), icon: "wallet" },
             ...when(ctx.can("hr", "create"), [{ href: "/employees/new", label: t("إضافة موظف / سائق"), icon: "plus" }]),
             ...when(ctx.can("hr", "create") || ctx.can("hr", "edit"), [
               { href: "/import?kind=employees", label: t("استيراد من Excel"), icon: "sheet" },
@@ -102,7 +103,10 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
         },
         {
           title: t("المستندات"),
-          items: when(ctx.can("documents", "view"), [{ href: "/documents", label: t("المستندات وتواريخ الانتهاء"), icon: "documents" }]),
+          items: when(ctx.can("documents", "view"), [
+            { href: "/company-file", label: t("مستندات الشركة"), icon: "companies" },
+            { href: "/documents", label: t("المستندات وتواريخ الانتهاء"), icon: "documents" },
+          ]),
         },
       ],
     },
@@ -155,6 +159,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
               { href: "/companies", label: t("الشركات"), icon: "companies" },
               { href: "/users", label: t("المستخدمون"), icon: "users" },
               { href: "/settings/permissions", label: t("الصلاحيات"), icon: "permissions" },
+              { href: "/settings/alerts", label: t("تنبيهات الانتهاء بالإيميل"), icon: "bell" },
             ]),
             ...when(ctx.has("users.manage") || ctx.can("admin", "view"), [{ href: "/settings/capabilities", label: t("الصلاحيات المالية"), icon: "permissions" }]),
             ...when(brand, [{ href: "/settings/branding", label: t("الهوية والشعارات"), icon: "palette" }]),

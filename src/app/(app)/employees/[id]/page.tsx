@@ -67,6 +67,9 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
             <Link href={`/employees/${emp.id}/file`} className="bg-brand inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white">
               <Icon name="documents" className="h-4 w-4" /> {emp.job_type === "driver" ? t("ملف السائق الكامل") : t("ملف الموظف الكامل")}
             </Link>
+            <Link href={`/employees/${emp.id}/payroll`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-fuchsia-700 ring-1 ring-fuchsia-200">
+              <Icon name="wallet" className="h-4 w-4" /> {t("الرواتب والإجازات ونهاية الخدمة")}
+            </Link>
           </>
         }
       />
