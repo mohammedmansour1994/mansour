@@ -851,4 +851,5 @@ export const EN: Record<string, string> = {
   "طلب صرف بانتظار اعتمادك": "Spend request awaiting your approval",
   "طلب صرف جديد للمراجعة": "New spend request to review",
   "طلب معتمد جاهز للصرف": "Approved request ready to pay",
+  "لإرسال الدعوات أضف المفتاح السري SUPABASE_SERVICE_ROLE_KEY في إعدادات Vercel ثم أعد النشر. باقي النظام يعمل بدونه.": "To send invitations, add the secret key SUPABASE_SERVICE_ROLE_KEY in Vercel settings and redeploy. Everything else works without it.",
 };

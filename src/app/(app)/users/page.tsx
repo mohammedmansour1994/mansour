@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, hasAdminKey } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/labels";
 import { Badge, Card, Flash, PageHeader, inputCls } from "@/components/ui";
@@ -31,6 +31,11 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
 
       {ctx.can("admin", "create") && (
         <Card title={t("دعوة مستخدم جديد")}>
+          {!hasAdminKey() && (
+            <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+              {t("لإرسال الدعوات أضف المفتاح السري SUPABASE_SERVICE_ROLE_KEY في إعدادات Vercel ثم أعد النشر. باقي النظام يعمل بدونه.")}
+            </p>
+          )}
           <form action={inviteUser} className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <label className="block text-sm"><span className="mb-1 block text-slate-600">{t("الاسم *")}</span><input name="full_name" required className={inputCls} /></label>
             <label className="block text-sm"><span className="mb-1 block text-slate-600">{t("البريد الإلكتروني *")}</span><input name="email" type="email" required dir="ltr" className={inputCls} /></label>

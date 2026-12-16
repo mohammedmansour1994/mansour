@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/lang", "/theme"];
 
@@ -18,24 +19,16 @@ function setupProblem(lines: string[]) {
 }
 
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
   const problems: string[] = [];
-  if (!url) problems.push("المتغير NEXT_PUBLIC_SUPABASE_URL غير موجود.");
-  else if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url.trim()) && !/^http:\/\/localhost/.test(url))
-    problems.push("قيمة NEXT_PUBLIC_SUPABASE_URL غير صحيحة. يجب أن تكون بالشكل https://xxxx.supabase.co بدون مسافات أو شرطة في آخرها أو /rest/v1.");
-  if (!key) problems.push("المتغير NEXT_PUBLIC_SUPABASE_ANON_KEY غير موجود.");
-  else if (key.trim() !== key) problems.push("قيمة NEXT_PUBLIC_SUPABASE_ANON_KEY فيها مسافة أو سطر زائد في البداية أو النهاية.");
-  if (problems.length) {
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) problems.push("المتغير SUPABASE_SERVICE_ROLE_KEY غير موجود (مطلوب لدعوة المستخدمين).");
-    return setupProblem(problems);
-  }
+  if (!/^https?:\/\/[^\s/]+$/i.test(SUPABASE_URL))
+    problems.push("قيمة NEXT_PUBLIC_SUPABASE_URL غير صحيحة. يجب أن تكون بالشكل https://xxxx.supabase.co");
+  if (problems.length) return setupProblem(problems);
 
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY,
     {
       cookies: {
         getAll() {

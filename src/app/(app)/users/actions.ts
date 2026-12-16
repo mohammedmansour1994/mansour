@@ -3,7 +3,7 @@
 import { siteUrl } from "@/lib/site-url";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient, hasAdminKey } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 
 export async function inviteUser(fd: FormData) {
@@ -16,6 +16,11 @@ export async function inviteUser(fd: FormData) {
   if (!email) redirect("/users?error=" + encodeURIComponent("البريد مطلوب"));
   if (role === "gm" && ctx.profile.role !== "gm") redirect("/users?error=" + encodeURIComponent("فقط المدير العام يمنح هذا الدور"));
 
+  if (!hasAdminKey())
+    redirect(
+      "/users?error=" +
+        encodeURIComponent("دعوة المستخدمين تحتاج إضافة المفتاح السري SUPABASE_SERVICE_ROLE_KEY في إعدادات Vercel. باقي النظام يعمل بدونه."),
+    );
   // The admin client is used only to send the invitation email.
   const admin = createAdminClient();
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
