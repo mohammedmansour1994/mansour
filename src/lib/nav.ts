@@ -106,13 +106,17 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
     {
       key: "operations",
       label: t("التشغيل"),
-      desc: t("المجموعات والمشرفون"),
+      desc: t("السجل اليومي والأداء والمجموعات"),
       icon: "route",
       color: "#ea580c",
       sections: [
         {
           title: t("التشغيل"),
-          items: when(ctx.can("operations", "view"), [{ href: "/groups", label: t("المجموعات والمشرفون"), icon: "groups" }]),
+          items: when(ctx.can("operations", "view"), [
+            { href: "/operations/daily", label: t("السجل اليومي"), icon: "route" },
+            { href: "/operations/performance", label: t("أداء السائقين والراتب المتوقع"), icon: "income" },
+            { href: "/groups", label: t("المجموعات والمشرفون"), icon: "groups" },
+          ]),
         },
       ],
     },
