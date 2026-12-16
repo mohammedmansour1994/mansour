@@ -39,7 +39,7 @@ export function ImportClient({
 
   const step = (n: number, title: string, desc: string, on: boolean) => (
     <div className="mb-4 flex items-start gap-3">
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-extrabold ${on ? "bg-gold text-ink" : "bg-slate-100 text-slate-500"}`}>{n}</span>
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-extrabold ${on ? "bg-gold text-[#0d1033]" : "bg-slate-100 text-slate-500"}`}>{n}</span>
       <div>
         <div className="font-bold text-slate-900">{title}</div>
         <div className="text-sm text-slate-500">{desc}</div>

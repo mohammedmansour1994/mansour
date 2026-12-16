@@ -66,7 +66,8 @@ export function Shell({
   return (
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-20 print:hidden">
-        <div className="bg-ink text-white shadow-lg shadow-ink/20">
+        <div className="relative bg-ink text-white shadow-[0_12px_30px_-14px_rgb(13_16_51/0.7)]" style={{ background: "linear-gradient(90deg, #0a0c2b 0%, #1b1863 50%, #0a0c2b 100%)" }}>
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[2px]" style={{ background: "linear-gradient(90deg, transparent, #f5b83d, #6366f1, #c026d3, transparent)" }} />
           <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-2 px-3 md:gap-3 md:px-8">
             <Link href="/" className="flex shrink-0 items-center gap-2.5" title={labels.brand}>
               {brandMark}
@@ -77,7 +78,7 @@ export function Shell({
             </Link>
             <Link
               href="/"
-              className={`ms-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${onHome ? "bg-gold text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}
+              className={`ms-1 inline-flex h-10 shrink-0 items-center gap-2 rounded-xl px-3 text-sm font-semibold transition ${onHome ? "bg-gold text-[#0d1033]" : "bg-white/10 text-white hover:bg-white/20"}`}
             >
               <Icon name="dashboard" className="h-[18px] w-[18px]" />
               <span className="hidden sm:inline">{labels.modules}</span>
