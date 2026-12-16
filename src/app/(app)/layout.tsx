@@ -1,6 +1,6 @@
 import { getCtx } from "@/lib/auth";
 import { getI18n, getTheme } from "@/lib/i18n";
-import { createClient } from "@/lib/supabase/server";
+import { unreadCount } from "@/lib/unread";
 import { ROLE_LABELS } from "@/lib/labels";
 import { buildModules } from "@/lib/nav";
 import { getBranding } from "@/lib/branding";
@@ -9,9 +9,8 @@ import { Shell } from "@/components/Shell";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await getCtx();
   const { t, lang } = await getI18n();
-  const supabase = await createClient();
-  const [{ count: unread }, theme, branding] = await Promise.all([
-    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", ctx.profile.id).is("read_at", null),
+  const [unread, theme, branding] = await Promise.all([
+    unreadCount(ctx.profile.id),
     getTheme(),
     getBranding(),
   ]);

@@ -46,24 +46,22 @@ export type Ctx = {
  */
 export const getCtx = cache(async (): Promise<Ctx> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { data: claims } = await supabase.auth.getClaims();
+  const uid = claims?.claims?.sub;
+  if (!uid) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, role, is_active")
-    .eq("id", user.id)
-    .single();
-  if (!profile || !profile.is_active) redirect("/login?disabled=1");
-
-  const [{ data: perms }, { data: companies }, { data: roleCaps }, { data: userCaps }] = await Promise.all([
-    supabase.from("role_permissions").select("*").eq("role", profile.role),
+  // One round of parallel queries. The permission tables are small and readable by
+  // every signed-in user, so they are filtered here instead of waiting for the role first.
+  const [{ data: profile }, { data: allPerms }, { data: companies }, { data: allRoleCaps }, { data: userCaps }] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, email, role, is_active").eq("id", uid).single(),
+    supabase.from("role_permissions").select("*"),
     supabase.from("companies").select("id, name, name_en, is_parent").order("is_parent", { ascending: false }).order("name"),
-    supabase.from("role_capabilities").select("cap").eq("role", profile.role),
-    supabase.from("user_capabilities").select("cap, granted").eq("user_id", profile.id),
+    supabase.from("role_capabilities").select("role, cap"),
+    supabase.from("user_capabilities").select("cap, granted").eq("user_id", uid),
   ]);
+  if (!profile || !profile.is_active) redirect("/login?disabled=1");
+  const perms = (allPerms ?? []).filter((p) => p.role === profile.role);
+  const roleCaps = (allRoleCaps ?? []).filter((r) => r.role === profile.role);
 
   const map = new Map<string, boolean>();
   for (const p of perms ?? []) {

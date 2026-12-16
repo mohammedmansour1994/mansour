@@ -48,8 +48,10 @@ export async function proxy(request: NextRequest) {
 
   let user: { id: string } | null = null;
   try {
-    const { data, error } = await supabase.auth.getUser();
-    user = data.user;
+    // getClaims checks the signed token locally when the project uses signing keys
+    // (no round trip to Supabase on every click) and refreshes an expired session.
+    const { data, error } = await supabase.auth.getClaims();
+    user = data?.claims?.sub ? { id: data.claims.sub } : null;
     if (error && /fetch|network|ENOTFOUND|Invalid API key/i.test(error.message))
       return setupProblem([`تعذّر الاتصال بـ Supabase: ${error.message}`, "تأكد أن الرابط والمفتاح من نفس مشروع Supabase (Project Settings ثم API)."]);
   } catch (e) {

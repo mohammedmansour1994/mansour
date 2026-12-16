@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icon";
 import { DeliveryScene, Dots } from "@/components/Illustrations";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { buildModules } from "@/lib/nav";
+import { unreadCount } from "@/lib/unread";
 import { getBranding } from "@/lib/branding";
 import Link from "next/link";
 import { Donut, TrendChart } from "@/components/Charts";
@@ -27,8 +28,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const months = lastMonths(6);
 
   type Emp = { job_type: string; status: string; group_id: string | null; talabat_account: string | null; keeta_account: string | null };
-  const [{ count: unread }, branding, emps, vehs, groups, expiries, fin, platGroups, position] = await Promise.all([
-    supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", ctx.profile.id).is("read_at", null),
+  // One chart of accounts load shared by both finance blocks, fetched alongside the totals.
+  const glP = canFin ? loadGl(supabase) : null;
+  const [unread, branding, emps, vehs, groups, expiries, fin, platGroups, position] = await Promise.all([
+    unreadCount(ctx.profile.id),
     getBranding(),
     canHr
       ? supabase.from("employees").select("job_type, status, group_id, talabat_account, keeta_account").limit(20000).returns<Emp[]>()
@@ -40,8 +43,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     upcomingExpiries(ctx, 30),
     canFin
       ? (async () => {
-          const gl = await loadGl(supabase);
-          const tots = await Promise.all(months.map((m) => accountTotals(supabase, null, m.from, m.to)));
+          const [gl, ...tots] = await Promise.all([glP!, ...months.map((m) => accountTotals(supabase, null, m.from, m.to))]);
           return tots.map((x, i) => {
             const r = sumType(gl, x, "revenue");
             const e = sumType(gl, x, "expense");
@@ -59,8 +61,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       : Promise.resolve({ data: [] as { id: string; platform: string | null }[] }),
     canFin
       ? (async () => {
-          const gl = await loadGl(supabase);
-          const tot = await accountTotals(supabase, null, null, todayIso());
+          const [gl, tot] = await Promise.all([glP!, accountTotals(supabase, null, null, todayIso())]);
           const cashTop = gl.all.filter((a) => a.is_cash && !(a.parent_id && gl.byId.get(a.parent_id)?.is_cash));
           const cash = cashTop.map((a) => ({ id: a.id, label: accLabel(a, lang), value: rolledBalance(gl, tot, a) }));
           const rows = ["1131", "1132", "1140", "1145", "1147"]
