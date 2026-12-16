@@ -37,10 +37,12 @@ export async function saveCompanyBrand(fd: FormData) {
   const supabase = await createClient();
   const id = String(fd.get("id"));
   const path = await upload(`companies/${id}`, fd.get("logo"));
-  const row: Record<string, unknown> = { brand_color: color(fd.get("brand_color")) };
-  if (path) row.logo_path = path;
-  if (fd.get("remove") === "1") row.logo_path = null;
-  const { error } = await supabase.from("companies").update(row).eq("id", id);
+  const { error } = await supabase.rpc("set_company_brand", {
+    p_company: id,
+    p_logo_path: path,
+    p_color: color(fd.get("brand_color")),
+    p_remove: fd.get("remove") === "1",
+  });
   if (error) back(error.message);
   revalidatePath("/", "layout");
   back("تم الحفظ", true);
