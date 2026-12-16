@@ -6,6 +6,8 @@ import { monthBounds, pickCompany, sp1 } from "@/lib/gl";
 import { Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { DataTable } from "@/components/DataTable";
+import { PartnerLogo } from "@/components/PartnerLogo";
+import { getBranding } from "@/lib/branding";
 
 const DIMS = [
   { key: "employee", label: "السائقون", icon: "employees" },
@@ -42,6 +44,7 @@ export default async function Profitability({ searchParams }: PageProps<"/financ
     for (const x of g ?? []) names.set(x.id, x.name);
   } else for (const id of ids) names.set(id, t(PLATFORMS[id] ?? id));
 
+  const partners = dim === "platform" ? (await getBranding()).partners : [];
   const rows = list
     .map((r) => {
       const rev = Number(r.revenue), exp = Number(r.expense), p = rev - exp;
@@ -95,6 +98,26 @@ export default async function Profitability({ searchParams }: PageProps<"/financ
         <Kpi module="finance" icon="money" label={t("صافي الربح")} value={money(tot.rev - tot.exp)} negative={tot.rev < tot.exp} />
         <Kpi module="finance" icon="bad" label={t("عدد الخاسرين")} value={`${losers} / ${rows.length}`} negative={losers > 0} />
       </div>
+      {dim === "platform" && (
+        <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rows.map((r) => {
+            const p = partners.find((x) => x.code === r.id) ?? { code: r.id, name: r.name, name_en: null, logo: null, color: null };
+            return (
+              <div key={r.id} className="card rise-2 p-5">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <PartnerLogo p={p} lang={lang} size="lg" />
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.profit >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{r.margin}</span>
+                </div>
+                <dl className="space-y-1.5 text-sm">
+                  <div className="flex justify-between"><dt className="text-slate-500">{t("الإيرادات")}</dt><dd className="num font-semibold">{money(r.revenue)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-slate-500">{t("التكاليف")}</dt><dd className="num font-semibold">{money(r.expense)}</dd></div>
+                  <div className="flex justify-between border-t border-slate-100 pt-1.5"><dt className="font-medium text-slate-700">{t("صافي الربح")}</dt><dd className={`num text-base font-bold ${r.profit < 0 ? "text-coral" : "text-emerald-700"}`}>{money(r.profit)}</dd></div>
+                </dl>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <DataTable
         lang={lang}
         currency={t("د.ك")}

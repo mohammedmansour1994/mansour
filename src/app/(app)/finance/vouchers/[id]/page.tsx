@@ -9,7 +9,7 @@ import { PAY_METHODS } from "@/lib/spend";
 import { Badge, Card, Flash, btnDangerCls, inputCls } from "@/components/ui";
 import { Attachments } from "@/components/Attachments";
 import { PrintButton } from "@/components/PrintButton";
-import { Logo } from "@/components/Logo";
+import { BrandMark } from "@/components/BrandMark";
 import { cancelVoucher } from "../../spend-actions";
 
 export default async function VoucherPage({ params, searchParams }: PageProps<"/finance/vouchers/[id]">) {
@@ -63,7 +63,7 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
         )}
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
           <div className="flex items-center gap-3">
-            <Logo className="h-12 w-12" />
+            <BrandMark companyId={v.company_id} />
             <div>
               <div className="text-lg font-bold text-slate-900">{company ? (lang === "en" ? company.name_en || company.name : company.name) : ""}</div>
               <div className="text-xs text-slate-500">{t("نظام سمو المالي")}</div>

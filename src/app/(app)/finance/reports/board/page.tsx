@@ -8,7 +8,7 @@ import { Card, Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { Donut, TrendChart } from "@/components/Charts";
 import { PrintButton } from "@/components/PrintButton";
-import { Logo } from "@/components/Logo";
+import { BrandMark } from "@/components/BrandMark";
 
 /** One printable page for the board: results, cash, receivables, payables and the spend cycle. */
 export default async function BoardReport({ searchParams }: PageProps<"/finance/reports/board">) {
@@ -83,7 +83,7 @@ export default async function BoardReport({ searchParams }: PageProps<"/finance/
       </div>
 
       <div className="card mb-6 flex items-center gap-4 p-5">
-        <Logo className="h-12 w-12" />
+        <BrandMark companyId={company} />
         <div className="flex-1">
           <div className="text-lg font-bold text-slate-800">{t("شركة سمو العالمية لتوصيل الطلبات")}</div>
           <div className="text-sm text-slate-500">

@@ -4,10 +4,13 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Icon } from "@/components/Icon";
 import { getI18n, getTheme } from "@/lib/i18n";
 import { Logo } from "@/components/Logo";
+import { PartnerLogo } from "@/components/PartnerLogo";
+import { getPublicBranding } from "@/lib/branding";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { t, lang } = await getI18n();
   const theme = await getTheme();
+  const brand = await getPublicBranding();
   const sp = await searchParams;
   const features = [
     { icon: "finance", text: t("محاسبة كاملة بالقيد المزدوج واعتماد متعدد المستويات") },
@@ -24,7 +27,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="pointer-events-none absolute -end-32 -top-32 h-96 w-96 rounded-full bg-brand/40 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-40 -start-20 h-96 w-96 rounded-full bg-coral/20 blur-3xl" />
         <div className="relative flex items-center gap-3">
-          <Logo className="h-12 w-12 drop-shadow-xl" />
+          {brand.companyLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.companyLogo} alt="" className="h-12 w-12 rounded-xl bg-white object-contain p-1" />
+          ) : (
+            <Logo className="h-12 w-12 drop-shadow-xl" />
+          )}
           <div>
             <div className="text-lg font-bold">{t("نظام سمو")}</div>
             <div className="text-xs text-white/60">{t("سمو العالمية لتوصيل الطلبات")}</div>
@@ -43,7 +51,17 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             ))}
           </ul>
         </div>
-        <div className="relative text-xs text-white/40">© {new Date().getFullYear()} Sumou International</div>
+        <div className="relative">
+          {brand.partners.length > 0 && (
+            <div className="mb-6">
+              <div className="mb-2 text-xs text-white/50">{t("شركاؤنا")}</div>
+              <div className="flex flex-wrap gap-2">
+                {brand.partners.map((p) => <PartnerLogo key={p.name} p={p} lang={lang} />)}
+              </div>
+            </div>
+          )}
+          <div className="text-xs text-white/40">© {new Date().getFullYear()} Sumou International</div>
+        </div>
       </div>
 
       <div className="flex items-center justify-center bg-canvas p-6">
