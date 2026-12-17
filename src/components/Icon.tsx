@@ -5,7 +5,7 @@ import {
   CalendarClock, Users, UsersRound, Car, FileText, Building, UserCog, ShieldCheck, Wallet, Receipt,
   CircleDollarSign, Bell, Search, Menu, X, LogOut, Languages, Download, ChevronDown, ChevronLeft, ChevronRight,
   ArrowUpRight, ArrowDownRight, Plus, Filter, CheckCircle2, Clock, XCircle, Undo2, Send, FileCheck2,
-  Camera, Sun, Moon, Printer, BarChart3, Handshake, HandCoins, ArrowLeftRight, FileSpreadsheet, Presentation, Inbox, Paperclip, Gavel, Palette, LayoutGrid, Sparkles, Route, Upload,
+  Camera, Sun, Moon, Printer, BarChart3, Handshake, HandCoins, ArrowLeftRight, FileSpreadsheet, Presentation, Inbox, Paperclip, Gavel, Palette, LayoutGrid, Settings, LifeBuoy, Sparkles, Route, Upload,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,7 +18,7 @@ const ICONS: Record<string, LucideIcon> = {
   down: ChevronDown, left: ChevronLeft, right: ChevronRight, up: ArrowUpRight, dn: ArrowDownRight,
   plus: Plus, filter: Filter, ok: CheckCircle2, clock: Clock, bad: XCircle, undo: Undo2, send: Send, post: FileCheck2,
   camera: Camera, sun: Sun, moon: Moon, print: Printer, reports: BarChart3, party: Handshake, request: HandCoins,
-  cashflow: ArrowLeftRight, sheet: FileSpreadsheet, board: Presentation, inbox: Inbox, attach: Paperclip, fine: Gavel, palette: Palette, apps: LayoutGrid, sparkle: Sparkles, route: Route, upload: Upload,
+  cashflow: ArrowLeftRight, sheet: FileSpreadsheet, board: Presentation, inbox: Inbox, attach: Paperclip, fine: Gavel, palette: Palette, settings: Settings, help: LifeBuoy, apps: LayoutGrid, sparkle: Sparkles, route: Route, upload: Upload,
 };
 
 export function Icon({ name, className = "h-5 w-5", strokeWidth = 1.8 }: { name: string; className?: string; strokeWidth?: number }) {

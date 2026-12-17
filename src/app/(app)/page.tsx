@@ -8,7 +8,7 @@ import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
 import { Icon } from "@/components/Icon";
-import { Dots, KuwaitSkyline } from "@/components/Illustrations";
+import { Dots, LogisticsScene } from "@/components/Illustrations";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { buildModules } from "@/lib/nav";
 import { unreadCount } from "@/lib/unread";
@@ -109,7 +109,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     if (!prev) return undefined;
     const d = ((cur - prev) / Math.abs(prev)) * 100;
     if (!Number.isFinite(d)) return undefined;
-    return { text: `${Math.abs(d).toFixed(1)}% ${t("متوقع مقابل الشهر الماضي")}`, up: d >= 0, good: lowerIsBetter ? d <= 0 : d >= 0 };
+    return { text: `${Math.abs(d).toFixed(1)}% ${t("عن الشهر الماضي")}`, up: d >= 0, good: lowerIsBetter ? d <= 0 : d >= 0 };
   };
 
   // Active drivers per platform: the driver's own platform account, or the platform of their group
@@ -138,7 +138,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     ...all.filter((m) => m.key !== "home").map((m) => ({ key: m.key, href: m.sections[0].items[0].href, label: m.label, desc: m.desc, icon: m.icon })),
     ...homeItems
       .filter((i) => i.href !== "/")
-      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : i.href === "/import" ? t("رفع ملفات الموظفين والسيارات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
+      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : i.href === "/import" ? t("رفع ملفات الموظفين والسيارات") : i.href === "/settings" ? t("اللغة والمظهر والشعارات والتنبيهات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
   ];
   const today = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const quick = [
@@ -152,29 +152,33 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     <div>
       {/* Greeting and the headline numbers */}
       <section className="relative mb-6 overflow-hidden rounded-2xl border border-[#d6e4f8] bg-gradient-to-l from-[#cfe2fb] via-[#e6f0fd] to-[#f4f8fe] p-5 md:p-7">
-        <KuwaitSkyline className="pointer-events-none absolute end-0 top-0 hidden h-[150px] w-auto opacity-90 md:block" />
-        <div className="relative z-[1] flex items-center gap-4">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f86f0] to-[#0f4fb0] text-white shadow-lg shadow-blue-600/30 md:h-20 md:w-20">
-            <Icon name="reports" className="h-8 w-8 md:h-10 md:w-10" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-[24px] font-extrabold leading-tight text-[#0a2350] md:text-[32px]">{greet}{name ? `، ${name}` : ""}!</h1>
-            <p className="mt-1 text-[14px] text-slate-600">{t("هذا ما يحدث في شركتك اليوم")} · <span className="num">{today}</span></p>
+        <div className="grid items-center gap-4 lg:grid-cols-[1fr_minmax(0,520px)]">
+          <LogisticsScene className="order-first -mx-5 -mt-5 block h-auto w-[calc(100%+2.5rem)] max-w-none lg:order-last lg:m-0 lg:w-full" />
+          <div>
+            <div className="relative z-[1] flex items-center gap-4">
+              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f86f0] to-[#0f4fb0] text-white shadow-lg shadow-blue-600/30 md:h-20 md:w-20">
+                <Icon name="reports" className="h-8 w-8 md:h-10 md:w-10" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-[24px] font-extrabold leading-tight text-[#0a2350] md:text-[32px]">{greet}{name ? `، ${name}` : ""}!</h1>
+                <p className="mt-1 text-[14px] text-slate-600">{t("هذا ما يحدث في شركتك اليوم")} · <span className="num">{today}</span></p>
+              </div>
+            </div>
+            {quick.length > 0 && (
+              <div className="relative z-[1] mt-5 flex flex-wrap gap-2">
+                {quick.map((q, i) => (
+                  <Link
+                    key={q.href}
+                    href={q.href}
+                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${i === 0 ? "bg-[#1a73e8] text-white hover:bg-[#1557b0]" : "bg-white/80 text-[#0f3576] ring-1 ring-[#cfe0f7] hover:bg-white"}`}
+                  >
+                    <Icon name={q.icon} className="h-4 w-4" /> {q.label}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-        {quick.length > 0 && (
-          <div className="relative z-[1] mt-5 flex flex-wrap gap-2">
-            {quick.map((q, i) => (
-              <Link
-                key={q.href}
-                href={q.href}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${i === 0 ? "bg-[#1a73e8] text-white hover:bg-[#1557b0]" : "bg-white/80 text-[#0f3576] ring-1 ring-[#cfe0f7] hover:bg-white"}`}
-              >
-                <Icon name={q.icon} className="h-4 w-4" /> {q.label}
-              </Link>
-            ))}
-          </div>
-        )}
         {fin && thisMonth && (
           <div className="relative z-[1] mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Kpi module="home" icon="income" label={t("إيرادات الشهر")} value={money(thisMonth.revenue)} href="/finance" spark={fin.map((m) => m.revenue)} delta={pct(fin.map((m) => m.revenue))} />
@@ -196,7 +200,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         </div>
         <div className="stagger relative grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {apps.map((m) => {
-            const key = (m.href === "/import" ? "finance" : m.key in MODULE_THEME ? m.key : "home") as ModuleKey;
+            const key = (m.href === "/import" ? "finance" : m.href === "/settings" ? "admin" : m.key in MODULE_THEME ? m.key : "home") as ModuleKey;
             const th = MODULE_THEME[key];
             return (
               <Link

@@ -40,6 +40,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         theme: theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي"),
         modules: t("أقسام النظام"),
         status: t("حالة النظام: يعمل بشكل طبيعي"),
+        home: t("الرئيسية"),
+        slogan1: t("توصيل أسرع."),
+        slogan2: t("إدارة أذكى."),
       }}
     >
       {children}

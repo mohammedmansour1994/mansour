@@ -266,3 +266,95 @@ export function KuwaitSkyline({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** Kuwait City by the sea with the three towers, and Sumou's delivery fleet on the corniche road: a rider and a van. */
+export function LogisticsScene({ className = "" }: { className?: string }) {
+  const city = [
+    [10, 60, 20], [34, 92, 18], [56, 70, 24], [84, 118, 18], [106, 80, 22], [132, 64, 16], [150, 100, 20],
+    [312, 86, 20], [336, 130, 18], [358, 72, 24], [386, 108, 18], [408, 84, 22], [434, 140, 20], [458, 96, 18], [480, 70, 22], [504, 110, 14],
+  ];
+  return (
+    <svg viewBox="0 0 520 250" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="ls-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="1" stopColor="#dbe9fc" stopOpacity="0.9" />
+        </linearGradient>
+        <linearGradient id="ls-bld" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#a9cbf6" />
+          <stop offset="1" stopColor="#6c9fe0" />
+        </linearGradient>
+        <linearGradient id="ls-sph" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3a8ae6" />
+          <stop offset="1" stopColor="#0f3f88" />
+        </linearGradient>
+        <linearGradient id="ls-sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5d97e0" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#3471c8" stopOpacity="0.25" />
+        </linearGradient>
+        <linearGradient id="ls-van" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#e3ecf8" />
+        </linearGradient>
+      </defs>
+      <rect width="520" height="250" fill="url(#ls-sky)" />
+      <circle cx="430" cy="46" r="22" fill="#fdd77a" opacity="0.8" />
+      {city.map(([x, h, w], i) => (
+        <g key={i} opacity={0.5 + (i % 3) * 0.17}>
+          <rect x={x} y={176 - h} width={w} height={h} rx="2" fill="url(#ls-bld)" />
+          {Array.from({ length: Math.floor(h / 11) }).map((_, j) => (
+            <rect key={j} x={x + 3} y={176 - h + 6 + j * 11} width={w - 6} height="2.2" fill="#eef5fe" opacity="0.75" />
+          ))}
+        </g>
+      ))}
+      {/* the three towers */}
+      <polygon points="238,4 242,4 246,176 234,176" fill="#d4deea" />
+      <circle cx="240" cy="78" r="23" fill="url(#ls-sph)" />
+      <g fill="#8dbcf2" opacity="0.55">{[-14, -7, 0, 7, 14].map((d) => <rect key={d} x={240 + d - 1.2} y="62" width="2.4" height="32" rx="1.2" />)}</g>
+      <circle cx="240" cy="36" r="12" fill="url(#ls-sph)" />
+      <polygon points="266,56 269,56 273,176 262,176" fill="#d4deea" />
+      <circle cx="267.5" cy="112" r="15" fill="url(#ls-sph)" />
+      <polygon points="214,104 216,104 218,176 212,176" fill="#dfe6f0" />
+      {/* sea and corniche road */}
+      <rect x="0" y="174" width="520" height="22" fill="url(#ls-sea)" />
+      <path d="M0 184 Q65 180 130 184 T260 184 T390 184 T520 184" stroke="#fff" strokeOpacity="0.6" fill="none" />
+      <rect x="0" y="196" width="520" height="54" fill="#33415c" />
+      <rect x="0" y="196" width="520" height="4" fill="#cbd6e6" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect key={i} x={10 + i * 66} y="222" width="36" height="4" rx="2" fill="#f5f7fb" opacity="0.8" />)}
+      {/* delivery van */}
+      <g transform="translate(300 150)">
+        <rect x="0" y="10" width="120" height="58" rx="8" fill="url(#ls-van)" stroke="#b9c9e0" />
+        <path d="M120 26 h26 q10 0 16 12 l10 18 v12 h-52 z" fill="#1a73e8" />
+        <path d="M128 31 h18 q6 0 9 7 l6 12 h-33 z" fill="#cfe4ff" />
+        <rect x="10" y="22" width="76" height="26" rx="5" fill="#1a73e8" />
+        <text x="48" y="40" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" fontFamily="Tahoma, Arial">سمو</text>
+        <rect x="90" y="22" width="22" height="8" rx="3" fill="#f5b83d" />
+        <circle cx="30" cy="70" r="13" fill="#1f2937" /><circle cx="30" cy="70" r="5" fill="#cbd5e1" />
+        <circle cx="140" cy="70" r="13" fill="#1f2937" /><circle cx="140" cy="70" r="5" fill="#cbd5e1" />
+        <rect x="168" y="52" width="6" height="5" rx="2" fill="#fde68a" />
+      </g>
+      {/* rider on a delivery motorbike */}
+      <g transform="translate(70 138)">
+        <path d="M-40 62 h28 M-52 72 h34" stroke="#9fb7d8" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+        <circle cx="16" cy="76" r="14" fill="#1f2937" /><circle cx="16" cy="76" r="5" fill="#cbd5e1" />
+        <circle cx="96" cy="76" r="14" fill="#1f2937" /><circle cx="96" cy="76" r="5" fill="#cbd5e1" />
+        <path d="M14 74 L40 52 h34 l14 -10 l12 30 h-22 z" fill="#1a73e8" />
+        <path d="M88 42 l8 -14" stroke="#334155" strokeWidth="4" strokeLinecap="round" />
+        <rect x="0" y="18" width="40" height="34" rx="5" fill="#f5b83d" />
+        <rect x="0" y="18" width="40" height="8" rx="3" fill="#e09f1f" />
+        <path d="M12 34 h16 M12 40 h10" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+        <path d="M52 50 l10 -26 h14 l4 26" fill="#0f3576" />
+        <path d="M62 30 l24 6" stroke="#0f3576" strokeWidth="7" strokeLinecap="round" />
+        <circle cx="68" cy="12" r="11" fill="#1a73e8" />
+        <path d="M57 12 a11 11 0 0 1 22 0 z" fill="#0f3576" />
+        <rect x="72" y="10" width="9" height="5" rx="2" fill="#bfe0ff" />
+      </g>
+      {/* pin and route */}
+      <path d="M150 120 C 200 60, 290 60, 330 110" stroke="#1a73e8" strokeWidth="2.5" strokeDasharray="5 6" fill="none" opacity="0.7" />
+      <g transform="translate(140 96)">
+        <path d="M10 0 a10 10 0 0 1 10 10 c0 8 -10 18 -10 18 s-10 -10 -10 -18 a10 10 0 0 1 10 -10z" fill="#ff6f59" />
+        <circle cx="10" cy="10" r="4" fill="#fff" />
+      </g>
+    </svg>
+  );
+}

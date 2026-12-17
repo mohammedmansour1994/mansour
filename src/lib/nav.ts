@@ -27,6 +27,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             { href: "/", label: t("لوحة التحكم"), icon: "dashboard" },
             { href: "/notifications", label: t("الإشعارات"), icon: "bell" },
             { href: "/search", label: t("البحث"), icon: "search" },
+            { href: "/settings", label: t("الإعدادات"), icon: "settings" },
             ...when(
               ctx.can("hr", "create") || ctx.can("hr", "edit") || ctx.can("fleet", "create") || ctx.can("fleet", "edit"),
               [{ href: "/import", label: t("استيراد Excel"), icon: "sheet" }],

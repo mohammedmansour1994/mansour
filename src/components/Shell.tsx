@@ -38,7 +38,7 @@ export function Shell({
   theme: "light" | "dark";
   alerts: number;
   brandLogo: string | null;
-  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string };
+  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string };
 }) {
   const path = usePathname() ?? "/";
 
@@ -56,6 +56,17 @@ export function Shell({
   const inModule = !onHome && current && current.key !== "home";
   const items = inModule ? current.sections.flatMap((s) => s.items) : [];
 
+  const homeItems = modules.find((m) => m.key === "home")?.sections.flatMap((x) => x.items) ?? [];
+  const side = [
+    { href: "/", label: labels.home, icon: "dashboard", active: onHome, chevron: false, badge: 0 },
+    ...modules
+      .filter((m) => m.key !== "home")
+      .map((m) => ({ href: m.sections[0]?.items[0]?.href ?? "/", label: m.label, icon: m.icon, active: !onHome && current?.key === m.key, chevron: true, badge: 0 })),
+    ...homeItems
+      .filter((i) => i.href !== "/")
+      .map((i) => ({ href: i.href, label: i.label, icon: i.icon, active: !onHome && matches(path, i.href), chevron: false, badge: i.href === "/notifications" ? alerts : 0 })),
+  ];
+
   const brandMark = brandLogo ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={brandLogo} alt={labels.brand} className="h-10 w-10 rounded-xl bg-white object-contain p-1" />
@@ -64,11 +75,49 @@ export function Shell({
   );
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen bg-canvas lg:ps-60 print:ps-0">
+      {/* Side menu on large screens, in the same navy as the top bar */}
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-60 flex-col text-white lg:flex print:hidden" style={{ background: "linear-gradient(180deg, #081c40 0%, #0b2a5e 55%, #0e3a80 100%)" }}>
+        <Link href="/" className="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
+          {brandMark}
+          <span className="leading-tight">
+            <span className="block text-[16px] font-extrabold">{labels.brand}</span>
+            <span className="block text-[11px] text-blue-200/70">{labels.tagline}</span>
+          </span>
+        </Link>
+        <nav className="thin-scroll flex-1 space-y-1 overflow-y-auto px-3 py-4">
+          {side.map((x) => {
+            const on = x.active;
+            return (
+              <Link
+                key={x.href}
+                href={x.href}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition ${on ? "bg-[#1a73e8] font-semibold text-white shadow-lg shadow-blue-900/40" : "text-blue-100/85 hover:bg-white/10 hover:text-white"}`}
+              >
+                <Icon name={x.icon} className="h-[19px] w-[19px] shrink-0" />
+                <span className="flex-1 truncate">{x.label}</span>
+                {x.badge ? (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-coral px-1.5 text-[10.5px] font-bold text-white">{x.badge > 99 ? "99+" : x.badge}</span>
+                ) : x.chevron ? (
+                  <Icon name={lang === "ar" ? "left" : "right"} className="h-4 w-4 opacity-50" />
+                ) : null}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="relative overflow-hidden border-t border-white/10 px-5 py-5">
+          <svg aria-hidden viewBox="0 0 240 90" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-40">
+            <path d="M0 70 C60 30 120 90 240 40 V90 H0 Z" fill="#1a73e8" />
+            <path d="M0 80 C80 50 150 100 240 60" stroke="#7fb4ff" strokeWidth="1.5" fill="none" />
+          </svg>
+          <div className="relative text-[15px] font-extrabold leading-snug">{labels.slogan1}<br />{labels.slogan2}</div>
+          <div className="relative mt-1 text-[11px] text-blue-200/70">{labels.company}</div>
+        </div>
+      </aside>
       <header className="sticky top-0 z-20 print:hidden">
         <div className="topbar relative text-white" style={{ background: "linear-gradient(90deg, #0a2350 0%, #0f3576 60%, #1450a8 100%)" }}>
           <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-2 px-3 md:gap-3 md:px-8">
-            <Link href="/" className="flex shrink-0 items-center gap-2.5" title={labels.brand}>
+            <Link href="/" className="flex shrink-0 items-center gap-2.5 lg:hidden" title={labels.brand}>
               {brandMark}
               <span className="hidden leading-tight sm:block">
                 <span className="block text-[15px] font-bold">{labels.brand}</span>
