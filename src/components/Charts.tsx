@@ -52,15 +52,18 @@ export function Donut({
   locale,
   colors,
   center,
+  stack = false,
 }: {
   data: { name: string; value: number }[];
   locale: string;
   colors: string[];
   center?: string;
+  /** Always put the legend under the ring (for narrow cards). */
+  stack?: boolean;
 }) {
   const total = data.reduce((s, d) => s + d.value, 0);
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row">
+    <div className={`flex flex-col items-center gap-4 ${stack ? "" : "sm:flex-row"}`}>
       <div className="relative h-[200px] w-[200px] shrink-0" dir="ltr">
         <ResponsiveContainer>
           <PieChart>
@@ -166,6 +169,59 @@ export function ForecastChart({
           <Bar dataKey="forecast" name={labels.forecast} fill="url(#fcForecast)" radius={[6, 6, 0, 0]} barSize={14} />
           <Line type="monotone" dataKey="variance" name={labels.variance} stroke="#e11d48" strokeWidth={2.5} dot={{ r: 3 }} connectNulls={false} />
         </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Revenue and expense bars with the profit line, by month (blue enterprise palette). */
+export function PerfChart({
+  data,
+  labels,
+  locale,
+}: {
+  data: { label: string; revenue: number; expense: number; profit: number }[];
+  labels: { revenue: string; expense: string; profit: string };
+  locale: string;
+}) {
+  const f = fmt(locale);
+  return (
+    <div className="h-[280px] w-full" dir="ltr">
+      <ResponsiveContainer>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
+          <CartesianGrid vertical={false} stroke="#e8eef8" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#64748b" }} />
+          <YAxis tickLine={false} axisLine={false} width={56} tick={{ fontSize: 11, fill: "#94a3b8" }} tickFormatter={(v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}K` : String(v))} />
+          <Tooltip formatter={(v) => f(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
+          <Legend verticalAlign="top" height={28} iconType="circle" wrapperStyle={{ fontSize: 12.5 }} />
+          <Bar dataKey="revenue" name={labels.revenue} fill="#1a73e8" radius={[4, 4, 0, 0]} maxBarSize={18} />
+          <Bar dataKey="expense" name={labels.expense} fill="#9cc4f7" radius={[4, 4, 0, 0]} maxBarSize={18} />
+          <Line dataKey="profit" name={labels.profit} stroke="#0a2350" strokeWidth={2.5} dot={{ r: 3.5, fill: "#0a2350" }} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Net cash movement by month as a soft area line. */
+export function CashFlowChart({ data, locale }: { data: { label: string; value: number }[]; locale: string }) {
+  const f = fmt(locale);
+  return (
+    <div className="h-[170px] w-full" dir="ltr">
+      <ResponsiveContainer>
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="gCash" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1a73e8" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="#1a73e8" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} stroke="#e8eef8" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11.5, fill: "#64748b" }} />
+          <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 11, fill: "#94a3b8" }} tickFormatter={(v) => (Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}K` : String(v))} />
+          <Tooltip formatter={(v) => f(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
+          <Area dataKey="value" stroke="#1a73e8" strokeWidth={2.5} fill="url(#gCash)" dot={{ r: 3, fill: "#1a73e8" }} />
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   );

@@ -7,7 +7,7 @@ import type { NavModule } from "@/lib/nav";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { Avatar } from "./Avatar";
-import { DesignerCredit } from "./DesignerMark";
+import { DesignerCredit, DesignerLogo } from "./DesignerMark";
 
 export type { NavItem, NavSection, NavModule } from "@/lib/nav";
 
@@ -38,7 +38,7 @@ export function Shell({
   theme: "light" | "dark";
   alerts: number;
   brandLogo: string | null;
-  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string };
+  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string };
 }) {
   const path = usePathname() ?? "/";
 
@@ -78,11 +78,15 @@ export function Shell({
     <div className="min-h-screen bg-canvas lg:ps-60 print:ps-0">
       {/* Side menu on large screens, in the same navy as the top bar */}
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-60 flex-col text-white lg:flex print:hidden" style={{ background: "linear-gradient(180deg, #081c40 0%, #0b2a5e 55%, #0e3a80 100%)" }}>
-        <Link href="/" className="flex h-16 items-center gap-2.5 border-b border-white/10 px-5">
-          {brandMark}
-          <span className="leading-tight">
-            <span className="block text-[16px] font-extrabold">{labels.brand}</span>
-            <span className="block text-[11px] text-blue-200/70">{labels.tagline}</span>
+        <Link href="/" className="relative flex h-16 items-center gap-3 px-4" title={labels.brand}>
+          <span aria-hidden className="absolute inset-0 rounded-ee-[40px] bg-gradient-to-l from-[#123e86] to-[#06142f] shadow-[0_8px_20px_-10px_rgb(0_0_0/0.6)]" />
+          <DesignerLogo className="relative h-11 w-11 drop-shadow-[0_4px_10px_rgb(245_184_61/0.35)]" />
+          <span className="relative leading-none">
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-[22px] font-black tracking-tight">{labels.brandShort}</span>
+              <span className="rounded-md bg-gradient-to-b from-[#ffe29a] to-[#f5b83d] px-1.5 py-0.5 text-[11px] font-black text-[#0a2350]">ERP</span>
+            </span>
+            <span className="mt-1 block text-[10.5px] text-blue-200/75">{labels.designer}</span>
           </span>
         </Link>
         <nav className="thin-scroll flex-1 space-y-1 overflow-y-auto px-3 py-4">
@@ -105,20 +109,27 @@ export function Shell({
             );
           })}
         </nav>
-        <div className="relative overflow-hidden border-t border-white/10 px-5 py-5">
-          <svg aria-hidden viewBox="0 0 240 90" className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-40">
-            <path d="M0 70 C60 30 120 90 240 40 V90 H0 Z" fill="#1a73e8" />
-            <path d="M0 80 C80 50 150 100 240 60" stroke="#7fb4ff" strokeWidth="1.5" fill="none" />
+        <div className="relative overflow-hidden px-5 pb-5 pt-8">
+          <svg aria-hidden viewBox="0 0 240 120" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full">
+            <path d="M0 60 C70 20 140 110 240 50 V120 H0 Z" fill="#1a73e8" opacity="0.35" />
+            <path d="M0 85 C80 50 150 120 240 75 V120 H0 Z" fill="#1a73e8" opacity="0.35" />
+            <path d="M0 70 C70 35 140 115 240 58" stroke="#8cc0ff" strokeWidth="1.2" fill="none" opacity="0.8" />
           </svg>
-          <div className="relative text-[15px] font-extrabold leading-snug">{labels.slogan1}<br />{labels.slogan2}</div>
-          <div className="relative mt-1 text-[11px] text-blue-200/70">{labels.company}</div>
+          <div className="relative text-[17px] font-extrabold leading-snug">{labels.slogan1}<br />{labels.slogan2}</div>
+          <div className="relative mt-3 flex items-center gap-2">
+            <DesignerLogo className="h-8 w-8" />
+            <span className="leading-tight">
+              <span className="block text-[12.5px] font-bold">{labels.designer}</span>
+              <span className="block text-[10.5px] text-blue-200/80">{labels.designerRole}</span>
+            </span>
+          </div>
         </div>
       </aside>
       <header className="sticky top-0 z-20 print:hidden">
         <div className="topbar relative text-white" style={{ background: "linear-gradient(90deg, #0a2350 0%, #0f3576 60%, #1450a8 100%)" }}>
           <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-2 px-3 md:gap-3 md:px-8">
             <Link href="/" className="flex shrink-0 items-center gap-2.5 lg:hidden" title={labels.brand}>
-              {brandMark}
+              <DesignerLogo className="h-10 w-10" />
               <span className="hidden leading-tight sm:block">
                 <span className="block text-[15px] font-bold">{labels.brand}</span>
                 <span className="block text-[11px] text-indigo-200/70">{labels.tagline}</span>

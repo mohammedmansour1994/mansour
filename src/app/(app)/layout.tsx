@@ -41,6 +41,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         modules: t("أقسام النظام"),
         status: t("حالة النظام: يعمل بشكل طبيعي"),
         home: t("الرئيسية"),
+        brandShort: t("سمو"),
         slogan1: t("توصيل أسرع."),
         slogan2: t("إدارة أذكى."),
       }}
