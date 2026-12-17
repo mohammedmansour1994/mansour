@@ -38,7 +38,7 @@ export function Shell({
   theme: "light" | "dark";
   alerts: number;
   brandLogo: string | null;
-  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string };
+  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string };
 }) {
   const path = usePathname() ?? "/";
 
@@ -66,7 +66,7 @@ export function Shell({
   return (
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-20 print:hidden">
-        <div className="topbar relative text-white" style={{ background: "#3d3f87" }}>
+        <div className="topbar relative text-white" style={{ background: "linear-gradient(90deg, #0a2350 0%, #0f3576 60%, #1450a8 100%)" }}>
           <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-2 px-3 md:gap-3 md:px-8">
             <Link href="/" className="flex shrink-0 items-center gap-2.5" title={labels.brand}>
               {brandMark}
@@ -193,7 +193,16 @@ export function Shell({
           <DesignerCredit name={labels.designer} role={labels.designerRole} />
         </span>
       </div>
-      <footer className="mt-4 border-t border-[#e3e6ee] bg-white print:hidden">
+      <footer className="mt-4 border-t border-[#e1e8f3] bg-white print:hidden">
+        <div className="border-b border-[#eef2f8] bg-[#f7faff]">
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-4 py-2 text-[12px] text-slate-600 md:px-8">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-500 text-[9px] font-bold text-white">✓</span>
+              {labels.status}
+            </span>
+            <span className="num" suppressHydrationWarning>{new Date().toLocaleDateString(lang === "en" ? "en-GB" : "ar-KW-u-nu-latn", { day: "numeric", month: "short", year: "numeric" })}</span>
+          </div>
+        </div>
         <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-5 text-[12px] text-slate-500 md:flex-row md:px-8">
           <div className="text-center md:text-start">
             <span className="font-semibold text-slate-700">© {new Date().getFullYear()} {labels.brand}</span> · {labels.company} · {labels.rights}

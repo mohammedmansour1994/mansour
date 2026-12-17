@@ -218,3 +218,51 @@ export function Dots({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** A calm Kuwait City skyline with the three towers by the sea, drawn in soft blues. */
+export function KuwaitSkyline({ className = "" }: { className?: string }) {
+  const b = [
+    [8, 70, 18], [30, 52, 16], [50, 84, 22], [76, 60, 14], [94, 96, 20], [118, 66, 18], [140, 110, 16],
+    [214, 78, 18], [236, 58, 14], [254, 120, 22], [280, 88, 16], [300, 66, 20], [324, 100, 14], [342, 74, 18], [364, 54, 16],
+  ];
+  return (
+    <svg viewBox="0 0 400 220" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="kw-b" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9cc3f5" />
+          <stop offset="1" stopColor="#5f95dc" />
+        </linearGradient>
+        <linearGradient id="kw-sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#4f8ad8" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#2f6cc4" stopOpacity="0.15" />
+        </linearGradient>
+        <linearGradient id="kw-sph" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#2f78d0" />
+          <stop offset="1" stopColor="#123f86" />
+        </linearGradient>
+      </defs>
+      {b.map(([x, hgt, w], i) => (
+        <g key={i} opacity={0.55 + (i % 3) * 0.15}>
+          <rect x={x} y={190 - hgt} width={w} height={hgt} rx="1.5" fill="url(#kw-b)" />
+          {Array.from({ length: Math.floor(hgt / 12) }).map((_, j) => (
+            <rect key={j} x={x + 3} y={190 - hgt + 6 + j * 12} width={w - 6} height="2" fill="#e8f1fd" opacity="0.7" />
+          ))}
+        </g>
+      ))}
+      {/* the three towers */}
+      <g>
+        <polygon points="180,8 183,8 186,190 177,190" fill="#cfd9e6" />
+        <circle cx="181.5" cy="92" r="17" fill="url(#kw-sph)" />
+        <circle cx="181.5" cy="56" r="10" fill="url(#kw-sph)" />
+        <g fill="#7fb0ec" opacity="0.6">
+          {[-10, -4, 2, 8].map((d) => <rect key={d} x={181.5 + d - 1} y="80" width="2" height="24" rx="1" />)}
+        </g>
+        <polygon points="198,62 200,62 203,190 195,190" fill="#cfd9e6" />
+        <circle cx="199" cy="120" r="12" fill="url(#kw-sph)" />
+        <polygon points="164,118 165.5,118 167,190 162.5,190" fill="#dbe3ee" />
+      </g>
+      <rect x="0" y="188" width="400" height="32" fill="url(#kw-sea)" />
+      <path d="M0 200 Q50 196 100 200 T200 200 T300 200 T400 200" stroke="#ffffff" strokeOpacity="0.5" fill="none" />
+    </svg>
+  );
+}

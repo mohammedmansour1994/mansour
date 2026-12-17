@@ -8,7 +8,7 @@ import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
 import { Icon } from "@/components/Icon";
-import { DeliveryScene, Dots } from "@/components/Illustrations";
+import { Dots, KuwaitSkyline } from "@/components/Illustrations";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { buildModules } from "@/lib/nav";
 import { unreadCount } from "@/lib/unread";
@@ -30,6 +30,18 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   type Emp = { job_type: string; status: string; group_id: string | null; talabat_account: string | null; keeta_account: string | null };
   // One chart of accounts load shared by both finance blocks, fetched alongside the totals.
   const glP = canFin ? loadGl(supabase) : null;
+  // Requests waiting for this person, started now so they load alongside everything else.
+  const canApprove = ctx.has("pr.review") || ctx.has("pr.approve") || ctx.has("voucher.issue");
+  const wantStatus = [...(ctx.has("pr.review") ? ["submitted"] : []), ...(ctx.has("pr.approve") ? ["reviewed"] : []), ...(ctx.has("voucher.issue") ? ["approved"] : [])];
+  const apprP = canApprove
+    ? supabase
+        .from("payment_requests")
+        .select("id, req_no, amount, description, status, requested_by, created_at")
+        .in("status", wantStatus)
+        .neq("requested_by", ctx.profile.id)
+        .order("created_at", { ascending: false })
+        .limit(5)
+    : null;
   const [unread, branding, emps, vehs, groups, expiries, fin, platGroups, position] = await Promise.all([
     unreadCount(ctx.profile.id),
     getBranding(),
@@ -86,6 +98,19 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const noDriver = activeV.filter((v) => !v.current_driver_id).length;
   const expired = expiries.filter((e) => e.date < new Date().toISOString().slice(0, 10)).length;
   const thisMonth = fin?.[fin.length - 1];
+  const approvals = ((apprP ? (await apprP).data : null) ?? []) as { id: string; req_no: string | null; amount: number; description: string | null; status: string }[];
+  // This month so far, projected to a full month, against last month.
+  const nowD = new Date();
+  const monthShare = nowD.getDate() / new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
+  const pct = (series: number[], lowerIsBetter = false) => {
+    if (series.length < 2) return undefined;
+    const prev = series[series.length - 2];
+    const cur = series[series.length - 1] / Math.max(monthShare, 0.1);
+    if (!prev) return undefined;
+    const d = ((cur - prev) / Math.abs(prev)) * 100;
+    if (!Number.isFinite(d)) return undefined;
+    return { text: `${Math.abs(d).toFixed(1)}% ${t("متوقع مقابل الشهر الماضي")}`, up: d >= 0, good: lowerIsBetter ? d <= 0 : d >= 0 };
+  };
 
   // Active drivers per platform: the driver's own platform account, or the platform of their group
   const gPlat = new Map((platGroups.data ?? []).map((g) => [g.id, (g.platform ?? "").toLowerCase()]));
@@ -125,6 +150,41 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
 
   return (
     <div>
+      {/* Greeting and the headline numbers */}
+      <section className="relative mb-6 overflow-hidden rounded-2xl border border-[#d6e4f8] bg-gradient-to-l from-[#cfe2fb] via-[#e6f0fd] to-[#f4f8fe] p-5 md:p-7">
+        <KuwaitSkyline className="pointer-events-none absolute end-0 top-0 hidden h-[150px] w-auto opacity-90 md:block" />
+        <div className="relative z-[1] flex items-center gap-4">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f86f0] to-[#0f4fb0] text-white shadow-lg shadow-blue-600/30 md:h-20 md:w-20">
+            <Icon name="reports" className="h-8 w-8 md:h-10 md:w-10" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-[24px] font-extrabold leading-tight text-[#0a2350] md:text-[32px]">{greet}{name ? `، ${name}` : ""}!</h1>
+            <p className="mt-1 text-[14px] text-slate-600">{t("هذا ما يحدث في شركتك اليوم")} · <span className="num">{today}</span></p>
+          </div>
+        </div>
+        {quick.length > 0 && (
+          <div className="relative z-[1] mt-5 flex flex-wrap gap-2">
+            {quick.map((q, i) => (
+              <Link
+                key={q.href}
+                href={q.href}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${i === 0 ? "bg-[#1a73e8] text-white hover:bg-[#1557b0]" : "bg-white/80 text-[#0f3576] ring-1 ring-[#cfe0f7] hover:bg-white"}`}
+              >
+                <Icon name={q.icon} className="h-4 w-4" /> {q.label}
+              </Link>
+            ))}
+          </div>
+        )}
+        {fin && thisMonth && (
+          <div className="relative z-[1] mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Kpi module="home" icon="income" label={t("إيرادات الشهر")} value={money(thisMonth.revenue)} href="/finance" spark={fin.map((m) => m.revenue)} delta={pct(fin.map((m) => m.revenue))} />
+            <Kpi module="operations" icon="wallet" label={t("مصروفات الشهر")} value={money(thisMonth.expense)} href="/finance" spark={fin.map((m) => m.expense)} delta={pct(fin.map((m) => m.expense), true)} />
+            <Kpi module="hr" icon="trial" label={t("صافي ربح الشهر")} value={money(thisMonth.profit)} negative={thisMonth.profit < 0} href="/finance" spark={fin.map((m) => m.profit)} delta={pct(fin.map((m) => m.profit))} />
+            {position && <Kpi module="finance" icon="money" label={t("الرصيد في البنوك والصندوق")} value={money(position.cashTotal)} href="/finance" />}
+          </div>
+        )}
+      </section>
+
       {/* App launcher: every section the person may open, like apps on a phone */}
       <section className="rise card relative mb-6 overflow-hidden p-5 md:p-8">
                 <div className="relative mb-6 flex items-end justify-between gap-3">
@@ -175,7 +235,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               <Link
                 href="/finance/accounts"
                 className="group relative overflow-hidden rounded-3xl p-6 text-white shadow-xl transition hover:-translate-y-0.5"
-                style={{ background: "#3d3f87" }}
+                style={{ background: "linear-gradient(150deg, #0a2350 0%, #0f3576 60%, #1450a8 120%)" }}
               >
                 <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]" />
                 <div aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold/25 blur-2xl" />
@@ -267,50 +327,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         </section>
       )}
 
-      {/* Hero */}
-      <section
-        className="rise-2 shine relative mb-8 overflow-hidden rounded-[32px] text-white shadow-2xl ring-1 ring-white/10"
-        style={{ background: "#3d3f87" }}
-      >
-        <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" />
-        <div aria-hidden className="pointer-events-none absolute -start-20 -top-24 h-80 w-80 rounded-full bg-indigo-300/20 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-28 end-1/4 h-80 w-80 rounded-full bg-gold/25 blur-3xl" />
-        <div className="relative z-[1] grid items-end gap-2 lg:grid-cols-[1.15fr_1fr]">
-          <div className="p-6 md:p-9">
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-indigo-50 ring-1 ring-white/15 backdrop-blur">
-              <Icon name="sparkle" className="h-3.5 w-3.5 text-amber-300" /> {today}
-            </div>
-            <h1 className="text-[30px] font-extrabold leading-[1.15] md:text-[40px]">
-              {greet}
-              {name && <span className="block bg-gradient-to-l from-amber-200 via-white to-indigo-200 bg-clip-text text-transparent">{name}</span>}
-            </h1>
-            <p className="mt-2 max-w-md text-[15px] text-indigo-50/80">{t("نظرة شاملة على الشركة اليوم")}</p>
-            {quick.length > 0 && (
-              <div className="mt-6 flex flex-wrap gap-2">
-                {quick.map((q, i) => (
-                  <Link
-                    key={q.href}
-                    href={q.href}
-                    className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 ${
-                      i === 0 ? "bg-gold text-[#0d1033] shadow-lg shadow-gold/30 hover:bg-amber-300" : "bg-white/10 text-white ring-1 ring-white/20 backdrop-blur hover:bg-white/20"
-                    }`}
-                  >
-                    <Icon name={q.icon} className="h-4 w-4" /> {q.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-            {branding.partners.length > 0 && (
-              <div className="mt-6 flex flex-wrap items-center gap-2">
-                <span className="me-1 text-xs text-indigo-100/70">{t("شركاؤنا")}</span>
-                {branding.partners.map((p) => <PartnerLogo key={p.id ?? p.name} p={p} lang={lang} size="sm" />)}
-              </div>
-            )}
-          </div>
-          <DeliveryScene className="float-slow relative z-[1] hidden h-full max-h-[280px] w-full self-end lg:block" />
-        </div>
-      </section>
-
       <Flash error={sp.denied ? t("لا تملك صلاحية لفتح تلك الصفحة.") : undefined} />
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
@@ -322,17 +338,42 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         <Kpi module="documents" icon="bell" label={t("تنبيهات الانتهاء")} value={expiries.length} negative={expired > 0} href="/documents?expiring=1" />
       </div>
 
-      {fin && thisMonth && (
-        <>
-          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <Kpi module="finance" icon="income" label={t("إيرادات الشهر")} value={money(thisMonth.revenue)} href="/finance" />
-            <Kpi module="finance" icon="receipt" label={t("مصروفات الشهر")} value={money(thisMonth.expense)} href="/finance" />
-            <Kpi module="finance" icon="money" label={t("صافي ربح الشهر")} value={money(thisMonth.profit)} negative={thisMonth.profit < 0} href="/finance" />
-          </div>
-          <Card title={t("الأداء المالي")} subtitle={t("آخر 6 أشهر")}>
-            <TrendChart data={fin} rtl={lang === "ar"} locale={locale} labels={{ revenue: t("الإيرادات"), expense: t("المصروفات"), profit: t("صافي الربح") }} />
-          </Card>
-        </>
+      {(fin || approvals.length > 0) && (
+        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_1fr]">
+          {fin ? (
+            <Card title={t("الأداء المالي")} subtitle={t("آخر 6 أشهر")} className="!mb-0">
+              <TrendChart data={fin} rtl={lang === "ar"} locale={locale} labels={{ revenue: t("الإيرادات"), expense: t("المصروفات"), profit: t("صافي الربح") }} />
+            </Card>
+          ) : <div />}
+          {canApprove && (
+            <Card
+              title={t("بانتظار موافقتي")}
+              className="!mb-0"
+              actions={<Link href="/finance/requests" className="text-sm font-semibold text-brand hover:underline">{t("عرض الكل")} ←</Link>}
+            >
+              {approvals.length === 0 ? (
+                <p className="py-8 text-center text-sm text-slate-400">{t("لا توجد طلبات بانتظارك.")}</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {approvals.map((r) => (
+                    <li key={r.id}>
+                      <Link href={`/finance/requests/${r.id}`} className="flex items-center gap-3 py-3 hover:opacity-80">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-indigo-50 text-brand"><Icon name="request" className="h-5 w-5" /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-slate-800">{t("طلب صرف")} {r.req_no ?? ""}</span>
+                          <span className="block truncate text-xs text-slate-500">{money(Number(r.amount))} · {r.description ?? ""}</span>
+                        </span>
+                        <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-sky-700 ring-1 ring-sky-100">
+                          {r.status === "submitted" ? t("بانتظار المراجعة") : r.status === "reviewed" ? t("بانتظار الاعتماد") : t("جاهز للصرف")}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
+        </div>
       )}
 
       {(canHr || canFleet) && (

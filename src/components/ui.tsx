@@ -79,6 +79,7 @@ export function Kpi({
   delta,
   href,
   negative,
+  spark,
 }: {
   label: string;
   value: ReactNode;
@@ -87,25 +88,29 @@ export function Kpi({
   delta?: { text: string; up: boolean; good?: boolean };
   href?: string;
   negative?: boolean;
+  /** A few values (oldest first) drawn as a small trend line. */
+  spark?: number[];
 }) {
   const th = MODULE_THEME[module];
   const g2 = th.grad[1];
   const body = (
-    <div className="card rise-2 group relative h-full overflow-hidden p-5">
-      <div aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: g2 }} />
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="text-[13px] font-medium text-slate-500">{label}</div>
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white" style={{ background: g2 }}>
-          <Icon name={icon} className="h-[19px] w-[19px]" />
+    <div className="card group relative h-full overflow-hidden p-4 md:p-5">
+      <div className="relative flex items-start gap-3.5">
+        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full md:h-14 md:w-14" style={{ background: `${g2}1a`, color: g2 }}>
+          <Icon name={icon} className="h-6 w-6 md:h-7 md:w-7" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-medium text-slate-500">{label}</div>
+          <div className={`num mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight md:text-[27px] ${negative ? "text-coral" : "text-slate-900"}`}>{value}</div>
+          {delta && (
+            <div className={`mt-1 inline-flex items-center gap-1 text-xs font-bold ${(delta.good ?? delta.up) ? "text-emerald-600" : "text-rose-600"}`}>
+              <span aria-hidden>{delta.up ? "▲" : "▼"}</span>
+              {delta.text}
+            </div>
+          )}
         </div>
       </div>
-      <div className={`num relative mt-2 text-[28px] font-extrabold leading-tight tracking-tight ${negative ? "text-coral" : "text-slate-900"}`}>{value}</div>
-      {delta && (
-        <div className={`relative mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${(delta.good ?? delta.up) ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-          <Icon name={delta.up ? "up" : "dn"} className="h-3.5 w-3.5" />
-          {delta.text}
-        </div>
-      )}
+      {spark && spark.length > 1 && <Sparkline values={spark} color={negative ? "#ff6f59" : g2} />}
     </div>
   );
   return href ? (
@@ -114,6 +119,27 @@ export function Kpi({
     </Link>
   ) : (
     body
+  );
+}
+
+function Sparkline({ values, color }: { values: number[]; color: string }) {
+  const w = 120, h = 34;
+  const min = Math.min(...values), max = Math.max(...values);
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - 3 - ((v - min) / (max - min || 1)) * (h - 8)]);
+  const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const id = `sp${Math.abs(values.reduce((a, v) => (a * 31 + Math.round(v)) | 0, 7))}`;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="pointer-events-none mt-2 block h-8 w-full print:hidden" preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.25" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`0,${h} ${line} ${w},${h}`} fill={`url(#${id})`} />
+      <polyline points={line} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="2.6" fill={color} />
+    </svg>
   );
 }
 

@@ -39,6 +39,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         menu: t("القائمة"),
         theme: theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي"),
         modules: t("أقسام النظام"),
+        status: t("حالة النظام: يعمل بشكل طبيعي"),
       }}
     >
       {children}

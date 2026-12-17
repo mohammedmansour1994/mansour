@@ -208,27 +208,27 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
    a solid green primary action. Screen only, print keeps its own rules.
    ===================================================================== */
 @media screen {
-  ::selection { background: rgb(34 197 94 / 0.25); }
-  .bg-canvas { background-color: #eef0f5; background-image: none; }
+  ::selection { background: rgb(26 115 232 / 0.2); }
+  .bg-canvas { background-color: #eef3fa; background-image: linear-gradient(180deg, #dfeafb 0, #eef3fa 340px); }
   .bg-canvas::before { content: none; }
 
   .card {
     background: #fff;
-    border: 1px solid #e3e6ee;
-    border-radius: 0.85rem;
-    box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+    border: 1px solid #e1e8f3;
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(15 40 90 / 0.04), 0 8px 24px -16px rgb(15 40 90 / 0.18);
   }
-  a.card:hover, a:hover > .card { border-color: #c7cbe0; box-shadow: 0 6px 16px -8px rgb(16 24 40 / 0.18); }
+  a.card:hover, a:hover > .card { border-color: #b9cdf0; box-shadow: 0 12px 28px -14px rgb(26 80 180 / 0.35); }
 
-  /* Primary action: solid green, like a POS "pay" button */
-  a.bg-brand, button.bg-brand { background: #16a34a; box-shadow: none; }
-  a.bg-brand:hover, button.bg-brand:hover { background: #15803d; }
+  /* Primary action: enterprise blue */
+  a.bg-brand, button.bg-brand { background: #1a73e8; box-shadow: 0 6px 14px -8px rgb(26 115 232 / 0.7); }
+  a.bg-brand:hover, button.bg-brand:hover { background: #1557b0; }
 
-  input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgb(61 63 135 / 0.15); border-color: #3d3f87; }
+  input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgb(26 115 232 / 0.15); border-color: #1a73e8; }
 
-  .card thead tr { background: #f5f6fa; }
-  .card thead th { color: #475069; font-weight: 600; }
-  .card tbody tr:hover { background: #f8f9fc; }
+  .card thead tr { background: #f3f7fd; }
+  .card thead th { color: #3b4a66; font-weight: 600; }
+  .card tbody tr:hover { background: #f5f9ff; }
 
   .shine::after { content: none; }
   .float, .float-slow, .orb { animation: none; }
@@ -239,7 +239,7 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
   ::-webkit-scrollbar-thumb { background: #c5c9d8; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
   ::-webkit-scrollbar-track { background: transparent; }
 
-  .dark .bg-canvas { background-color: #0b0d22; }
+  .dark .bg-canvas { background-color: #08142b; background-image: none; }
   .dark .card { background: var(--surface); border-color: #262a52; box-shadow: none; }
   .dark .card thead tr { background: #161a3d; }
   .dark .card thead th { color: #a5acd0; }

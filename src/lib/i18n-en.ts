@@ -1107,4 +1107,10 @@ export const EN: Record<string, string> = {
   "اكتب مبلغًا صحيحًا": "Enter a valid amount",
   "السائق غير موجود": "Driver not found",
   "حجم الصورة أكبر من 15 ميغابايت": "The photo is larger than 15 MB",
+  "حالة النظام: يعمل بشكل طبيعي": "System status: all systems running",
+  "هذا ما يحدث في شركتك اليوم": "Here is what is happening in your company today",
+  "متوقع مقابل الشهر الماضي": "projected vs last month",
+  "بانتظار موافقتي": "Waiting for me",
+  "لا توجد طلبات بانتظارك.": "Nothing is waiting for you.",
+  "الرصيد في البنوك والصندوق": "Bank and cash balance",
 };
