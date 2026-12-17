@@ -56,3 +56,22 @@ export function DesignerCredit({
     </span>
   );
 }
+
+/**
+ * The system's wordmark: Mohammed Mansour's gem, a blue "سمو" plate with one sweeping
+ * rounded corner (an original shape), and "ERP".
+ */
+export function BrandLockup({ name = "سمو", product = "ERP", className = "", size = "md" }: { name?: string; product?: string; className?: string; size?: "sm" | "md" }) {
+  const sm = size === "sm";
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <DesignerLogo className={sm ? "h-9 w-9 shrink-0" : "h-11 w-11 shrink-0"} />
+      <span
+        className={`relative inline-grid place-items-center rounded-[6px] rounded-ee-[22px] rounded-ss-[22px] bg-gradient-to-br from-[#3aa0ff] via-[#1a73e8] to-[#0b4fc0] font-black leading-none text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_4px_12px_-4px_rgb(0_0_0/0.5)] ${sm ? "h-9 px-3 text-[19px]" : "h-11 px-4 text-[23px]"}`}
+      >
+        {name}
+      </span>
+      <span className={`font-extrabold tracking-wide text-white ${sm ? "text-[18px]" : "text-[22px]"}`}>{product}</span>
+    </span>
+  );
+}

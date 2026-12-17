@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -8,13 +9,13 @@ import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
 import { Icon } from "@/components/Icon";
-import { Dots, LogisticsScene } from "@/components/Illustrations";
+import { Dots } from "@/components/Illustrations";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { buildModules } from "@/lib/nav";
 import { unreadCount } from "@/lib/unread";
 import { getBranding } from "@/lib/branding";
 import Link from "next/link";
-import { CashFlowChart, Donut, PerfChart } from "@/components/Charts";
+import { CashFlowChart, Donut, PerfChart, RefDonut, RefSpark } from "@/components/Charts";
 
 export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const ctx = await getCtx();
@@ -78,18 +79,24 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             return [...m.entries()].map(([name, value]) => ({ name, value: Math.round(value) })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
           };
           const cashIds = new Set(gl.all.filter((a) => a.is_cash).map((a) => a.id));
+          const assetIds = new Set(gl.all.filter((a) => a.type === "asset").map((a) => a.id));
           return {
             series: tots.map((x, i) => {
               const r = sumType(gl, x, "revenue");
               const e = sumType(gl, x, "expense");
               let cashNet = 0;
-              for (const [id, v] of x) if (cashIds.has(id)) cashNet += v.debit - v.credit;
+              let assetNet = 0;
+              for (const [id, v] of x) {
+                if (cashIds.has(id)) cashNet += v.debit - v.credit;
+                if (assetIds.has(id)) assetNet += v.debit - v.credit;
+              }
               return {
                 label: new Date(months[i].year, months[i].month - 1, 1).toLocaleDateString(locale, { month: "short" }),
                 revenue: Math.round(r),
                 expense: Math.round(e),
                 profit: Math.round(r - e),
                 cash: Math.round(cashNet),
+                asset: Math.round(assetNet),
               };
             }),
             expCats: byGroup("expense"),
@@ -114,6 +121,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             cashTotal: cash.reduce((x, r) => x + r.value, 0),
             rows,
             liabilities: sumType(gl, tot, "liability"),
+            assets: sumType(gl, tot, "asset"),
           };
         })()
       : Promise.resolve(null),
@@ -148,14 +156,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     }
     return out;
   })();
-  const cashDelta = cashRun && cashRun.length > 1 && cashRun[cashRun.length - 2]
-    ? (() => {
-        const d = ((cashRun[cashRun.length - 1] - cashRun[cashRun.length - 2]) / Math.abs(cashRun[cashRun.length - 2])) * 100;
-        return { text: `${Math.abs(d).toFixed(1)}% ${t("هذا الشهر")}`, up: d >= 0 };
-      })()
-    : undefined;
   const thisMonth = fin?.[fin.length - 1];
-  const approvals = ((apprP ? (await apprP).data : null) ?? []) as { id: string; req_no: string | null; amount: number; description: string | null; status: string }[];
+  const approvals = ((apprP ? (await apprP).data : null) ?? []) as { id: string; req_no: string | null; amount: number; description: string | null; status: string; created_at: string }[];
   // This month so far, projected to a full month, against last month.
   const nowD = new Date();
   const monthShare = nowD.getDate() / new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0).getDate();
@@ -187,9 +189,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
 
   const name = ctx.profile.full_name ?? "";
   const kw = new Date(new Date().getTime() + 3 * 3600000);
-  const hour = kw.getUTCHours();
   const kwTime = kw.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
-  const greet = hour < 12 ? t("صباح الخير") : t("مساء الخير");
 
   const all = buildModules(ctx, t);
   const homeItems = all.find((m) => m.key === "home")?.sections.flatMap((x) => x.items) ?? [];
@@ -200,164 +200,235 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : i.href === "/import" ? t("رفع ملفات الموظفين والسيارات") : i.href === "/settings" ? t("اللغة والمظهر والشعارات والتنبيهات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
   ];
   const today = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const quick = [
-    ...(ctx.has("pr.create") ? [{ href: "/finance/requests/new", icon: "request", label: t("طلب صرف جديد") }] : []),
-    ...(canFin ? [{ href: "/finance/expense", icon: "money", label: t("تسجيل مصروف / إيراد") }] : []),
-    ...(ctx.can("hr", "create") ? [{ href: "/employees/new", icon: "plus", label: t("إضافة موظف / سائق") }] : []),
-    ...(ctx.has("reports.view") || ctx.has("reports.board") ? [{ href: "/finance/reports/board", icon: "board", label: t("تقرير مجلس الإدارة") }] : []),
-  ].slice(0, 4);
+
+  // balance at the end of each of the last 6 months, worked back from today's balance
+  const runBack = (now: number, key: "cash" | "asset") => {
+    if (!fin) return undefined;
+    const out: number[] = [];
+    let bal = now;
+    for (let i = fin.length - 1; i >= fin.length - 6 && i >= 0; i--) {
+      out.unshift(bal);
+      bal -= fin[i][key];
+    }
+    return out;
+  };
+  const assetRun = position ? runBack(position.assets, "asset") : undefined;
+  const stepPct = (run?: number[]) => {
+    if (!run || run.length < 2 || !run[run.length - 2]) return undefined;
+    const d = ((run[run.length - 1] - run[run.length - 2]) / Math.abs(run[run.length - 2])) * 100;
+    return Number.isFinite(d) ? { text: `${Math.abs(d).toFixed(1)}%`, up: d >= 0 } : undefined;
+  };
+  const compact = (v: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(v);
+  const kd = t("د.ك");
+  const short = (d?: { text: string; up: boolean; good?: boolean }) => (d ? { ...d, text: d.text.split(" ")[0] } : undefined);
+  const expTop = finData ? finData.expCats.slice(0, 3) : [];
+  const expRest = finData ? finData.expCats.slice(3).reduce((x, d) => x + d.value, 0) : 0;
+  const expData = [...expTop, ...(expRest > 0 ? [{ name: t("أخرى"), value: expRest }] : [])];
+  const cash6 = last6.reduce((x, m) => x + m.cash, 0);
+  const prev6 = fin ? fin.slice(-12, -6).reduce((x, m) => x + m.cash, 0) : 0;
+  const cashTrend = prev6 ? ((cash6 - prev6) / Math.abs(prev6)) * 100 : undefined;
+  const dt = (d: string) => new Date(d).toLocaleString(locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const pill = (label: string) => (
+    <span className="pill-select">{label} <Icon name="down" className="h-4 w-4" /></span>
+  );
+  const head = (icon: string, title: string, extra?: ReactNode) => (
+    <div className="mb-3 flex items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold text-[#0b1b3f]">
+        <Icon name={icon} className="h-6 w-6 text-[#1a73e8]" strokeWidth={2.2} /> {title}
+      </h2>
+      {extra}
+    </div>
+  );
+  const viewAll = (href: string) => (
+    <Link href={href} className="inline-flex items-center gap-1 text-[14px] font-bold text-[#1a73e8] hover:underline">
+      {t("عرض الكل")} <Icon name={lang === "ar" ? "left" : "right"} className="h-4 w-4" strokeWidth={2.4} />
+    </Link>
+  );
+  const kpis = fin && thisMonth ? [
+    ...(position ? [{ k: "assets", label: t("إجمالي الأصول"), value: position.assets, icon: "database", c1: "#3b9bff", c2: "#0d5fd6", bg: "#e3efff", spark: assetRun, delta: stepPct(assetRun), href: "/finance/balance-sheet" }] : []),
+    { k: "exp", label: t("إجمالي المصروفات"), value: thisMonth.expense, icon: "wallet", c1: "#3b9bff", c2: "#0d5fd6", bg: "#e6f0ff", spark: last6.map((m) => m.expense), delta: short(pct(fin.map((m) => m.expense), true)), href: "/finance/income-statement", line: "#22c55e" },
+    { k: "profit", label: t("صافي الربح"), value: thisMonth.profit, icon: "perf", c1: "#6d7bff", c2: "#3b4fe0", bg: "#ecebff", spark: last6.map((m) => m.profit), delta: short(pct(fin.map((m) => m.profit))), href: "/finance/income-statement", line: "#8b5cf6" },
+    ...(position ? [{ k: "cash", label: t("الرصيد النقدي"), value: position.cashTotal, icon: "cash", c1: "#34d3a6", c2: "#0f9d77", bg: "#e2f8f1", spark: cashRun, delta: stepPct(cashRun), href: "/finance/reports/cash-flow", line: "#14b8a6" }] : []),
+  ] : [];
 
   return (
     <div>
-      {/* Greeting and the headline numbers */}
-      <section className="relative mb-6 overflow-hidden rounded-2xl border border-[#d6e4f8] bg-gradient-to-l from-[#cfe2fb] via-[#e6f0fd] to-[#f4f8fe] p-5 md:p-7">
-        <div className="grid items-center gap-4 lg:grid-cols-[1fr_minmax(0,520px)]">
-          <LogisticsScene className="order-first -mx-5 -mt-5 block h-auto w-[calc(100%+2.5rem)] max-w-none lg:order-last lg:m-0 lg:w-full" />
-          <div>
-            <div className="relative z-[1] flex items-center gap-4">
-              <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2f86f0] to-[#0f4fb0] text-white shadow-lg shadow-blue-600/30 md:h-20 md:w-20">
-                <Icon name="reports" className="h-8 w-8 md:h-10 md:w-10" />
-              </span>
-              <div className="min-w-0">
-                <h1 className="text-[24px] font-extrabold leading-tight text-[#0a2350] md:text-[34px]">{t("أهلاً")}{name ? `، ${name}` : ""}!</h1>
-                <p className="mt-1 text-[15px] font-medium text-slate-700">{greet} · {t("هذه نظرة على أداء شركتك اليوم")}</p>
-                <p className="mt-2 inline-flex flex-wrap items-center gap-x-2 text-[13px] text-slate-600">
-                  <Icon name="periods" className="h-4 w-4 text-[#1a73e8]" />
-                  <span className="num">{today}</span>
-                  <span className="text-slate-300">|</span>
-                  <span className="num">{t("توقيت الكويت")}: {kwTime}</span>
-                </p>
-              </div>
-            </div>
-            {quick.length > 0 && (
-              <div className="relative z-[1] mt-5 flex flex-wrap gap-2">
-                {quick.map((q, i) => (
-                  <Link
-                    key={q.href}
-                    href={q.href}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${i === 0 ? "bg-[#1a73e8] text-white hover:bg-[#1557b0]" : "bg-white/80 text-[#0f3576] ring-1 ring-[#cfe0f7] hover:bg-white"}`}
-                  >
-                    <Icon name={q.icon} className="h-4 w-4" /> {q.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-        {fin && thisMonth && (
-          <div className="relative z-[1] mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Kpi module="home" icon="income" label={t("إيرادات الشهر")} value={money(thisMonth.revenue)} href="/finance" spark={last6.map((m) => m.revenue)} delta={pct(fin.map((m) => m.revenue))} />
-            <Kpi module="operations" icon="wallet" label={t("مصروفات الشهر")} value={money(thisMonth.expense)} href="/finance" spark={last6.map((m) => m.expense)} delta={pct(fin.map((m) => m.expense), true)} />
-            <Kpi module="hr" icon="trial" label={t("صافي ربح الشهر")} value={money(thisMonth.profit)} negative={thisMonth.profit < 0} href="/finance" spark={last6.map((m) => m.profit)} delta={pct(fin.map((m) => m.profit))} />
-            {position && <Kpi module="finance" icon="money" label={t("الرصيد في البنوك والصندوق")} value={money(position.cashTotal)} href="/finance" spark={cashRun} delta={cashDelta} />}
-          </div>
-        )}
+      {/* Welcome over the sky, as in the reference */}
+      <section className="relative mb-5 px-1 pt-2 md:mb-6 md:pt-4">
+        <h1 className="text-[26px] font-black leading-tight text-[#0b1b3f] md:text-[34px]">{t("أهلاً")}{name ? `، ${name}` : ""}!</h1>
+        <p className="mt-1.5 text-[15px] font-medium text-[#0b1b3f] md:text-[17px]">{t("هذه نظرة عامة على وضعك المالي اليوم.")}</p>
+        <p className="mt-2.5 inline-flex flex-wrap items-center gap-x-2.5 text-[13.5px] font-medium text-[#0b1b3f] md:text-[14.5px]">
+          <Icon name="calendar" className="h-[18px] w-[18px]" />
+          <span className="num">{today}</span>
+          <span className="text-slate-400">|</span>
+          <span className="num">{t("توقيت الكويت")}: {kwTime}</span>
+        </p>
       </section>
+      {/* on phones the skyline sits under the welcome */}
+      <div aria-hidden className="skyline skyline-m -mx-3 -mt-2 mb-4 h-[130px] md:hidden" />
 
-      {/* Financial analytics: performance, expense mix, top revenue sources */}
+      {kpis.length > 0 && (
+        <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {kpis.map((x) => {
+            const good = x.delta ? ("good" in x.delta && x.delta.good !== undefined ? x.delta.good : x.delta.up) : true;
+            return (
+              <Link key={x.k} href={x.href} className="ref-card relative block overflow-hidden px-5 pb-3 pt-5 transition hover:-translate-y-0.5">
+                <div className="flex items-center gap-4">
+                  <span className="grid h-[74px] w-[74px] shrink-0 place-items-center rounded-full" style={{ background: x.bg }}>
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl text-white shadow-[0_8px_16px_-6px_rgb(13_95_214/0.6)]" style={{ background: `linear-gradient(145deg, ${x.c1}, ${x.c2})` }}>
+                      <Icon name={x.icon} className="h-7 w-7" strokeWidth={2} />
+                    </span>
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold text-[#0b1b3f]">{x.label}</div>
+                    <div className={`num mt-0.5 whitespace-nowrap text-[28px] font-black leading-tight tracking-tight ${x.value < 0 ? "text-coral" : "text-[#0b1b3f]"}`}>
+                      {compact(x.value)} <span className="text-[17px] font-extrabold">{kd}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="relative mt-1 flex items-end justify-between gap-2">
+                  {x.delta ? (
+                    <span className={`num inline-flex shrink-0 items-center gap-1 pb-1.5 text-[15px] font-extrabold ${good ? "text-emerald-600" : "text-rose-600"}`}>
+                      <span aria-hidden>{x.delta.up ? "▲" : "▼"}</span>{x.delta.up ? "+" : "-"}{x.delta.text}
+                    </span>
+                  ) : <span />}
+                  {x.spark && x.spark.length > 1 && <RefSpark values={x.spark} color={x.line ?? "#1a73e8"} />}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Financial performance, expenses by category, top revenue sources */}
       {finData && fin && (
-        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-[1.5fr_1fr_1fr]">
-          <Card title={t("الأداء المالي")} subtitle={t("آخر 12 شهراً")} className="!mb-0">
-            <PerfChart data={fin} locale={locale} labels={{ revenue: t("الإيرادات"), expense: t("المصروفات"), profit: t("صافي الربح") }} />
-          </Card>
-          <Card title={t("المصروفات حسب البند")} subtitle={t("آخر 12 شهراً")} className="!mb-0">
-            {finData.expCats.length ? (
-              <Donut data={finData.expCats.slice(0, 5)} locale={locale} colors={["#1a73e8", "#f59e0b", "#10b981", "#8b5cf6", "#ef4444"]} center={t("د.ك")} stack />
+        <div className="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1.05fr_0.95fr]">
+          <section className="ref-card p-5">
+            {head("perf", t("الأداء المالي"), pill(t("آخر 12 شهراً")))}
+            <PerfChart data={fin} locale={locale} labels={{ revenue: t("الإيرادات"), expense: t("المصروفات"), profit: t("الربح") }} />
+          </section>
+          <section className="ref-card p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-[17px] font-extrabold text-[#0b1b3f]">{t("المصروفات حسب البند")}</h2>
+              {pill(t("هذه السنة"))}
+            </div>
+            {expData.length ? (
+              <RefDonut data={expData} locale={locale} unit={kd} colors={["#1a73e8", "#f5a524", "#22c55e", "#8b5cf6"]} />
             ) : <p className="py-10 text-center text-sm text-slate-400">{t("لا توجد مصروفات بعد.")}</p>}
-          </Card>
-          <Card title={t("أكبر مصادر الإيراد")} subtitle={t("آخر 12 شهراً")} className="!mb-0">
+          </section>
+          <section className="ref-card p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="text-[17px] font-extrabold text-[#0b1b3f]">{t("أكبر وحدات الأعمال")}</h2>
+              {pill(t("هذه السنة"))}
+            </div>
             {finData.revUnits.length ? (
-              <ul className="space-y-4 pt-2">
-                {finData.revUnits.slice(0, 5).map((u, i) => (
-                  <li key={u.name}>
-                    <div className="mb-1 flex justify-between gap-2 text-[13px]">
-                      <span className="truncate font-semibold text-slate-700">{u.name}</span>
-                      <span className="num font-bold text-slate-900">{money(u.value)}</span>
-                    </div>
-                    <div className="h-3 rounded-full bg-[#edf3fc]">
-                      <div className="h-3 rounded-full" style={{ width: `${Math.max(4, (u.value / finData.revUnits[0].value) * 100)}%`, background: ["#0f3fa0", "#1557c7", "#1a73e8", "#5aa0f2", "#9cc4f7"][i] }} />
-                    </div>
+              <ul className="space-y-5 pt-4">
+                {finData.revUnits.slice(0, 4).map((u, i) => (
+                  <li key={u.name} className="grid grid-cols-[minmax(0,110px)_1fr] items-center gap-3">
+                    <span className="truncate text-[14px] text-[#0b1b3f]">{u.name}</span>
+                    <span className="flex items-center gap-2 border-s border-slate-200 ps-0">
+                      <span className="h-6" style={{ width: `${Math.max(8, (u.value / finData.revUnits[0].value) * 72)}%`, background: ["#1660d6", "#1a6ae0", "#1f7aef", "#56a6f5"][i] }} />
+                      <span className="num whitespace-nowrap text-[14px] font-bold text-[#0b1b3f]">{compact(u.value)}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
             ) : <p className="py-10 text-center text-sm text-slate-400">{t("لا توجد إيرادات بعد.")}</p>}
-          </Card>
+          </section>
         </div>
       )}
 
-      {/* Accounts, cash flow and approvals */}
+      {/* Accounts overview, cash flow trend, my approvals */}
       {(position || fin || canApprove) && (
-        <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-[1.35fr_1fr_1fr]">
+        <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-[1.45fr_0.95fr_1.1fr]">
           {position ? (
-            <Card title={t("نظرة على الحسابات")} className="!mb-0" actions={<Link href="/finance" className="text-sm font-semibold text-brand hover:underline">{t("عرض الكل")} ←</Link>}>
-              <div className="grid grid-cols-2 gap-3">
+            <section className="ref-card p-5">
+              {head("trial", t("نظرة على الحسابات"), viewAll("/finance"))}
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {[
-                  { l: t("مستحقات المنصات"), v: receivable, icon: "income", c: "#1a73e8" },
-                  { l: t("الالتزامات"), v: position.liabilities, icon: "receipt", c: "#8b5cf6" },
-                  { l: t("رصيد البنوك"), v: position.cashTotal, icon: "finance", c: "#0f3fa0" },
-                  { l: t("طلبات صرف مفتوحة"), v: agingTotal, icon: "request", c: "#f59e0b" },
+                  { l: t("الذمم المدينة"), v: `${compact(receivable)} ${kd}`, icon: "receivable", c: "#1a73e8" },
+                  { l: t("الحسابات الدائنة"), v: `${compact(position.liabilities)} ${kd}`, icon: "payable", c: "#8b5cf6" },
+                  { l: t("رصيد البنوك"), v: `${compact(position.cashTotal)} ${kd}`, icon: "bank", c: "#0d4fb8" },
                 ].map((x) => (
-                  <div key={x.l} className="rounded-xl border border-[#e1e8f3] p-3">
-                    <div className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-600">
-                      <span className="grid h-8 w-8 place-items-center rounded-lg" style={{ background: `${x.c}1a`, color: x.c }}><Icon name={x.icon} className="h-4 w-4" /></span>
-                      <span className="leading-tight">{x.l}</span>
+                  <div key={x.l} className="rounded-xl border border-[#e6ecf6] bg-white p-3 shadow-[0_2px_8px_-4px_rgb(15_53_118/0.15)]">
+                    <div className="flex items-center gap-2 text-[13px] font-semibold leading-tight text-[#0b1b3f]">
+                      <Icon name={x.icon} className="h-7 w-7 shrink-0" strokeWidth={2} />
+                      <span style={{ color: "#0b1b3f" }}>{x.l}</span>
                     </div>
-                    <div className="num mt-2 text-[17px] font-extrabold text-slate-900">{money(x.v)}</div>
+                    <div className="num mt-2.5 whitespace-nowrap text-[17px] font-black text-[#0b1b3f]">{x.v}</div>
                   </div>
                 ))}
+                <div className="rounded-xl border border-[#e6ecf6] bg-white p-3 shadow-[0_2px_8px_-4px_rgb(15_53_118/0.15)]">
+                  <div className="text-[13px] font-semibold leading-tight text-[#0b1b3f]">{t("طلبات صرف مفتوحة")}</div>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-[#f5a524] text-white"><Icon name="clock" className="h-4 w-4" strokeWidth={2.4} /></span>
+                    <span className="num text-[22px] font-black text-[#0b1b3f]">{openReqs.length}</span>
+                  </div>
+                  <div className="num mt-0.5 text-[12px] font-semibold text-slate-600">{compact(agingTotal)} {kd}</div>
+                </div>
               </div>
-              <h3 className="mb-2 mt-5 text-[14px] font-bold text-slate-800">{t("أعمار طلبات الصرف المفتوحة")}</h3>
-              <ul className="space-y-2 text-[13px]">
+              <h3 className="mb-2 mt-4 text-[15px] font-extrabold text-[#0b1b3f]">{t("ملخص الأعمار")}</h3>
+              <ul className="space-y-2.5 text-[14px]">
                 {aging.map((a, i) => (
-                  <li key={a.l} className="grid grid-cols-[90px_1fr_42px] items-center gap-3">
-                    <span className="text-slate-600">{a.l}</span>
-                    <span className="h-2.5 rounded-full bg-[#edf3fc]">
-                      <span className="block h-2.5 rounded-full" style={{ width: `${agingTotal ? (a.v / agingTotal) * 100 : 0}%`, background: ["#1a73e8", "#5aa0f2", "#f59e0b"][i] }} />
+                  <li key={a.l} className="grid grid-cols-[100px_1fr_44px] items-center gap-3">
+                    <span className="text-[#0b1b3f]">{a.l}</span>
+                    <span className="h-3 rounded-full bg-[#e8eef8]">
+                      <span className="block h-3 rounded-full" style={{ width: `${agingTotal ? (a.v / agingTotal) * 100 : 0}%`, background: ["#1a73e8", "#4ea1f5", "#f5a524"][i] }} />
                     </span>
-                    <span className="num text-end font-semibold text-slate-700">{agingTotal ? Math.round((a.v / agingTotal) * 100) : 0}%</span>
+                    <span className="num text-end font-semibold text-[#0b1b3f]">{agingTotal ? Math.round((a.v / agingTotal) * 100) : 0}%</span>
                   </li>
                 ))}
               </ul>
-            </Card>
-          ) : <div />}
+            </section>
+          ) : <div className="hidden xl:block" />}
           {fin ? (
-            <Card title={t("حركة النقد")} subtitle={t("صافي حركة البنوك والصندوق شهرياً")} className="!mb-0">
-              <div className="mb-1 flex items-end justify-between gap-2">
+            <section className="ref-card p-5">
+              {head("trend", t("اتجاه التدفق النقدي"), pill(t("هذه السنة")))}
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="num text-[24px] font-extrabold text-slate-900">{money(last6.reduce((x, m) => x + m.cash, 0))}</div>
-                  <div className="text-[12.5px] text-slate-500">{t("صافي النقد لآخر 6 أشهر")}</div>
+                  <div className="num text-[26px] font-black leading-tight text-[#0b1b3f]">{compact(cash6)} {kd}</div>
+                  <div className="text-[14px] text-[#0b1b3f]">{t("صافي التدفق النقدي")}</div>
                 </div>
+                {cashTrend !== undefined && Number.isFinite(cashTrend) && (
+                  <span className={`num pt-1 text-[20px] font-black ${cashTrend >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+                    {cashTrend >= 0 ? "▲ +" : "▼ -"}{Math.abs(cashTrend).toFixed(1)}%
+                  </span>
+                )}
               </div>
               <CashFlowChart data={last6.map((m) => ({ label: m.label, value: m.cash }))} locale={locale} />
-            </Card>
-          ) : <div />}
+            </section>
+          ) : <div className="hidden xl:block" />}
           {canApprove && (
-            <Card title={t("بانتظار موافقتي")} className="!mb-0" actions={<Link href="/finance/requests" className="text-sm font-semibold text-brand hover:underline">{t("عرض الكل")} ←</Link>}>
+            <section className="ref-card p-5">
+              {head("check", t("موافقاتي"), viewAll("/finance/requests"))}
               {approvals.length === 0 ? (
                 <p className="py-8 text-center text-sm text-slate-400">{t("لا توجد طلبات بانتظارك.")}</p>
               ) : (
                 <ul className="divide-y divide-slate-100">
-                  {approvals.map((r, i) => (
+                  {approvals.slice(0, 3).map((r, i) => (
                     <li key={r.id}>
                       <Link href={`/finance/requests/${r.id}`} className="flex items-center gap-3 py-3 hover:opacity-80">
-                        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white" style={{ background: ["#8b5cf6", "#10b981", "#f59e0b", "#1a73e8", "#ef4444"][i % 5] }}><Icon name="request" className="h-5 w-5" /></span>
+                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-white" style={{ background: ["#8b5cf6", "#22c55e", "#f5a524"][i % 3] }}>
+                          <Icon name={["cart", "documents", "employees"][i % 3]} className="h-6 w-6" />
+                        </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold text-slate-800">{t("طلب صرف")} {r.req_no ?? ""}</span>
-                          <span className="block truncate text-xs text-slate-500">{money(Number(r.amount))} · {r.description ?? ""}</span>
+                          <span className="block truncate text-[14px] font-bold text-[#0b1b3f]">{t("طلب صرف")} #{r.req_no ?? ""}</span>
+                          <span className="num block truncate text-[13px] text-[#0b1b3f]/80">{money(Number(r.amount))} - {dt(r.created_at)}</span>
                         </span>
-                        <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-sky-700 ring-1 ring-sky-100">
-                          {r.status === "submitted" ? t("بانتظار المراجعة") : r.status === "reviewed" ? t("بانتظار الاعتماد") : t("جاهز للصرف")}
-                        </span>
+                        <span className="rounded-full bg-[#e3f0ff] px-3.5 py-1.5 text-[13px] font-bold text-[#1a73e8]">{t("بانتظار")}</span>
+                        <Icon name={lang === "ar" ? "left" : "right"} className="h-5 w-5 shrink-0 text-[#0b1b3f]" strokeWidth={2.2} />
                       </Link>
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
+            </section>
           )}
         </div>
       )}
 
+      {/* Phones and tablets have no side menu on screen: keep the sections and the company summary below */}
+      <div className="lg:hidden">
       {/* App launcher: every section the person may open, like apps on a phone */}
       <section className="rise card relative mb-6 overflow-hidden p-5 md:p-8">
                 <div className="relative mb-6 flex items-end justify-between gap-3">
@@ -544,6 +615,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               { key: "date", label: t("تاريخ الانتهاء"), type: "expiry" },
             ]}
           />
+      </div>
     </div>
   );
 }

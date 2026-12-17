@@ -4,20 +4,53 @@ import { unreadCount } from "@/lib/unread";
 import { ROLE_LABELS } from "@/lib/labels";
 import { buildModules } from "@/lib/nav";
 import { getBranding } from "@/lib/branding";
-import { Shell } from "@/components/Shell";
+import { Shell, type SideItem } from "@/components/Shell";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await getCtx();
   const { t, lang } = await getI18n();
-  const [unread, theme, branding] = await Promise.all([
+  // requests waiting for this person's step: the red badge on "Approvals"
+  const wantStatus = [...(ctx.has("pr.review") ? ["submitted"] : []), ...(ctx.has("pr.approve") ? ["reviewed"] : []), ...(ctx.has("voucher.issue") ? ["approved"] : [])];
+  const [unread, theme, branding, pending] = await Promise.all([
     unreadCount(ctx.profile.id),
     getTheme(),
     getBranding(),
+    wantStatus.length
+      ? createClient().then((sb) => sb.from("payment_requests").select("id", { count: "exact", head: true }).in("status", wantStatus).neq("requested_by", ctx.profile.id)).then((r) => r.count ?? 0)
+      : Promise.resolve(0),
   ]);
+  const fin = ctx.can("finance", "view");
+  const anyPr = ctx.has("pr.create") || ctx.has("pr.review") || ctx.has("pr.approve") || ctx.has("voucher.issue");
+  const reports = fin || ctx.has("reports.view") || ctx.has("ledger.view");
+  const when = (c: boolean, x: SideItem[]) => (c ? x : []);
+  // The side menu, in the order of the reference design; each entry opens the matching part of the system.
+  const side: SideItem[] = [
+    { href: "/", label: t("الرئيسية"), icon: "home", match: ["/"] },
+    ...when(fin, [
+      { href: "/finance", label: t("المالية"), icon: "calc", chevron: true, match: ["/finance/expense", "/finance/periods", "/finance/income-statement", "/finance/balance-sheet", "/finance/trial-balance", "/finance/profitability", "/finance/employee-txn"] },
+      { href: "/finance/budget", label: t("الرقابة والموازنة"), icon: "controlling", chevron: true, match: ["/finance/budget"] },
+    ]),
+    ...when(ctx.has("voucher.issue") || ctx.has("ledger.view") || ctx.has("reports.view"), [{ href: "/finance/vouchers", label: t("الحسابات الدائنة"), icon: "payable", match: ["/finance/vouchers", "/finance/parties"] }]),
+    ...when(ctx.has("ledger.view"), [{ href: "/finance/ledgers", label: t("الذمم المدينة"), icon: "receivable", match: ["/finance/ledgers"] }]),
+    ...when(fin, [
+      { href: "/finance/accounts", label: t("المحاسبة البنكية"), icon: "bank", match: ["/finance/accounts"] },
+      { href: "/finance/journal", label: t("دفتر الأستاذ العام"), icon: "ledger", match: ["/finance/journal"] },
+    ]),
+    ...when(ctx.can("fleet", "view"), [{ href: "/vehicles", label: t("محاسبة الأصول"), icon: "assets", match: ["/vehicles"] }]),
+    ...when(ctx.has("reports.view"), [{ href: "/finance/reports/cash-flow", label: t("إدارة النقد"), icon: "cash", match: ["/finance/reports/cash-flow"] }]),
+    ...when(ctx.can("hr", "view") || ctx.can("documents", "view"), [{ href: ctx.can("hr", "view") ? "/employees" : "/documents", label: t("الموارد البشرية"), icon: "employees", match: ["/employees", "/payroll", "/company-file", "/documents"] }]),
+    ...when(anyPr, [{ href: "/finance/requests", label: t("المشتريات"), icon: "cart", match: ["/finance/requests/new"] }]),
+    ...when(ctx.can("operations", "view"), [{ href: "/operations/daily", label: t("المبيعات والتوزيع"), icon: "truck", match: ["/operations", "/groups"] }]),
+    ...when(reports, [{ href: "/finance/reports", label: t("التقارير والتحليلات"), icon: "reports", match: ["/finance/reports"] }]),
+    ...when(anyPr, [{ href: `/finance/requests?tab=${ctx.has("pr.review") ? "review" : ctx.has("pr.approve") ? "approve" : ctx.has("voucher.issue") ? "pay" : "all"}`, label: t("الموافقات"), icon: "approve", badge: pending, match: ["/finance/requests"] }]),
+    { href: "/settings", label: t("الإعدادات"), icon: "settings", match: ["/settings", "/users", "/companies", "/import", "/notifications", "/search"] },
+  ];
 
   return (
     <Shell
       modules={buildModules(ctx, t)}
+      side={side}
       lang={lang}
       theme={theme}
       alerts={unread ?? 0}
@@ -33,7 +66,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         designerRole: t("مصمم ومطوّر النظام"),
         rights: t("جميع الحقوق محفوظة"),
         by: t("تصميم وتطوير"),
-        search: t("ابحث عن موظف، سائق، سيارة…"),
+        search: t("ابحث في النظام…"),
+        chat: t("طلبات الصرف"),
+        help: t("المساعدة والإعدادات"),
+        lang: lang === "en" ? "العربية" : "English",
         signout: t("تسجيل الخروج"),
         alerts: t("الإشعارات"),
         menu: t("القائمة"),
@@ -44,6 +80,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         brandShort: t("سمو"),
         slogan1: t("توصيل أسرع."),
         slogan2: t("إدارة أذكى."),
+        brandTag: t("الأفضل في التوصيل"),
       }}
     >
       {children}
