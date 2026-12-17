@@ -66,8 +66,7 @@ export function Shell({
   return (
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-20 print:hidden">
-        <div className="relative bg-ink text-white shadow-[0_12px_30px_-14px_rgb(13_16_51/0.7)]" style={{ background: "linear-gradient(90deg, #0a0c2b 0%, #1b1863 50%, #0a0c2b 100%)" }}>
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[2px]" style={{ background: "linear-gradient(90deg, transparent, #f5b83d, #6366f1, #c026d3, transparent)" }} />
+        <div className="topbar relative text-white" style={{ background: "#3d3f87" }}>
           <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-2 px-3 md:gap-3 md:px-8">
             <Link href="/" className="flex shrink-0 items-center gap-2.5" title={labels.brand}>
               {brandMark}
@@ -147,7 +146,7 @@ export function Shell({
           </div>
         </div>
         {inModule && items.length > 1 && (
-          <nav className="border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
+          <nav className="border-b border-[#e3e6ee] bg-white">
             <div className="thin-scroll mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-3 py-2 md:px-8">
               {items.map((i) => {
                 const active = i.href === activeHref;
@@ -155,7 +154,7 @@ export function Shell({
                   <Link
                     key={i.href}
                     href={i.href}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] transition ${active ? "font-semibold text-white shadow-md" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] transition ${active ? "font-semibold text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
                     style={active ? { background: current.color } : undefined}
                   >
                     <Icon name={i.icon} className="h-4 w-4" />
@@ -194,7 +193,7 @@ export function Shell({
           <DesignerCredit name={labels.designer} role={labels.designerRole} />
         </span>
       </div>
-      <footer className="mt-4 border-t border-slate-200/70 bg-white/60 backdrop-blur print:hidden">
+      <footer className="mt-4 border-t border-[#e3e6ee] bg-white print:hidden">
         <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-5 text-[12px] text-slate-500 md:flex-row md:px-8">
           <div className="text-center md:text-start">
             <span className="font-semibold text-slate-700">© {new Date().getFullYear()} {labels.brand}</span> · {labels.company} · {labels.rights}

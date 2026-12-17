@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 import { MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { getT } from "@/lib/i18n";
-import { Dots, ModuleArt } from "./Illustrations";
 
 export function PageHeader({
   title,
@@ -19,27 +18,20 @@ export function PageHeader({
   icon?: string;
 }) {
   const th = MODULE_THEME[module];
-  const [g1, g2, g3] = th.grad;
+  const g2 = th.grad[1];
   return (
-    <div
-      className="rise shine relative mb-7 overflow-hidden rounded-[30px] p-5 text-white shadow-xl ring-1 ring-white/15 md:p-7 print:rounded-none print:!bg-none print:!bg-transparent print:!shadow-none print:ring-0 print:p-0 print:text-black print:shadow-none"
-      style={{ background: `radial-gradient(120% 140% at 100% 0%, ${g3}55 0%, transparent 45%), linear-gradient(120deg, ${g1} 0%, ${g2} 58%, ${g3} 130%)`, boxShadow: `0 24px 50px -22px ${g2}aa, inset 0 1px 0 rgb(255 255 255 / 0.18)` }}
-    >
-      <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09] print:hidden" />
-      <div aria-hidden className="orb pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl print:hidden" />
-      <svg aria-hidden viewBox="0 0 200 200" className="pointer-events-none absolute -start-10 -top-16 h-52 w-52 opacity-[0.12] print:hidden"><circle cx="100" cy="100" r="70" fill="none" stroke="#fff" strokeWidth="1.5" /><circle cx="100" cy="100" r="95" fill="none" stroke="#fff" strokeWidth="1" strokeDasharray="4 6" /></svg>
-      <div aria-hidden className="orb pointer-events-none absolute -bottom-24 end-1/3 h-48 w-48 rounded-full blur-3xl print:hidden" style={{ background: `${g3}55` }} />
-      <ModuleArt module={module} className="float pointer-events-none absolute bottom-1 end-6 hidden h-[88%] max-h-32 w-auto opacity-95 drop-shadow-2xl xl:block print:hidden" />
-      <div className="relative z-[1] flex flex-wrap items-center justify-between gap-4 xl:pe-56">
-        <div className="flex min-w-0 items-center gap-4">
+    <div className="rise card relative mb-6 overflow-hidden p-4 md:p-5 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <div aria-hidden className="absolute inset-y-0 start-0 w-1.5 print:hidden" style={{ background: g2 }} />
+      <div className="flex flex-wrap items-center justify-between gap-3 ps-2">
+        <div className="flex min-w-0 items-center gap-3.5">
           {icon && (
-            <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-white/30 to-white/5 text-white shadow-[0_10px_24px_-10px_rgb(0_0_0/0.5)] ring-1 ring-white/30 backdrop-blur print:hidden">
-              <Icon name={icon} className="h-7 w-7" />
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white print:hidden" style={{ background: g2 }}>
+              <Icon name={icon} className="h-6 w-6" />
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="text-[26px] font-extrabold leading-tight tracking-tight drop-shadow-sm md:text-[32px]">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-white/80 print:text-slate-500">{subtitle}</p>}
+            <h1 className="text-[21px] font-extrabold leading-tight tracking-tight text-slate-900 md:text-[24px]">{title}</h1>
+            {subtitle && <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>}
           </div>
         </div>
         {actions && <div className="banner-actions flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
@@ -97,14 +89,13 @@ export function Kpi({
   negative?: boolean;
 }) {
   const th = MODULE_THEME[module];
-  const [, g2, g3] = th.grad;
+  const g2 = th.grad[1];
   const body = (
-    <div className="card rise-2 group relative h-full overflow-hidden p-5 transition duration-200 hover:-translate-y-1 hover:shadow-xl">
-      <div aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-28 w-28 rounded-full opacity-[0.12] transition group-hover:scale-125" style={{ background: g2 }} />
-      <div aria-hidden className="absolute inset-x-5 top-0 h-[3px] rounded-b-full" style={{ background: `linear-gradient(90deg, transparent, ${g2}, ${g3}, transparent)` }} />
+    <div className="card rise-2 group relative h-full overflow-hidden p-5">
+      <div aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: g2 }} />
       <div className="relative flex items-start justify-between gap-3">
         <div className="text-[13px] font-medium text-slate-500">{label}</div>
-        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white shadow-md ring-1 ring-white/40 transition duration-300 group-hover:rotate-6 group-hover:scale-110" style={{ background: `linear-gradient(135deg, ${g3}, ${g2})`, boxShadow: `0 10px 22px -8px ${g2}, inset 0 1px 0 rgb(255 255 255 / 0.4)` }}>
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white" style={{ background: g2 }}>
           <Icon name={icon} className="h-[19px] w-[19px]" />
         </div>
       </div>

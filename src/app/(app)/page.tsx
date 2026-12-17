@@ -127,34 +127,34 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     <div>
       {/* App launcher: every section the person may open, like apps on a phone */}
       <section className="rise card relative mb-6 overflow-hidden p-5 md:p-8">
-        <div aria-hidden className="pointer-events-none absolute -end-24 -top-24 h-64 w-64 rounded-full bg-indigo-400/10 blur-3xl" />
-        <div className="relative mb-6 flex items-end justify-between gap-3">
+                <div className="relative mb-6 flex items-end justify-between gap-3">
           <div>
             <h2 className="text-[20px] font-extrabold text-slate-900 md:text-[22px]">{t("أقسام النظام")}</h2>
             <p className="text-sm text-slate-500">{t("اختر القسم للدخول إليه")}</p>
           </div>
           <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-amber-700">{apps.length} {t("قسم")}</span>
         </div>
-        <div className="stagger relative grid grid-cols-3 gap-x-3 gap-y-7 sm:grid-cols-4 xl:grid-cols-8">
+        <div className="stagger relative grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {apps.map((m) => {
             const key = (m.href === "/import" ? "finance" : m.key in MODULE_THEME ? m.key : "home") as ModuleKey;
             const th = MODULE_THEME[key];
             return (
-              <Link key={m.key + m.href} href={m.href} className="group flex flex-col items-center text-center">
-                <span className="app-icon rounded-[24px] transition duration-300 group-hover:-translate-y-1.5 group-hover:scale-105 md:rounded-[28px]" style={{ ["--glow" as string]: th.grad[2] }}>
-                <span
-                  className="relative grid h-[74px] w-[74px] place-items-center overflow-hidden rounded-[24px] text-white ring-1 ring-white/30 md:h-[92px] md:w-[92px] md:rounded-[28px]"
-                  style={{ background: `linear-gradient(145deg, ${th.grad[2]} -20%, ${th.grad[1]} 45%, ${th.grad[0]} 120%)`, boxShadow: `0 14px 28px -12px ${th.grad[1]}, inset 0 1px 0 rgb(255 255 255 / 0.35)` }}
-                >
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
-                  <Icon name={m.icon} className="relative h-8 w-8 md:h-10 md:w-10" />
+              <Link
+                key={m.key + m.href}
+                href={m.href}
+                className="group relative flex min-h-[104px] flex-col justify-between rounded-xl p-4 text-white transition hover:brightness-110 active:scale-[.98] md:min-h-[118px]"
+                style={{ background: th.grad[1] }}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <Icon name={m.icon} className="h-7 w-7 md:h-8 md:w-8" />
                   {m.badge ? (
-                    <span className="absolute end-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[10.5px] font-extrabold text-[#0d1033]">{m.badge > 99 ? "99+" : m.badge}</span>
+                    <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-[11px] font-extrabold" style={{ color: th.grad[1] }}>{m.badge > 99 ? "99+" : m.badge}</span>
                   ) : null}
                 </span>
+                <span>
+                  <span className="block text-[15px] font-bold leading-tight md:text-[16px]">{m.label}</span>
+                  <span className="mt-0.5 hidden text-[11.5px] leading-snug text-white/80 md:block">{m.desc}</span>
                 </span>
-                <span className="mt-2.5 text-[13.5px] font-bold leading-tight text-slate-800 md:text-[14.5px]">{m.label}</span>
-                <span className="mt-0.5 hidden max-w-[150px] text-[11.5px] leading-snug text-slate-500 md:block">{m.desc}</span>
               </Link>
             );
           })}
@@ -175,7 +175,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               <Link
                 href="/finance/accounts"
                 className="group relative overflow-hidden rounded-3xl p-6 text-white shadow-xl transition hover:-translate-y-0.5"
-                style={{ background: "linear-gradient(150deg, #0a0c2b 0%, #1e1b6b 70%, #3730a3 130%)", boxShadow: "0 24px 40px -24px rgb(30 27 107 / 0.8)" }}
+                style={{ background: "#3d3f87" }}
               >
                 <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]" />
                 <div aria-hidden className="pointer-events-none absolute -end-10 -top-10 h-40 w-40 rounded-full bg-gold/25 blur-2xl" />
@@ -270,7 +270,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       {/* Hero */}
       <section
         className="rise-2 shine relative mb-8 overflow-hidden rounded-[32px] text-white shadow-2xl ring-1 ring-white/10"
-        style={{ background: "linear-gradient(120deg, #0a0c2b 0%, #1e1b6b 50%, #4f46e5 115%)", boxShadow: "0 30px 60px -30px rgb(79 70 229 / 0.55)" }}
+        style={{ background: "#3d3f87" }}
       >
         <Dots className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" />
         <div aria-hidden className="pointer-events-none absolute -start-20 -top-24 h-80 w-80 rounded-full bg-indigo-300/20 blur-3xl" />

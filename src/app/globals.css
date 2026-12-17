@@ -31,9 +31,6 @@ body {
 }
 
 /* Primary buttons sitting on a coloured page banner turn white */
-.banner-actions .bg-brand { background: #fff; color: #0d1033; }
-.banner-actions .bg-brand:hover { background: #f0fdfa; }
-.banner-actions a, .banner-actions button { box-shadow: 0 8px 20px -10px rgb(0 0 0 / 0.45); }
 
 .card {
   background: white;
@@ -90,7 +87,6 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
       radial-gradient(40rem 26rem at -10% 110%, rgb(245 184 61 / 0.07), transparent 60%),
       radial-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px);
   }
-  .dark .banner-actions .bg-brand { background: #fff; color: #0d1033; }
   .dark body { color: var(--color-slate-900); }
   .dark .bg-white, .dark .card { background-color: var(--surface); }
   .dark .card { border-color: var(--color-slate-200); }
@@ -208,131 +204,47 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
 }
 
 /* =====================================================================
-   Premium layer: aurora background, glass surfaces, glowing actions, motion.
-   Screen only, so printed vouchers and statements keep the plain design.
+   Professional flat layer: calm grey canvas, crisp white cards, solid colours,
+   a solid green primary action. Screen only, print keeps its own rules.
    ===================================================================== */
 @media screen {
-  ::selection { background: rgb(245 184 61 / 0.35); }
+  ::selection { background: rgb(34 197 94 / 0.25); }
+  .bg-canvas { background-color: #eef0f5; background-image: none; }
+  .bg-canvas::before { content: none; }
 
-  /* Aurora: slow-moving colour light behind every page */
-  .bg-canvas { position: relative; isolation: isolate; }
-  .bg-canvas::before {
-    content: "";
-    position: fixed;
-    inset: -20vmax;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(38vmax 30vmax at 85% 8%, rgb(99 102 241 / 0.22), transparent 60%),
-      radial-gradient(34vmax 28vmax at 8% 92%, rgb(245 184 61 / 0.18), transparent 60%),
-      radial-gradient(30vmax 26vmax at 55% 55%, rgb(192 38 211 / 0.09), transparent 60%),
-      radial-gradient(26vmax 22vmax at 0% 18%, rgb(13 148 136 / 0.10), transparent 60%);
-    will-change: transform;
-    animation: aurora 28s ease-in-out infinite alternate;
-  }
-  @keyframes aurora {
-    0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-    50% { transform: translate3d(-3%, 2%, 0) rotate(5deg) scale(1.05); }
-    100% { transform: translate3d(2%, -2%, 0) rotate(-4deg) scale(1); }
-  }
-
-  /* Glass cards with a fine gradient edge */
   .card {
-    border: 1px solid transparent;
-    border-radius: 1.4rem;
-    background:
-      linear-gradient(rgb(255 255 255 / 0.93), rgb(255 255 255 / 0.85)) padding-box,
-      linear-gradient(140deg, rgb(255 255 255 / 0.95), rgb(99 102 241 / 0.22) 45%, rgb(245 184 61 / 0.28)) border-box;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.9),
-      0 2px 6px rgb(13 16 51 / 0.04),
-      0 22px 44px -26px rgb(49 46 129 / 0.38);
+    background: #fff;
+    border: 1px solid #e3e6ee;
+    border-radius: 0.85rem;
+    box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
   }
-  a.card:hover, a:hover > .card { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 30px 60px -28px rgb(79 70 229 / 0.55); }
+  a.card:hover, a:hover > .card { border-color: #c7cbe0; box-shadow: 0 6px 16px -8px rgb(16 24 40 / 0.18); }
 
-  /* Primary actions: jewel gradient with glow */
-  a.bg-brand, button.bg-brand {
-    background-image: linear-gradient(135deg, #6d6ff5 0%, #4f46e5 45%, #7c3aed 100%);
-    box-shadow: 0 12px 26px -12px rgb(79 70 229 / 0.85), inset 0 1px 0 rgb(255 255 255 / 0.28);
-  }
-  a.bg-brand:hover, button.bg-brand:hover { filter: brightness(1.08) saturate(1.1); transform: translateY(-1px); }
+  /* Primary action: solid green, like a POS "pay" button */
+  a.bg-brand, button.bg-brand { background: #16a34a; box-shadow: none; }
+  a.bg-brand:hover, button.bg-brand:hover { background: #15803d; }
 
-  input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(99 102 241 / 0.13), 0 10px 22px -14px rgb(79 70 229 / 0.6); }
+  input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgb(61 63 135 / 0.15); border-color: #3d3f87; }
 
-  /* Tables */
-  .card thead tr { background: linear-gradient(90deg, rgb(99 102 241 / 0.08), rgb(192 38 211 / 0.04) 50%, rgb(245 184 61 / 0.07)); }
-  .card tbody tr { transition: background 0.2s ease; }
-  .card tbody tr:hover { background: linear-gradient(90deg, rgb(99 102 241 / 0.07), rgb(99 102 241 / 0.015)); }
+  .card thead tr { background: #f5f6fa; }
+  .card thead th { color: #475069; font-weight: 600; }
+  .card tbody tr:hover { background: #f8f9fc; }
 
-  /* Light sweep across banners */
-  .shine { isolation: isolate; }
-  .shine::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.22) 48%, transparent 60%);
-    transform: translateX(-120%);
-    animation: shine 7s ease-in-out infinite;
-  }
-  @keyframes shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
-
-  .float { animation: float 6s ease-in-out infinite; }
-  .float-slow { animation: float 9s ease-in-out infinite; }
-  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-
-  .orb { animation: orb 14s ease-in-out infinite alternate; }
-  @keyframes orb { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-30px, 20px, 0) scale(1.15); } }
-
-  /* App icons on the home launcher */
-  .app-icon { position: relative; }
-  .app-icon::before {
-    content: "";
-    position: absolute;
-    inset: -6px;
-    border-radius: inherit;
-    background: conic-gradient(from 0deg, transparent, var(--glow, #6366f1), transparent 40%, var(--glow, #6366f1), transparent 80%);
-    opacity: 0;
-    filter: blur(8px);
-    transition: opacity 0.3s ease;
-    z-index: -1;
-  }
-  .group:hover .app-icon::before { opacity: 0.9; animation: spin 4s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* Children of a grid appear one after another */
-  .stagger > * { animation: rise 0.5s cubic-bezier(.2, .7, .2, 1) both; }
-  .stagger > *:nth-child(2) { animation-delay: 0.04s; }
-  .stagger > *:nth-child(3) { animation-delay: 0.08s; }
-  .stagger > *:nth-child(4) { animation-delay: 0.12s; }
-  .stagger > *:nth-child(5) { animation-delay: 0.16s; }
-  .stagger > *:nth-child(6) { animation-delay: 0.2s; }
-  .stagger > *:nth-child(7) { animation-delay: 0.24s; }
-  .stagger > *:nth-child(8) { animation-delay: 0.28s; }
+  .shine::after { content: none; }
+  .float, .float-slow, .orb { animation: none; }
+  .app-icon::before { content: none; }
+  .stagger > *, .rise, .rise-2, .rise-3 { animation: none; }
 
   ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: linear-gradient(#a5b4fc, #818cf8); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb { background: #c5c9d8; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
   ::-webkit-scrollbar-track { background: transparent; }
 
-  /* Dark mode versions */
-  .dark .bg-canvas::before {
-    background:
-      radial-gradient(38vmax 30vmax at 85% 8%, rgb(99 102 241 / 0.28), transparent 60%),
-      radial-gradient(34vmax 28vmax at 8% 92%, rgb(245 184 61 / 0.12), transparent 60%),
-      radial-gradient(30vmax 26vmax at 55% 55%, rgb(192 38 211 / 0.12), transparent 60%),
-      radial-gradient(26vmax 22vmax at 0% 18%, rgb(13 148 136 / 0.12), transparent 60%);
-  }
-  .dark .card {
-    border-color: transparent;
-    background:
-      linear-gradient(rgb(22 26 66 / 0.9), rgb(16 19 50 / 0.86)) padding-box,
-      linear-gradient(140deg, rgb(255 255 255 / 0.16), rgb(99 102 241 / 0.4) 45%, rgb(245 184 61 / 0.25)) border-box;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 24px 50px -26px rgb(0 0 0 / 0.7);
-  }
-  .dark .card thead tr { background: linear-gradient(90deg, rgb(99 102 241 / 0.16), rgb(245 184 61 / 0.06)); }
-  .dark .card tbody tr:hover { background: linear-gradient(90deg, rgb(99 102 241 / 0.14), transparent); }
-  .dark ::-webkit-scrollbar-thumb { background: linear-gradient(#4f46e5, #3730a3); background-clip: padding-box; }
+  .dark .bg-canvas { background-color: #0b0d22; }
+  .dark .card { background: var(--surface); border-color: #262a52; box-shadow: none; }
+  .dark .card thead tr { background: #161a3d; }
+  .dark .card thead th { color: #a5acd0; }
+  .dark .card tbody tr:hover { background: #151938; }
+  .dark ::-webkit-scrollbar-thumb { background: #34396b; background-clip: padding-box; }
 }
 
 /* Phones, tablets and touch screens: keep the colours, drop the constant motion
