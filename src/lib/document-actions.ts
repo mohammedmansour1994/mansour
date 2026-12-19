@@ -14,7 +14,6 @@ export async function addDocument(fd: FormData) {
   const entity_id = String(fd.get("entity_id"));
   const company_id = String(fd.get("company_id"));
   const back = String(fd.get("back") ?? "/documents");
-  const file = fd.get("file");
 
   const str = (k: string) => {
     const v = String(fd.get(k) ?? "").trim();
