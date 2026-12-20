@@ -59,7 +59,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
         <div className="relative flex flex-1 flex-col px-12 py-10 xl:px-16">
           <div className="flex items-center gap-4">
-            <BrandLockup name={t("منصور")} />
+            <BrandLockup name={t("شركة منصور")} product="" />
             {brand.companyLogo && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={brand.companyLogo} alt="" className="ms-auto h-12 w-12 rounded-xl bg-white object-contain p-1 shadow-lg" />
@@ -71,7 +71,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80] shadow-[0_0_8px_#4ade80]" />
               {t("منصة الإدارة الذكية لشركات التوصيل")}
             </span>
-            <div className="rise mt-7 text-[12px] font-semibold uppercase tracking-[0.32em] text-[#7cc0ff]"><span dir="ltr">Enterprise Resource Planning</span></div>
+            <div className="rise mt-7 text-[12px] font-semibold uppercase tracking-[0.32em] text-[#7cc0ff]"><span dir="ltr">Mansour Company</span></div>
             <h2 className="rise mt-3 text-[38px] font-extrabold leading-[1.25] xl:text-[44px]">
               {t("أهلاً بك في شركة منصور")}
               <br />
@@ -123,7 +123,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           />
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2252] via-[#0a2252]/70 to-[#0a2252]/30" />
           <div className="relative flex items-center justify-between gap-3">
-            <BrandLockup name={t("منصور")} size="sm" />
+            <BrandLockup name={t("شركة منصور")} product="" size="sm" />
           </div>
           <div className="relative mt-6 text-[22px] font-extrabold leading-snug text-white">
             {t("أهلاً بك في شركة منصور")}
