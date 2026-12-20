@@ -1,4 +1,4 @@
-/* Sumou app service worker.
+/* Mansour app service worker.
  * Pages hold signed-in company data, so they are never cached: they always come from the network.
  * Only the app shell (icons, the offline page and Next's hashed static files) is cached,
  * and a page that cannot load while offline shows /offline.html instead. */

@@ -5,7 +5,7 @@ type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ out
 
 const HIDE_KEY = "sumou-install-hidden-until";
 
-/** Registers the service worker and offers to install Sumou as an app.
+/** Registers the service worker and offers to install Mansour as an app.
  *  Android / Windows / Mac Chrome & Edge: one-tap install button.
  *  iPhone / iPad Safari: short "Share, then Add to Home Screen" hint (Apple has no install button). */
 export function InstallApp({ lang }: { lang: "ar" | "en" }) {
@@ -72,7 +72,7 @@ export function InstallApp({ lang }: { lang: "ar" | "en" }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1 text-sm leading-6">
-        <div className="font-bold">{ar ? "ثبّت تطبيق سمو" : "Install the Sumou app"}</div>
+        <div className="font-bold">{ar ? "ثبّت تطبيق منصور" : "Install the Mansour app"}</div>
         <div className="text-slate-300">
           {ios
             ? ar

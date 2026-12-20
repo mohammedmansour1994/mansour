@@ -1,8 +1,8 @@
-/** Sumou mark: an "S" drawn as a delivery route — a path that leaves one point and arrives at another. */
+/** Mansour mark: an "S" drawn as a delivery route — a path that leaves one point and arrives at another. */
 export function Logo({ className = "h-10 w-10", mono = false }: { className?: string; mono?: boolean }) {
   const id = mono ? "sm-mono" : "sm-grad";
   return (
-    <svg viewBox="0 0 48 48" className={className} role="img" aria-label="Sumou">
+    <svg viewBox="0 0 48 48" className={className} role="img" aria-label="Mansour">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={mono ? "currentColor" : "#19b59a"} />

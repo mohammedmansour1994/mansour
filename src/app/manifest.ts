@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 
-/** Makes Sumou installable as an app (phone home screen, Windows/Mac desktop). */
+/** Makes Mansour installable as an app (phone home screen, Windows/Mac desktop). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Sumou ERP | سمو",
-    short_name: "سمو",
-    description: "النظام المتكامل لشركة سمو العالمية لتوصيل الطلبات",
+    name: "Mansour ERP | منصور",
+    short_name: "منصور",
+    description: "النظام المتكامل لشركة منصور لتوصيل الطلبات",
     lang: "ar",
     dir: "rtl",
     start_url: "/",

@@ -7,10 +7,10 @@ import "./globals.css";
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
 
 export const metadata: Metadata = {
-  title: "Sumou ERP | سمو ERP",
-  description: "النظام المتكامل لشركة سمو العالمية لتوصيل الطلبات",
-  applicationName: "سمو",
-  appleWebApp: { capable: true, title: "سمو", statusBarStyle: "default" },
+  title: "Mansour ERP | منصور ERP",
+  description: "النظام المتكامل لشركة منصور لتوصيل الطلبات",
+  applicationName: "منصور",
+  appleWebApp: { capable: true, title: "منصور", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],

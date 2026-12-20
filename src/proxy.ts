@@ -7,7 +7,7 @@ const PUBLIC_PATHS = ["/login", "/auth", "/lang", "/theme", "/api/cron"];
 /** A plain bilingual page that says what is wrong with the server settings (never shows a secret). */
 function setupProblem(lines: string[]) {
   const items = lines.map((l) => `<li>${l}</li>`).join("");
-  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sumou</title></head>
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mansour</title></head>
 <body style="font-family:system-ui,sans-serif;background:#f3f6f5;color:#0d1033;padding:24px;line-height:1.7">
 <div style="max-width:560px;margin:auto;background:#fff;border-radius:16px;padding:24px;border:1px solid #dde6e3">
 <h2 style="margin-top:0">إعدادات الخادم غير مكتملة</h2>

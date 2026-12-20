@@ -1,4 +1,4 @@
-// Original 3D-style (isometric) illustrations for the Sumou system, drawn in SVG.
+// Original 3D-style (isometric) illustrations for the Mansour system, drawn in SVG.
 // Every face is a flat shade of one colour, so the shapes read as solid blocks
 // without gradients or ids, and the art works in server components, dark mode and print.
 // Decorative only: aria-hidden.

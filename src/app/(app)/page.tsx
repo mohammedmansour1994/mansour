@@ -261,7 +261,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         <div className="relative grid items-center gap-2 lg:grid-cols-[1fr_minmax(0,560px)]">
           <div className="pb-4 lg:pb-10">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[12.5px] font-semibold text-sky-100 backdrop-blur">
-              <Icon name="sparkle" className="h-4 w-4 text-amber-300" /> {t("نظام سمو العالمية")}
+              <Icon name="sparkle" className="h-4 w-4 text-amber-300" /> {t("نظام شركة منصور")}
             </span>
             <h1 className="mt-4 text-[30px] font-black leading-[1.15] tracking-tight drop-shadow-[0_4px_14px_rgb(0_0_0/0.3)] md:text-[44px]">{t("أهلاً")}{name ? `، ${name}` : ""}!</h1>
             <p className="mt-2 max-w-xl text-[15px] font-medium text-blue-100/90 md:text-[17px]">{t("هذه نظرة عامة على وضعك المالي اليوم.")}</p>

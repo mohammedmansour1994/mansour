@@ -125,7 +125,7 @@ export async function buildTemplate(kind: ImportKind, t: T, lang: "ar" | "en", l
   const def = KINDS[kind];
   const fields = importFields(kind);
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Sumou ERP";
+  wb.creator = "Mansour ERP";
   wb.created = new Date();
 
   const ws = wb.addWorksheet(t("البيانات"), { views: [{ rightToLeft: lang === "ar", state: "frozen", ySplit: 1 }] });
@@ -189,7 +189,7 @@ export async function buildTemplate(kind: ImportKind, t: T, lang: "ar" | "en", l
     "5. " + t("إذا كان الرقم الوظيفي أو رقم اللوحة موجوداً في النظام، يتم تحديث بياناته بدل إضافة سجل جديد."),
     "6. " + t("إذا تُرك عمود الشركة فارغاً تُستخدم الشركة التي تختارها في صفحة الاستيراد."),
     "",
-    t(def.title) + " · Sumou ERP",
+    t(def.title) + " · Mansour ERP",
   ].forEach((line, i) => {
     const c = help.getCell(i + 1, 1);
     c.value = line;

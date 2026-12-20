@@ -1,4 +1,4 @@
-// Original vector illustrations for the Sumou system (no external images).
+// Original vector illustrations for the Mansour system (no external images).
 // They are decorative: aria-hidden, and they scale with their container.
 import type { ModuleKey } from "@/lib/theme";
 
@@ -267,7 +267,7 @@ export function KuwaitSkyline({ className = "" }: { className?: string }) {
   );
 }
 
-/** Kuwait City by the sea with the three towers, and Sumou's delivery fleet on the corniche road: a rider and a van. */
+/** Kuwait City by the sea with the three towers, and Mansour's delivery fleet on the corniche road: a rider and a van. */
 export function LogisticsScene({ className = "" }: { className?: string }) {
   const city = [
     [10, 60, 20], [34, 92, 18], [56, 70, 24], [84, 118, 18], [106, 80, 22], [132, 64, 16], [150, 100, 20],
@@ -327,7 +327,7 @@ export function LogisticsScene({ className = "" }: { className?: string }) {
         <path d="M120 26 h26 q10 0 16 12 l10 18 v12 h-52 z" fill="#1a73e8" />
         <path d="M128 31 h18 q6 0 9 7 l6 12 h-33 z" fill="#cfe4ff" />
         <rect x="10" y="22" width="76" height="26" rx="5" fill="#1a73e8" />
-        <text x="48" y="40" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" fontFamily="Tahoma, Arial">سمو</text>
+        <text x="48" y="40" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" fontFamily="Tahoma, Arial">منصور</text>
         <rect x="90" y="22" width="22" height="8" rx="3" fill="#f5b83d" />
         <circle cx="30" cy="70" r="13" fill="#1f2937" /><circle cx="30" cy="70" r="5" fill="#cbd5e1" />
         <circle cx="140" cy="70" r="13" fill="#1f2937" /><circle cx="140" cy="70" r="5" fill="#cbd5e1" />

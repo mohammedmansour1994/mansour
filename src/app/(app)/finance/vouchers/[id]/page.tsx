@@ -66,7 +66,7 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
             <BrandMark companyId={v.company_id} />
             <div>
               <div className="text-lg font-bold text-slate-900">{company ? (lang === "en" ? company.name_en || company.name : company.name) : ""}</div>
-              <div className="text-xs text-slate-500">{t("نظام سمو المالي")}</div>
+              <div className="text-xs text-slate-500">{t("نظام منصور المالي")}</div>
             </div>
           </div>
           <div className="text-end">
