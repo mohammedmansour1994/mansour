@@ -4,9 +4,9 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Mansour ERP | منصور",
+    name: "شركة منصور | Mansour Company",
     short_name: "منصور",
-    description: "النظام المتكامل لشركة منصور لتوصيل الطلبات",
+    description: "النظام المتكامل لشركة منصور",
     lang: "ar",
     dir: "rtl",
     start_url: "/",

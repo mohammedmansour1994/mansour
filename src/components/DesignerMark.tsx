@@ -61,7 +61,7 @@ export function DesignerCredit({
  * The system's wordmark: Mohammed Mansour's gem, a blue "منصور" plate with one sweeping
  * rounded corner (an original shape), and "ERP".
  */
-export function BrandLockup({ name = "منصور", product = "ERP", className = "", size = "md" }: { name?: string; product?: string; className?: string; size?: "sm" | "md" }) {
+export function BrandLockup({ name = "شركة منصور", product = "", className = "", size = "md" }: { name?: string; product?: string; className?: string; size?: "sm" | "md" }) {
   const sm = size === "sm";
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
@@ -71,7 +71,7 @@ export function BrandLockup({ name = "منصور", product = "ERP", className = 
       >
         {name}
       </span>
-      <span className={`font-extrabold tracking-wide text-white ${sm ? "text-[18px]" : "text-[22px]"}`}>{product}</span>
+      {product && <span className={`font-extrabold tracking-wide text-white ${sm ? "text-[18px]" : "text-[22px]"}`}>{product}</span>}
     </span>
   );
 }

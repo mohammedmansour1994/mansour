@@ -107,7 +107,7 @@ const when = (days: number) => (days < 0 ? `منتهي منذ ${-days} يوم` :
 
 export function alertEmail(items: AlertItem[], siteUrl: string) {
   const expired = items.filter((i) => i.days < 0).length;
-  const subject = `منصور ERP · ${items.length} ${items.length === 1 ? "مستند" : "مستندات"} ${expired ? `(${expired} منتهية) ` : ""}تحتاج تجديد`;
+  const subject = `شركة منصور · ${items.length} ${items.length === 1 ? "مستند" : "مستندات"} ${expired ? `(${expired} منتهية) ` : ""}تحتاج تجديد`;
   const rows = items
     .map(
       (i) => `<tr>
@@ -122,7 +122,7 @@ export function alertEmail(items: AlertItem[], siteUrl: string) {
   const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#f4f5fb;font-family:Tahoma,Arial,sans-serif">
 <div style="max-width:720px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e5e7f5">
 <div style="background:linear-gradient(90deg,#0a0c2b,#1b1863);color:#fff;padding:20px 24px">
-<div style="font-size:20px;font-weight:800">منصور ERP</div>
+<div style="font-size:20px;font-weight:800">شركة منصور</div>
 <div style="font-size:13px;color:#c7d2fe">تنبيه انتهاء المستندات والإقامات والرخص</div>
 </div>
 <div style="padding:20px 24px">
@@ -133,7 +133,7 @@ export function alertEmail(items: AlertItem[], siteUrl: string) {
 </tr></thead><tbody>${rows}</tbody></table>
 <p style="margin:18px 0 0;text-align:center"><a href="${siteUrl}/documents" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 20px;border-radius:12px;font-weight:700">فتح النظام</a></p>
 </div>
-<div style="padding:12px 24px;background:#fafaff;color:#94a3b8;font-size:12px">شركة منصور لتوصيل الطلبات · تصميم وتطوير محمد منصور</div>
+<div style="padding:12px 24px;background:#fafaff;color:#94a3b8;font-size:12px">شركة منصور · تصميم وتطوير محمد منصور</div>
 </div></body></html>`;
   const text = items.map((i) => `${i.who} · ${i.what} · ${i.date} · ${when(i.days)}`).join("\n");
   return { subject, html, text };
@@ -146,7 +146,7 @@ export async function sendEmail(to: string[], subject: string, html: string, tex
   const res = await fetch(`${process.env.RESEND_API_URL ?? "https://api.resend.com"}/emails`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.ALERT_FROM?.trim() || "Mansour ERP <onboarding@resend.dev>", to, subject, html, text }),
+    body: JSON.stringify({ from: process.env.ALERT_FROM?.trim() || "Mansour Company <onboarding@resend.dev>", to, subject, html, text }),
   });
   if (!res.ok) return { ok: false as const, error: `${res.status} ${(await res.text()).slice(0, 300)}` };
   return { ok: true as const };

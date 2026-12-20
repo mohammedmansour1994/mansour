@@ -266,7 +266,7 @@ export function Shell({
         <div className="pw-f"><div className="hidden h-16 print:block" /></div>
       </div>
       <div className="print-footer hidden items-center justify-between border-t border-slate-300 pt-1.5 print:flex">
-        <span className="text-[10px] text-slate-600">© {new Date().getFullYear()} {labels.brand} · {labels.company} · {labels.rights}</span>
+        <span className="text-[10px] text-slate-600">© {new Date().getFullYear()} {labels.brand} · {labels.rights}</span>
         <span className="flex items-center gap-1.5">
           <span className="text-[10px] text-slate-500">{labels.by}</span>
           <DesignerCredit name={labels.designer} role={labels.designerRole} />
@@ -284,7 +284,7 @@ export function Shell({
         </div>
         <div className="mx-auto flex max-w-[1400px] flex-col items-center justify-between gap-3 px-4 py-5 text-[12px] text-slate-500 md:flex-row md:px-8">
           <div className="text-center md:text-start">
-            <span className="font-semibold text-slate-700">© {new Date().getFullYear()} {labels.brand}</span> · {labels.company} · {labels.rights}
+            <span className="font-semibold text-slate-700">© {new Date().getFullYear()} {labels.brand}</span> · {labels.rights}
           </div>
           <div className="flex items-center gap-2">
             <span className="text-slate-400">{labels.by}</span>

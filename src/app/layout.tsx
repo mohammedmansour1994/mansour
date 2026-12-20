@@ -7,8 +7,8 @@ import "./globals.css";
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo" });
 
 export const metadata: Metadata = {
-  title: "Mansour ERP | منصور ERP",
-  description: "النظام المتكامل لشركة منصور لتوصيل الطلبات",
+  title: "شركة منصور | Mansour Company",
+  description: "النظام المتكامل لشركة منصور",
   applicationName: "منصور",
   appleWebApp: { capable: true, title: "منصور", statusBarStyle: "default" },
   icons: {
