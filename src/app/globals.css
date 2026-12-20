@@ -316,3 +316,16 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 8%, #000 42%, #000 80%, transparent);
   mask-image: linear-gradient(to bottom, transparent 0, transparent 8%, #000 42%, #000 80%, transparent);
 }
+
+/* 3D illustrations: a slow float, and a lift on the 3D icon tiles */
+@keyframes art-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.art-float { animation: art-float 4.5s ease-in-out infinite; }
+.icon-3d { transition: transform 0.2s ease; }
+.card:hover .icon-3d { transform: translateY(-2px) rotate(-3deg); }
+@media (prefers-reduced-motion: reduce) {
+  .art-float { animation: none; }
+  .card:hover .icon-3d { transform: none; }
+}

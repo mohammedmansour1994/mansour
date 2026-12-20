@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
+import { Art3D } from "./Art3D";
 import { MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { getT } from "@/lib/i18n";
 
@@ -18,15 +19,22 @@ export function PageHeader({
   icon?: string;
 }) {
   const th = MODULE_THEME[module];
-  const g2 = th.grad[1];
+  const [, g2, g3] = th.grad;
   return (
     <div className="rise card relative mb-6 overflow-hidden p-4 md:p-5 print:rounded-none print:border-0 print:p-0 print:shadow-none">
       <div aria-hidden className="absolute inset-y-0 start-0 w-1.5 print:hidden" style={{ background: g2 }} />
-      <div className="flex flex-wrap items-center justify-between gap-3 ps-2">
+      {/* colour wash and floating shapes behind the 3D scene */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 print:hidden" style={{ background: `radial-gradient(28rem 12rem at 0% 50%, ${g3}33, transparent 70%)` }} />
+      <div aria-hidden className="pointer-events-none absolute -top-8 end-[18%] h-24 w-24 rounded-full opacity-20 blur-sm print:hidden" style={{ background: g3 }} />
+      <div aria-hidden className="pointer-events-none absolute -bottom-10 end-[34%] h-20 w-20 rotate-12 rounded-3xl opacity-15 print:hidden" style={{ background: g2 }} />
+      <div className="relative flex flex-wrap items-center justify-between gap-3 ps-2">
         <div className="flex min-w-0 items-center gap-3.5">
           {icon && (
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white print:hidden" style={{ background: g2 }}>
-              <Icon name={icon} className="h-6 w-6" />
+            <div
+              className="icon-3d grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white print:hidden"
+              style={{ background: `linear-gradient(145deg, ${g3}, ${g2} 55%, ${th.grad[0]})`, boxShadow: `0 8px 18px -6px ${g2}aa, inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -3px 0 rgb(0 0 0 / 0.18)` }}
+            >
+              <Icon name={icon} className="h-6 w-6 drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]" />
             </div>
           )}
           <div className="min-w-0">
@@ -34,7 +42,10 @@ export function PageHeader({
             {subtitle && <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>}
           </div>
         </div>
-        {actions && <div className="banner-actions flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+        <div className="flex flex-wrap items-center gap-3">
+          {actions && <div className="banner-actions flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+          <Art3D module={module} hue={g2} className="-my-4 hidden h-[108px] w-[162px] shrink-0 lg:block print:hidden" />
+        </div>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Avatar } from "./Avatar";
 import { useMemo, useState } from "react";
 import { Icon } from "./Icon";
+import { EmptyBox } from "./Art3D";
 
 type Tone = "slate" | "green" | "amber" | "red" | "indigo" | "blue" | "violet";
 const TONES: Record<Tone, string> = {
@@ -226,7 +227,7 @@ export function DataTable({
         </table>
         {!shown.length && (
           <div className="grid place-items-center gap-2 p-12 text-sm text-slate-500">
-            <Icon name="search" className="h-8 w-8 text-slate-300" />
+            <EmptyBox className="h-24 w-32" />
             {L.none}
           </div>
         )}
