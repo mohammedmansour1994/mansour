@@ -271,7 +271,6 @@ export const EN: Record<string, string> = {
   "تسجيل الخروج": "Sign out",
   "تسجيل الدخول": "Sign in",
   "منصة الإدارة الذكية لشركات التوصيل": "The smart management platform for delivery companies",
-  "منصور": "Mansour",
   "شركة منصور": "Mansour Company",
   "ادخل إلى لوحة التحكم وابدأ يومك بثقة": "Open your dashboard and start your day with confidence",
   "أهلاً بك في شركة منصور": "Welcome to Mansour Company",
