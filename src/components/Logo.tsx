@@ -1,4 +1,4 @@
-/** Mansour mark: an "S" drawn as a delivery route — a path that leaves one point and arrives at another. */
+/** Mansour mark: an "M" drawn as a delivery route — a path that leaves one point and arrives at another. */
 export function Logo({ className = "h-10 w-10", mono = false }: { className?: string; mono?: boolean }) {
   const id = mono ? "sm-mono" : "sm-grad";
   return (
@@ -11,15 +11,15 @@ export function Logo({ className = "h-10 w-10", mono = false }: { className?: st
       </defs>
       <rect width="48" height="48" rx="13" fill={`url(#${id})`} />
       <path
-        d="M33 14.5H20.5a5.75 5.75 0 0 0 0 11.5h7a5.75 5.75 0 0 1 0 11.5H14"
+        d="M13 33V14.5l11 12.5 11-12.5V35"
         fill="none"
         stroke="#fff"
         strokeWidth="4.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="35.5" cy="14.5" r="3.4" fill="#ff6f59" />
-      <path d="M15.5 33.2 11 37.5l4.5 4.3" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="13" cy="38.2" r="3.4" fill="#ff6f59" />
+      <path d="M30.7 31.6 35 35.9l4.3-4.3" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

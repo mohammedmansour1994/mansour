@@ -2,7 +2,7 @@
  * Pages hold signed-in company data, so they are never cached: they always come from the network.
  * Only the app shell (icons, the offline page and Next's hashed static files) is cached,
  * and a page that cannot load while offline shows /offline.html instead. */
-const CACHE = "sumou-v1";
+const CACHE = "sumou-v2";
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
