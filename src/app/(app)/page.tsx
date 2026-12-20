@@ -198,7 +198,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     ...all.filter((m) => m.key !== "home").map((m) => ({ key: m.key, href: m.sections[0].items[0].href, label: m.label, desc: m.desc, icon: m.icon })),
     ...homeItems
       .filter((i) => i.href !== "/")
-      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : i.href === "/ai" ? t("موارد بشرية، تقنية، حسابات، مالية وتشغيل") : i.href === "/import" ? t("رفع ملفات الموظفين والسيارات") : i.href === "/settings" ? t("اللغة والمظهر والشعارات والتنبيهات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
+      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : i.href === "/ai" ? t("موارد بشرية، تقنية، حسابات، مالية وتشغيل") : i.href === "/ai/meeting" ? t("اجتماع مع الموظفين الأذكياء ومحضر بالمهام") : i.href === "/import" ? t("رفع ملفات الموظفين والسيارات") : i.href === "/settings" ? t("اللغة والمظهر والشعارات والتنبيهات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
   ];
   const today = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 

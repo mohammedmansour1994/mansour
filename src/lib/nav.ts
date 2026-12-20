@@ -27,6 +27,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             { href: "/", label: t("لوحة التحكم"), icon: "dashboard" },
             { href: "/notifications", label: t("الإشعارات"), icon: "bell" },
             { href: "/ai", label: t("الموظفون الأذكياء"), icon: "ai" },
+            { href: "/ai/meeting", label: t("غرفة الاجتماعات"), icon: "groups" },
             { href: "/search", label: t("البحث"), icon: "search" },
             { href: "/settings", label: t("الإعدادات"), icon: "settings" },
             ...when(

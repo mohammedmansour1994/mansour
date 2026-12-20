@@ -1,96 +1,19 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, Icon3D } from "@/components/Icon";
+import { Markdown } from "@/components/Markdown";
 import type { AgentId, AgentMeta } from "@/lib/ai/agents";
 
 type Msg = { role: "user" | "assistant"; content: string; error?: boolean };
-type Agent = AgentMeta & { canAct: boolean };
+type Agent = AgentMeta & { canAct: boolean; email: string | null; ext: string };
+
+/* the browser speech API is not in the TypeScript DOM types everywhere */
+type Rec = { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
+
+const plain = (md: string) => md.replace(/\|[\s:|-]+\|/g, " ").replace(/[|#*`>]/g, " ").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\s+/g, " ").trim();
 
 const STORE = "ai-chats-v1";
-
-/** Small, safe Markdown: headings, bullets, tables, **bold** and [links](/path). */
-function inline(s: string, key: string): ReactNode[] {
-  const out: ReactNode[] = [];
-  const re = /\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let i = 0;
-  while ((m = re.exec(s))) {
-    if (m.index > last) out.push(s.slice(last, m.index));
-    if (m[1]) out.push(<strong key={`${key}b${i++}`}>{m[1]}</strong>);
-    else if (m[3].startsWith("/"))
-      out.push(
-        <Link key={`${key}l${i++}`} href={m[3]} className="font-semibold text-brand underline-offset-2 hover:underline">
-          {m[2]}
-        </Link>,
-      );
-    else if (/^https:\/\//.test(m[3]))
-      out.push(
-        <a key={`${key}l${i++}`} href={m[3]} target="_blank" rel="noreferrer" className="font-semibold text-brand hover:underline">
-          {m[2]}
-        </a>,
-      );
-    else out.push(m[2]);
-    last = m.index + m[0].length;
-  }
-  if (last < s.length) out.push(s.slice(last));
-  return out;
-}
-
-function Markdown({ text }: { text: string }) {
-  const lines = text.split("\n");
-  const blocks: ReactNode[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
-    if (/^\s*\|.*\|\s*$/.test(l)) {
-      const rows: string[][] = [];
-      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
-        if (!/^\s*\|[\s:|-]+\|\s*$/.test(lines[i])) rows.push(lines[i].trim().slice(1, -1).split("|").map((c) => c.trim()));
-        i++;
-      }
-      i--;
-      blocks.push(
-        <div key={i} className="thin-scroll my-2 overflow-x-auto rounded-xl ring-1 ring-slate-200">
-          <table className="w-full text-[13px]">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>{rows[0]?.map((c, j) => <th key={j} className="px-3 py-2 text-start font-semibold">{inline(c, `h${i}${j}`)}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.slice(1).map((r, k) => (
-                <tr key={k}>{r.map((c, j) => <td key={j} className="px-3 py-1.5 text-slate-700">{inline(c, `c${i}${k}${j}`)}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>,
-      );
-    } else if (/^\s*[-*•]\s+/.test(l)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*•]\s+/, ""));
-      i--;
-      blocks.push(
-        <ul key={i} className="my-1.5 list-disc space-y-1 ps-5">
-          {items.map((x, j) => <li key={j}>{inline(x, `u${i}${j}`)}</li>)}
-        </ul>,
-      );
-    } else if (/^\s*\d+[.)]\s+/.test(l)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ""));
-      i--;
-      blocks.push(
-        <ol key={i} className="my-1.5 list-decimal space-y-1 ps-5">
-          {items.map((x, j) => <li key={j}>{inline(x, `o${i}${j}`)}</li>)}
-        </ol>,
-      );
-    } else if (/^#{1,4}\s/.test(l)) {
-      blocks.push(<div key={i} className="mt-2 font-extrabold text-slate-900">{inline(l.replace(/^#+\s/, ""), `t${i}`)}</div>);
-    } else if (l.trim()) {
-      blocks.push(<p key={i} className="my-1">{inline(l, `p${i}`)}</p>);
-    }
-  }
-  return <div className="leading-7">{blocks}</div>;
-}
 
 export function AiWorkspace({ agents, start, lang, ready, userName }: { agents: Agent[]; start: AgentId; lang: "ar" | "en"; ready: boolean; userName: string }) {
   const en = lang === "en";
@@ -121,9 +44,9 @@ export function AiWorkspace({ agents, start, lang, ready, userName }: { agents: 
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs.length, busy]);
 
-  async function send(text: string) {
+  async function send(text: string): Promise<string | null> {
     const q = text.trim();
-    if (!q || busy) return;
+    if (!q || busy) return null;
     const id = a.id;
     const next: Msg[] = [...(chats[id] ?? []).filter((m) => !m.error), { role: "user", content: q }];
     setChats((c) => ({ ...c, [id]: next }));
@@ -147,11 +70,78 @@ export function AiWorkspace({ agents, start, lang, ready, userName }: { agents: 
                 : `${en ? "Something went wrong, try again." : "حدث خطأ، حاول مرة أخرى."} ${j.error ?? ""}`,
           };
       setChats((c) => ({ ...c, [id]: [...next, reply] }));
+      return reply.content;
     } catch {
-      setChats((c) => ({ ...c, [id]: [...next, { role: "assistant", error: true, content: en ? "No connection, try again." : "لا يوجد اتصال، حاول مرة أخرى." }] }));
+      const msg = en ? "No connection, try again." : "لا يوجد اتصال، حاول مرة أخرى.";
+      setChats((c) => ({ ...c, [id]: [...next, { role: "assistant", error: true, content: msg }] }));
+      return msg;
     } finally {
       setBusy(false);
     }
+  }
+
+  // ---------- voice call: speak to the AI employee and hear the answer ----------
+  const [call, setCall] = useState(false);
+  const [listening, setListening] = useState(false);
+  const callRef = useRef(false);
+  const recRef = useRef<Rec | null>(null);
+  const [canCall, setCanCall] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setCanCall("webkitSpeechRecognition" in window || "SpeechRecognition" in window), 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  function speak(text: string, then: () => void) {
+    const synth = window.speechSynthesis;
+    if (!synth) return then();
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(plain(text).slice(0, 1200));
+    u.lang = en ? "en-US" : "ar-SA";
+    const v = synth.getVoices().find((x) => x.lang.toLowerCase().startsWith(en ? "en" : "ar"));
+    if (v) u.voice = v;
+    u.rate = 1;
+    u.onend = then;
+    u.onerror = then;
+    synth.speak(u);
+  }
+
+  function listen() {
+    if (!callRef.current) return;
+    const W = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
+    const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
+    if (!SR) return;
+    const rec = new SR();
+    rec.lang = en ? "en-US" : "ar-KW";
+    rec.interimResults = false;
+    rec.continuous = false;
+    let heard = "";
+    rec.onresult = (e) => {
+      heard = Array.from(e.results).map((r) => r[0].transcript).join(" ");
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = async () => {
+      setListening(false);
+      if (!callRef.current) return;
+      if (!heard.trim()) return listen();
+      const reply = await send(heard);
+      if (reply && callRef.current) speak(reply, listen);
+    };
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
+
+  function startCall() {
+    callRef.current = true;
+    setCall(true);
+    speak(en ? `Hello, this is ${a.nameEn}. How can I help?` : `أهلاً، معك ${a.name}، ${a.title}. تفضّل، كيف أقدر أساعدك؟`, listen);
+  }
+  function endCall() {
+    callRef.current = false;
+    setCall(false);
+    setListening(false);
+    recRef.current?.stop();
+    window.speechSynthesis?.cancel();
   }
 
   const name = (x: Agent) => (en ? x.nameEn : x.name);
@@ -167,7 +157,10 @@ export function AiWorkspace({ agents, start, lang, ready, userName }: { agents: 
             <button
               key={x.id}
               type="button"
-              onClick={() => setActive(x.id)}
+              onClick={() => {
+                if (call) endCall();
+                setActive(x.id);
+              }}
               className={`card group relative overflow-hidden p-4 text-start transition hover:-translate-y-0.5 hover:shadow-xl ${on ? "ring-2" : ""}`}
               style={on ? { ["--tw-ring-color" as string]: x.c2 } : undefined}
             >
@@ -209,7 +202,20 @@ export function AiWorkspace({ agents, start, lang, ready, userName }: { agents: 
               {en ? "AI employee · reads live company data with your permissions" : "موظف ذكاء اصطناعي · يقرأ بيانات الشركة الحية بصلاحياتك"}
               {a.canAct ? (en ? " · can send alerts and emails when you ask" : " · يرسل التنبيهات والإيميلات عند طلبك") : ""}
             </div>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1"><Icon name="phone" className="h-3.5 w-3.5" /> {en ? "Ext." : "تحويلة"} {a.ext}</span>
+              {a.email && <span className="inline-flex items-center gap-1" dir="ltr"><Icon name="mail" className="h-3.5 w-3.5" /> {a.email}</span>}
+            </div>
           </div>
+          {canCall && ready && (
+            <button
+              type="button"
+              onClick={call ? endCall : startCall}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white shadow-sm ${call ? "bg-rose-600" : "bg-emerald-600"}`}
+            >
+              <Icon name={call ? "close" : "phone"} className="h-4 w-4" /> {call ? (en ? "End call" : "إنهاء المكالمة") : en ? "Call" : "اتصال صوتي"}
+            </button>
+          )}
           {msgs.length > 0 && (
             <button type="button" onClick={() => setChats((c) => ({ ...c, [a.id]: [] }))} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100">
               {en ? "New chat" : "محادثة جديدة"}
@@ -217,6 +223,15 @@ export function AiWorkspace({ agents, start, lang, ready, userName }: { agents: 
           )}
         </div>
 
+        {call && (
+          <div className="flex items-center justify-center gap-3 bg-gradient-to-l from-emerald-600 to-teal-500 px-4 py-3 text-sm font-bold text-white">
+            <span className="relative flex h-3 w-3">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-white" />
+            </span>
+            {listening ? (en ? "Listening… speak now" : "يسمعك الآن… تكلّم") : busy ? (en ? "Thinking…" : "يفكر…") : en ? `On a call with ${a.nameEn}` : `في مكالمة مع ${a.name}`}
+          </div>
+        )}
         <div className="thin-scroll max-h-[58vh] min-h-[280px] space-y-4 overflow-y-auto px-4 py-5 md:px-6">
           {msgs.length === 0 && (
             <div className="py-4 text-center">

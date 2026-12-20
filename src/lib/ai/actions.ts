@@ -95,12 +95,26 @@ export async function resolveEmails(sb: SupabaseClient, a: { employee_ids?: stri
   return { emails: [...out], without_email_or_unknown: unknown };
 }
 
+/**
+ * Each AI employee's own address, e.g. reem@mansour.com, when AI_EMAIL_DOMAIN is set
+ * (the domain must be verified in Resend). Replies go to the same address.
+ */
+export function agentAddress(agent: AgentId) {
+  const domain = process.env.AI_EMAIL_DOMAIN?.trim().replace(/^@/, "");
+  if (!domain) return null;
+  const a = agentById(agent)!;
+  return `${a.nameEn.toLowerCase()}@${domain}`;
+}
+
 export async function sendAgentEmail(agent: AgentId, to: string[], subject: string, body: string, siteUrl: string) {
   const html = agentEmailHtml(agent, subject, body, siteUrl);
+  const addr = agentAddress(agent);
+  const a = agentById(agent)!;
+  const from = addr ? `${a.nameEn} · Mansour Company <${addr}>` : undefined;
   let sent = 0;
   let error: string | null = null;
-  for (const addr of to.slice(0, 100)) {
-    const r = await sendEmail([addr], `شركة منصور · ${subject}`, html, body);
+  for (const rcpt of to.slice(0, 100)) {
+    const r = await sendEmail([rcpt], `شركة منصور · ${subject}`, html, body, from);
     if (r.ok) sent++;
     else error = r.error;
   }

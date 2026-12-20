@@ -3,7 +3,8 @@ import { getI18n } from "@/lib/i18n";
 import { createAdminClient, hasAdminKey } from "@/lib/supabase/server";
 import { AGENTS, agentById, type AgentId } from "@/lib/ai/agents";
 import { canAct, canUseAgent, hasAiKey } from "@/lib/ai/run";
-import { AGENT_AUDIENCE } from "@/lib/ai/actions";
+import { AGENT_AUDIENCE, agentAddress } from "@/lib/ai/actions";
+import Link from "next/link";
 import { Card, Flash, PageHeader, btnSecondaryCls } from "@/components/ui";
 import { Icon, Icon3D } from "@/components/Icon";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -33,7 +34,7 @@ export default async function AiPage({ searchParams }: PageProps<"/ai">) {
     }
   }
   const when = (s: string) => new Date(s).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
-  const KIND: Record<string, string> = { daily_review: t("المراجعة الصباحية"), notification: t("إشعار"), email: t("إيميل") };
+  const KIND: Record<string, string> = { daily_review: t("المراجعة الصباحية"), notification: t("إشعار"), email: t("إيميل"), meeting: t("اجتماع") };
 
   return (
     <div>
@@ -43,13 +44,18 @@ export default async function AiPage({ searchParams }: PageProps<"/ai">) {
         title={t("الموظفون الأذكياء")}
         subtitle={t("فريق ذكاء اصطناعي يعمل داخل النظام: يتابع كل قسم يومياً، يرد على أسئلتك من بيانات الشركة الحية، ويرسل التنبيهات والإيميلات")}
         actions={
-          boss && (
-            <form action={runReviewNow}>
-              <SubmitButton className={btnSecondaryCls}>
-                <Icon name="sparkle" className="h-4 w-4" /> {t("شغّل المراجعة الصباحية الآن")}
-              </SubmitButton>
-            </form>
-          )
+          <>
+            <Link href="/ai/meeting" className={btnSecondaryCls}>
+              <Icon name="groups" className="h-4 w-4" /> {t("غرفة الاجتماعات")}
+            </Link>
+            {boss && (
+              <form action={runReviewNow}>
+                <SubmitButton className={btnSecondaryCls}>
+                  <Icon name="sparkle" className="h-4 w-4" /> {t("شغّل المراجعة الصباحية الآن")}
+                </SubmitButton>
+              </form>
+            )}
+          </>
         }
       />
       <Flash ok={sp.ok === "review" ? t("تمت المراجعة وأُرسلت التقارير في الإشعارات وبالإيميل.") : undefined} error={typeof sp.error === "string" ? t(sp.error) : undefined} />
@@ -65,7 +71,7 @@ export default async function AiPage({ searchParams }: PageProps<"/ai">) {
         </Card>
       ) : (
         <AiWorkspace
-          agents={mine.map((a) => ({ ...a, canAct: canAct(ctx, a.id) }))}
+          agents={mine.map((a) => ({ ...a, canAct: canAct(ctx, a.id), email: agentAddress(a.id), ext: String(101 + AGENTS.indexOf(a)) }))}
           start={start!}
           lang={lang}
           ready={hasAiKey()}

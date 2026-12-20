@@ -140,13 +140,13 @@ export function alertEmail(items: AlertItem[], siteUrl: string) {
 }
 
 /** Send through Resend (https://resend.com). Needs RESEND_API_KEY; ALERT_FROM is the sender address. */
-export async function sendEmail(to: string[], subject: string, html: string, text: string) {
+export async function sendEmail(to: string[], subject: string, html: string, text: string, from?: string) {
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key) return { ok: false as const, error: "NO_RESEND_KEY" };
   const res = await fetch(`${process.env.RESEND_API_URL ?? "https://api.resend.com"}/emails`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.ALERT_FROM?.trim() || "Mansour Company <onboarding@resend.dev>", to, subject, html, text }),
+    body: JSON.stringify({ from: from || process.env.ALERT_FROM?.trim() || "Mansour Company <onboarding@resend.dev>", to, subject, html, text }),
   });
   if (!res.ok) return { ok: false as const, error: `${res.status} ${(await res.text()).slice(0, 300)}` };
   return { ok: true as const };

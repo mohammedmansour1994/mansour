@@ -251,7 +251,7 @@ ${SYSTEM_GUIDE}
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
 /** One chat answer from an AI employee, running its tools with the caller's own database client. */
-export async function chat(sb: SupabaseClient, ctx: Ctx, agent: AgentId, history: ChatTurn[], lang: "ar" | "en", siteUrl: string) {
+export async function chat(sb: SupabaseClient, ctx: Ctx, agent: AgentId, history: ChatTurn[], lang: "ar" | "en", siteUrl: string, opts: { extraSystem?: string; noActions?: boolean } = {}) {
   const client = new Anthropic();
   const today = D.kuwaitToday();
   const messages: Anthropic.Beta.BetaMessageParam[] = history.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 8000) }));
@@ -264,8 +264,8 @@ export async function chat(sb: SupabaseClient, ctx: Ctx, agent: AgentId, history
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     cache_control: { type: "ephemeral" },
-    system: `${systemPrompt(agent, { name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: ctx.profile.role }, lang)}\nالتاريخ اليوم في الكويت: ${today}.`,
-    tools: buildTools(sb, agent, { allowActions: canAct(ctx, agent), actorId: ctx.profile.id, siteUrl }),
+    system: `${systemPrompt(agent, { name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: ctx.profile.role }, lang)}\nالتاريخ اليوم في الكويت: ${today}.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`,
+    tools: buildTools(sb, agent, { allowActions: !opts.noActions && canAct(ctx, agent), actorId: ctx.profile.id, siteUrl }),
     messages,
   });
   if (final.stop_reason === "refusal") return "عذراً، لا أستطيع المساعدة في هذا الطلب.";
@@ -372,4 +372,48 @@ async function emailEmployeesAboutExpiry(admin: SupabaseClient, siteUrl: string)
     await sendAgentEmail("hr", [e.email], "تذكير بتجديد مستنداتك", body, siteUrl);
   }
   await logActivity({ agent: "hr", kind: "email", summary: `تذكير تجديد المستندات لـ ${byEmp.size} موظف` });
+}
+
+// ---------------------------------------------------------------- meeting room
+
+export type MeetingLine = { agent: AgentId | "chair"; content: string };
+
+const transcript = (topic: string, lines: MeetingLine[]) =>
+  `موضوع الاجتماع: ${topic}\n\nالمحضر حتى الآن:\n${
+    lines.length ? lines.map((l) => `[${l.agent === "chair" ? "رئيس الاجتماع" : agentById(l.agent)!.name} · ${l.agent === "chair" ? "" : agentById(l.agent)!.title}]: ${l.content}`).join("\n\n") : "(لم يتحدث أحد بعد)"
+  }`;
+
+/** One AI employee's turn in a meeting: it reads the transcript, checks its own data, and speaks briefly. */
+export async function meetingTurn(sb: SupabaseClient, ctx: Ctx, agent: AgentId, topic: string, lines: MeetingLine[], attendees: AgentId[], lang: "ar" | "en", siteUrl: string) {
+  const others = attendees.filter((x) => x !== agent).map((x) => `${agentById(x)!.name} (${agentById(x)!.title})`).join("، ");
+  const extra = `أنت الآن في اجتماع داخل غرفة الاجتماعات في النظام، يرأسه ${ctx.profile.full_name ?? "المدير"}. الحاضرون معك: ${others || "لا أحد غيرك"}.
+دورك الآن في الكلام. راجع بيانات قسمك بالأدوات حسب الموضوع، ثم قدّم مساهمتك: الأرقام المهمة، المشكلة من زاوية قسمك، واقتراحك العملي. علّق على كلام زملائك إذا كان له علاقة بقسمك. لا تكرر ما قيل.
+اكتب بحد أقصى 8 أسطر قصيرة، بدون تحية طويلة. لا ترسل إشعارات أو إيميلات أثناء الاجتماع.`;
+  return chat(sb, ctx, agent, [{ role: "user", content: transcript(topic, lines) }], lang, siteUrl, { extraSystem: extra, noActions: true });
+}
+
+/** The minutes: decisions and action items with an owner and a deadline. No tools, from the transcript only. */
+export async function meetingMinutes(topic: string, lines: MeetingLine[], chairName: string) {
+  const client = new Anthropic();
+  const msg = await client.messages.create({
+    model: AI_MODEL,
+    max_tokens: 8000,
+    output_config: { effort: "low" },
+    system: `أنت أمين سر اجتماعات شركة منصور. اكتب محضر الاجتماع بالعربية من النص فقط، بدون اختراع أرقام. الصيغة (Markdown):
+### الخلاصة
+سطران أو ثلاثة.
+### القرارات المقترحة
+- ...
+### المهام
+| المهمة | المسؤول | الموعد |
+|---|---|---|
+### نقاط تحتاج قرار ${chairName}
+- ...`,
+    messages: [{ role: "user", content: transcript(topic, lines) }],
+  });
+  return msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("\n")
+    .trim();
 }
