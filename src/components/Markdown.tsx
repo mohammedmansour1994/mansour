@@ -13,7 +13,7 @@ function inline(s: string, key: string): ReactNode[] {
   while ((m = re.exec(s))) {
     if (m.index > last) out.push(s.slice(last, m.index));
     if (m[1]) out.push(<strong key={`${key}b${i++}`}>{m[1]}</strong>);
-    else if (m[3].startsWith("/"))
+    else if (m[3].startsWith("/") && !m[3].startsWith("//") && !m[3].includes("\\"))
       out.push(
         <Link key={`${key}l${i++}`} href={m[3]} className="font-semibold text-brand underline-offset-2 hover:underline">
           {m[2]}

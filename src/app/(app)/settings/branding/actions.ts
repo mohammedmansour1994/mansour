@@ -17,7 +17,8 @@ async function guard() {
 
 async function upload(folder: string, f: FormDataEntryValue | null) {
   if (!isFile(f)) return null;
-  if (!/^image\/(png|jpeg|webp|svg\+xml|gif)$/.test(f.type) && !/\.(png|jpe?g|webp|svg|gif)$/i.test(f.name)) back("الشعار يجب أن يكون صورة PNG أو JPG أو SVG");
+  // both the type and the extension must be a raster image: SVG can carry scripts, and a renamed HTML file must not pass
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type) || !/\.(png|jpe?g|webp|gif)$/i.test(f.name)) back("الشعار يجب أن يكون صورة PNG أو JPG أو WEBP");
   if (f.size > 2 * 1024 * 1024) back("حجم الشعار أكبر من 2 ميغابايت");
   const supabase = await createClient();
   const ext = (f.name.split(".").pop() ?? "png").toLowerCase().replace(/[^a-z0-9]/g, "") || "png";

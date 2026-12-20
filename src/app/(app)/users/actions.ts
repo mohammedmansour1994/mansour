@@ -32,7 +32,7 @@ export async function inviteUser(fd: FormData) {
   // Role, companies and employee link are set as the signed-in admin (RLS + gm guard apply).
   const supabase = await createClient();
   const uid = data.user.id;
-  const { error: e1 } = await supabase.from("profiles").update({ full_name, role }).eq("id", uid);
+  const { error: e1 } = await supabase.from("profiles").update({ full_name, role, is_active: true }).eq("id", uid);
   if (e1) redirect("/users?error=" + encodeURIComponent(e1.message));
   if (companies.length) await supabase.from("user_companies").insert(companies.map((company_id) => ({ user_id: uid, company_id })));
   if (employee_id) await supabase.from("employees").update({ user_id: uid }).eq("id", employee_id);

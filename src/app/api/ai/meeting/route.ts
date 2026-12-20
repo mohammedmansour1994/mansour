@@ -3,7 +3,7 @@ import { getCtx } from "@/lib/auth";
 import { getLang } from "@/lib/i18n";
 import { siteUrl } from "@/lib/alerts";
 import { agentById, type AgentId } from "@/lib/ai/agents";
-import { canUseAgent, hasAiKey, meetingMinutes, meetingTurn, type MeetingLine } from "@/lib/ai/run";
+import { canAct, canUseAgent, hasAiKey, meetingMinutes, meetingTurn, type MeetingLine } from "@/lib/ai/run";
 import { AGENT_AUDIENCE, logActivity, notifyRoles } from "@/lib/ai/actions";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +28,7 @@ export async function POST(req: Request) {
   try {
     if (b?.step === "minutes") return Response.json({ minutes: await meetingMinutes(topic, lines, ctx.profile.full_name ?? "المدير") });
     if (b?.step === "send") {
+      if (!canAct(ctx, attendees[0])) return Response.json({ error: "FORBIDDEN" }, { status: 403 });
       const minutes = String(b.minutes ?? "").slice(0, 6000);
       if (!minutes) return Response.json({ error: "BAD_REQUEST" }, { status: 400 });
       const roles = [...new Set(attendees.flatMap((a) => AGENT_AUDIENCE[a]))];
