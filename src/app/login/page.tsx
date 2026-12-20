@@ -5,6 +5,7 @@ import { getI18n, getTheme } from "@/lib/i18n";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { BrandLockup, DesignerCredit } from "@/components/DesignerMark";
 import { PasswordInput } from "@/components/PasswordInput";
+import { DashboardPreview } from "@/components/DashboardPreview";
 import { getPublicBranding } from "@/lib/branding";
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, History, Lock, Mail, ShieldCheck, UserCheck } from "lucide-react";
 
@@ -58,36 +59,36 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
         <div className="relative flex flex-1 flex-col px-12 py-10 xl:px-16">
           <div className="flex items-center gap-4">
-            <BrandLockup name={t("سمو")} />
+            <BrandLockup name={t("منصور")} />
             {brand.companyLogo && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={brand.companyLogo} alt="" className="ms-auto h-12 w-12 rounded-xl bg-white object-contain p-1 shadow-lg" />
             )}
           </div>
 
-          <div className="my-auto max-w-xl py-12">
+          <div className="my-auto max-w-xl py-10">
             <span className="rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-[12.5px] font-medium text-blue-100 backdrop-blur">
               <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80] shadow-[0_0_8px_#4ade80]" />
-              {t("سمو العالمية لتوصيل الطلبات")}
+              {t("منصة الإدارة الذكية لشركات التوصيل")}
             </span>
             <div className="rise mt-7 text-[12px] font-semibold uppercase tracking-[0.32em] text-[#7cc0ff]"><span dir="ltr">Enterprise Resource Planning</span></div>
-            <h2 className="rise mt-3 text-[40px] font-extrabold leading-[1.25] xl:text-[46px]">
-              {t("كل عمليات الشركة")}
+            <h2 className="rise mt-3 text-[38px] font-extrabold leading-[1.25] xl:text-[44px]">
+              {t("أهلاً بك في شركة منصور")}
               <br />
-              <span className="bg-gradient-to-l from-[#7cc0ff] to-[#3aa0ff] bg-clip-text text-transparent">{t("في مكان واحد")}</span>
+              <span className="bg-gradient-to-l from-[#7cc0ff] to-[#3aa0ff] bg-clip-text text-transparent">{t("قوة الإدارة بين يديك")}</span>
             </h2>
-            <p className="rise-2 mt-4 max-w-md text-[15.5px] leading-relaxed text-blue-100/75">
-              {t("نظام متكامل لإدارة المالية والموظفين والسائقين والأسطول، بأرقام دقيقة وصلاحيات واضحة.")}
+            <p className="rise-2 mt-4 max-w-lg text-[15.5px] leading-relaxed text-blue-100/80">
+              {t("منظومة متكاملة صُمّمت خصيصاً لإدارة شركات التوصيل باحتراف: المالية، الموارد البشرية، السائقون، والأسطول، في نظام واحد سريع وآمن ودقيق.")}
             </p>
-            <div className="rise-2 mt-9 grid grid-cols-2 gap-3">
+            <DashboardPreview className="rise-2 mt-8" />
+            <div className="rise-2 mt-6 flex flex-wrap gap-2">
               {features.map((f) => (
-                <div key={f.icon} className="rounded-2xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm transition hover:bg-white/[0.09]">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#3aa0ff] to-[#1a5fd0] shadow-[0_6px_16px_-6px_rgb(26_115_232/0.9)]">
-                    <Icon name={f.icon} className="h-5 w-5" />
+                <span key={f.icon} className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] py-1.5 pe-3.5 ps-1.5 text-[13px] font-semibold backdrop-blur-sm">
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#3aa0ff] to-[#1a5fd0]">
+                    <Icon name={f.icon} className="h-3.5 w-3.5" />
                   </span>
-                  <div className="mt-3 text-[15px] font-bold">{f.title}</div>
-                  <div className="mt-0.5 text-[12.5px] leading-snug text-blue-100/65">{f.text}</div>
-                </div>
+                  {f.title}
+                </span>
               ))}
             </div>
           </div>
@@ -102,7 +103,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               </div>
             )}
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-              <div className="text-xs text-blue-100/55">© {year} {t("سمو ERP")} · {t("جميع الحقوق محفوظة")}</div>
+              <div className="text-xs text-blue-100/55">© {year} {t("شركة منصور")} · {t("جميع الحقوق محفوظة")}</div>
               <span className="flex items-center gap-2">
                 <span className="text-[11px] text-blue-100/55">{t("تصميم وتطوير")}</span>
                 <DesignerCredit name={t("محمد منصور")} role={t("مصمم ومطوّر النظام")} tone="dark" />
@@ -122,10 +123,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           />
           <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0a2252] via-[#0a2252]/70 to-[#0a2252]/30" />
           <div className="relative flex items-center justify-between gap-3">
-            <BrandLockup name={t("سمو")} size="sm" />
+            <BrandLockup name={t("منصور")} size="sm" />
           </div>
           <div className="relative mt-6 text-[22px] font-extrabold leading-snug text-white">
-            {t("كل عمليات الشركة")} <span className="text-[#7cc0ff]">{t("في مكان واحد")}</span>
+            {t("أهلاً بك في شركة منصور")}
+            <div className="text-[16px] font-bold text-[#7cc0ff]">{t("قوة الإدارة بين يديك")}</div>
           </div>
         </div>
 
@@ -154,7 +156,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                 <ShieldCheck className="h-7 w-7" />
               </span>
               <h1 className="mt-5 text-[26px] font-extrabold text-slate-900">{t("مرحباً بعودتك")}</h1>
-              <p className="mb-7 mt-1.5 text-[14.5px] text-slate-500">{t("سجّل دخولك إلى نظام سمو للمتابعة")}</p>
+              <p className="mb-7 mt-1.5 text-[14.5px] text-slate-500">{t("ادخل إلى لوحة التحكم وابدأ يومك بثقة")}</p>
 
               {sp.error && alert(false, t("البريد أو كلمة المرور غير صحيحة."))}
               {sp.disabled && alert(false, t("هذا الحساب معطّل. تواصل مع الإدارة."))}
@@ -216,12 +218,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                 <DesignerCredit name={t("محمد منصور")} role={t("مصمم ومطوّر النظام")} />
               </div>
               <div className="text-[12.5px] font-semibold text-slate-600">
-                © {year} {t("سمو ERP")} · {t("جميع الحقوق محفوظة")}
+                © {year} {t("شركة منصور")} · {t("جميع الحقوق محفوظة")}
               </div>
               <p className="mx-auto mt-1.5 max-w-[400px] text-[11.5px] leading-relaxed text-slate-500">
                 {t("هذا النظام وتصميمه وشيفرته البرمجية ملكية خاصة لمحمد منصور، ومحمية بقوانين حقوق الملكية الفكرية. يُمنع نسخه أو تعديله أو إعادة نشره أو استخدامه دون إذن كتابي مسبق.")}
               </p>
-              <div className="mt-3 text-[11px] text-slate-400" dir="ltr">Sumou ERP · Kuwait</div>
+              <div className="mt-3 text-[11px] text-slate-400" dir="ltr">Mansour Company · Kuwait</div>
             </footer>
           </div>
         </div>
