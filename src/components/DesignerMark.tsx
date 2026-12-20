@@ -1,3 +1,4 @@
+import { Logo } from "./Logo";
 /**
  * Personal mark of the system's designer, Mohammed Mansour: an original monogram
  * (two linked "M" peaks inside a faceted gem) in midnight indigo and gold.
@@ -58,20 +59,23 @@ export function DesignerCredit({
 }
 
 /**
- * The system's wordmark: Mohammed Mansour's gem, a blue "منصور" plate with one sweeping
- * rounded corner (an original shape), and "ERP".
+ * The company logo: the Mansour "M" route mark (same as the app icon) beside the name
+ * «شركة منصور» and "MANSOUR COMPANY" in spaced capitals. Drawn for dark backgrounds.
  */
 export function BrandLockup({ name = "شركة منصور", product = "", className = "", size = "md" }: { name?: string; product?: string; className?: string; size?: "sm" | "md" }) {
   const sm = size === "sm";
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <DesignerLogo className={sm ? "h-9 w-9 shrink-0" : "h-11 w-11 shrink-0"} />
-      <span
-        className={`relative inline-grid place-items-center rounded-[6px] rounded-ee-[22px] rounded-ss-[22px] bg-gradient-to-br from-[#3aa0ff] via-[#1a73e8] to-[#0b4fc0] font-black leading-none text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_4px_12px_-4px_rgb(0_0_0/0.5)] ${sm ? "h-9 px-3 text-[19px]" : "h-11 px-4 text-[23px]"}`}
-      >
-        {name}
+      <Logo className={`${sm ? "h-10 w-10" : "h-12 w-12"} shrink-0 drop-shadow-[0_6px_12px_rgb(0_0_0/0.35)]`} />
+      <span className="flex flex-col leading-none">
+        <span className={`font-black tracking-tight text-white ${sm ? "text-[19px]" : "text-[24px]"}`}>
+          {name}
+          {product && <span className="ms-1.5 text-amber-300">{product}</span>}
+        </span>
+        <span className={`mt-1 font-bold uppercase text-amber-200/90 ${sm ? "text-[8.5px] tracking-[0.28em]" : "text-[10px] tracking-[0.32em]"}`} dir="ltr">
+          Mansour Company
+        </span>
       </span>
-      {product && <span className={`font-extrabold tracking-wide text-white ${sm ? "text-[18px]" : "text-[22px]"}`}>{product}</span>}
     </span>
   );
 }
