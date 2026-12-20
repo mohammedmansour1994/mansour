@@ -1,13 +1,13 @@
 import { signIn, forgotPassword } from "./actions";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Icon } from "@/components/Icon";
+import { Icon, Icon3D } from "@/components/Icon";
+import { Hero3D } from "@/components/Art3D";
 import { getI18n, getTheme } from "@/lib/i18n";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { BrandLockup, DesignerCredit } from "@/components/DesignerMark";
 import { PasswordInput } from "@/components/PasswordInput";
-import { DashboardPreview } from "@/components/DashboardPreview";
 import { getPublicBranding } from "@/lib/branding";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, History, Lock, Mail, ShieldCheck, UserCheck } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, History, Lock, Mail, UserCheck } from "lucide-react";
 
 const fieldCls =
   "h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-11 pr-4 text-[15px] text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#1a73e8] focus:bg-white focus:ring-4 focus:ring-[#1a73e8]/12";
@@ -19,10 +19,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const year = new Date().getFullYear();
   const features = [
-    { icon: "finance", title: t("المالية والمحاسبة"), text: t("قيد مزدوج واعتماد متعدد المستويات") },
-    { icon: "employees", title: t("الموارد البشرية"), text: t("ملفات الموظفين والسائقين والمستندات") },
-    { icon: "vehicles", title: t("إدارة الأسطول"), text: t("التسليم والاستلام بالصور") },
-    { icon: "income", title: t("الربحية والتقارير"), text: t("ربحية كل سائق وسيارة ومنصة") },
+    { icon: "finance", title: t("المالية والمحاسبة"), c1: "#60a5fa", c2: "#1d4ed8" },
+    { icon: "employees", title: t("الموارد البشرية"), c1: "#c084fc", c2: "#7c3aed" },
+    { icon: "truck", title: t("إدارة الأسطول"), c1: "#34d399", c2: "#059669" },
+    { icon: "reports", title: t("الربحية والتقارير"), c1: "#fbbf24", c2: "#d97706" },
   ];
   const Arrow = lang === "en" ? ArrowRight : ArrowLeft;
   const alert = (ok: boolean, text: string) => (
@@ -48,7 +48,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)", backgroundSize: "26px 26px" }}
         />
         <div aria-hidden className="pointer-events-none absolute -end-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-[#1a73e8]/35 blur-[110px]" />
-        <div aria-hidden className="pointer-events-none absolute -start-24 top-1/3 h-72 w-72 rounded-full bg-[#2c8af5]/20 blur-[90px]" />
+        <div aria-hidden className="pointer-events-none absolute -start-24 top-1/3 h-72 w-72 rounded-full bg-[#8b5cf6]/25 blur-[90px]" />
+        <div aria-hidden className="pointer-events-none absolute bottom-24 end-10 h-64 w-64 rounded-full bg-[#06b6d4]/20 blur-[90px]" />
+        <div aria-hidden className="pointer-events-none absolute start-1/3 top-10 h-40 w-40 rounded-full bg-[#f5b83d]/10 blur-[70px]" />
         {/* Kuwait City skyline fading into the navy */}
         <div
           aria-hidden
@@ -66,29 +68,35 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             )}
           </div>
 
-          <div className="my-auto max-w-xl py-10">
-            <span className="rise inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3.5 py-1.5 text-[12.5px] font-medium text-blue-100 backdrop-blur">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80] shadow-[0_0_8px_#4ade80]" />
-              {t("منصة الإدارة الذكية لشركات التوصيل")}
-            </span>
-            <div className="rise mt-7 text-[12px] font-semibold uppercase tracking-[0.32em] text-[#7cc0ff]"><span dir="ltr">Mansour Company</span></div>
-            <h2 className="rise mt-3 text-[38px] font-extrabold leading-[1.25] xl:text-[44px]">
+          <div className="my-auto py-6">
+            <div className="rise text-[12px] font-semibold uppercase tracking-[0.32em] text-[#7cc0ff]"><span dir="ltr">Mansour Company</span></div>
+            <h2 className="rise mt-3 text-[36px] font-extrabold leading-[1.25] xl:text-[42px]">
               {t("أهلاً بك في شركة منصور")}
               <br />
-              <span className="bg-gradient-to-l from-[#7cc0ff] to-[#3aa0ff] bg-clip-text text-transparent">{t("قوة الإدارة بين يديك")}</span>
+              <span className="bg-gradient-to-l from-[#c4b5fd] via-[#7cc0ff] to-[#5eead4] bg-clip-text text-transparent">{t("قوة الإدارة بين يديك")}</span>
             </h2>
-            <p className="rise-2 mt-4 max-w-lg text-[15.5px] leading-relaxed text-blue-100/80">
+            <p className="rise-2 mt-3 max-w-lg text-[15px] leading-relaxed text-blue-100/80">
               {t("منظومة متكاملة صُمّمت خصيصاً لإدارة شركات التوصيل باحتراف: المالية، الموارد البشرية، السائقون، والأسطول، في نظام واحد سريع وآمن ودقيق.")}
             </p>
-            <DashboardPreview className="rise-2 mt-8" />
-            <div className="rise-2 mt-6 flex flex-wrap gap-2">
+
+            <div className="rise-2 relative mx-auto mt-2 w-full max-w-[460px]">
+              <Hero3D className="w-full drop-shadow-[0_30px_40px_rgb(5_10_40/0.55)]" />
+              <div className="art-float absolute start-0 top-[14%] flex items-center gap-2.5 rounded-2xl border border-white/20 bg-white/10 py-2 pe-4 ps-2 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-md">
+                <Icon3D name="trend" c1="#34d399" c2="#059669" size={34} />
+                <span className="text-[13px] font-bold">{t("تقارير لحظية")}</span>
+              </div>
+              <div className="art-float absolute bottom-[12%] end-0 flex items-center gap-2.5 rounded-2xl border border-white/20 bg-white/10 py-2 pe-4 ps-2 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-md [animation-delay:1.2s]">
+                <Icon3D name="permissions" c1="#c084fc" c2="#7c3aed" size={34} />
+                <span className="text-[13px] font-bold">{t("آمن ومشفّر")}</span>
+              </div>
+            </div>
+
+            <div className="rise-2 mt-2 grid grid-cols-4 gap-3">
               {features.map((f) => (
-                <span key={f.icon} className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] py-1.5 pe-3.5 ps-1.5 text-[13px] font-semibold backdrop-blur-sm">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#3aa0ff] to-[#1a5fd0]">
-                    <Icon name={f.icon} className="h-3.5 w-3.5" />
-                  </span>
-                  {f.title}
-                </span>
+                <div key={f.icon} className="flex flex-col items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] px-2 py-3.5 text-center backdrop-blur-sm">
+                  <Icon3D name={f.icon} c1={f.c1} c2={f.c2} size={42} />
+                  <span className="text-[12.5px] font-bold leading-tight">{f.title}</span>
+                </div>
               ))}
             </div>
           </div>
@@ -152,9 +160,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <div className="flex flex-1 items-start justify-center px-4 pb-10 max-lg:-mt-10 lg:items-center lg:px-10 lg:py-16">
           <div className="w-full max-w-[440px]">
             <div className="ref-card rise relative rounded-[26px] p-7 shadow-[0_24px_60px_-24px_rgb(15_53_118/0.45)] sm:p-9">
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-[#3aa0ff] to-[#1a5fd0] text-white shadow-[0_10px_24px_-8px_rgb(26_115_232/0.8)]">
-                <ShieldCheck className="h-7 w-7" />
-              </span>
+<Icon3D name="permissions" c1="#60a5fa" c2="#1d4ed8" size={58} />
               <h1 className="mt-5 text-[26px] font-extrabold text-slate-900">{t("مرحباً بعودتك")}</h1>
               <p className="mb-7 mt-1.5 text-[14.5px] text-slate-500">{t("ادخل إلى لوحة التحكم وابدأ يومك بثقة")}</p>
 

@@ -270,6 +270,8 @@ export const EN: Record<string, string> = {
   "ترخيص بلدية": "Municipality licence",
   "تسجيل الخروج": "Sign out",
   "تسجيل الدخول": "Sign in",
+  "تقارير لحظية": "Real-time reports",
+  "آمن ومشفّر": "Secure & encrypted",
   "منصة الإدارة الذكية لشركات التوصيل": "The smart management platform for delivery companies",
   "ادخل إلى لوحة التحكم وابدأ يومك بثقة": "Open your dashboard and start your day with confidence",
   "أهلاً بك في شركة منصور": "Welcome to Mansour Company",
