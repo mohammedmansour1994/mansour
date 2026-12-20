@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import type { NavModule } from "@/lib/nav";
-import { Icon } from "./Icon";
+import { Icon, Icon3D } from "./Icon";
 import { Logo } from "./Logo";
 import { Avatar } from "./Avatar";
 import { BrandLockup, DesignerCredit } from "./DesignerMark";
@@ -25,6 +25,13 @@ function matches(path: string, href: string) {
  * a light header over a sky background (search pill, bell, messages, help, avatar),
  * and inside a section, its pages as a strip of tabs.
  */
+/** Colours of the 3D tiles in the side menu, one pair (light, deep) per entry in turn. */
+const TILE: [string, string][] = [
+  ["#60a5fa", "#2563eb"], ["#34d399", "#059669"], ["#a78bfa", "#7c3aed"], ["#fb923c", "#ea580c"], ["#f472b6", "#db2777"],
+  ["#22d3ee", "#0891b2"], ["#facc15", "#ca8a04"], ["#818cf8", "#4f46e5"], ["#4ade80", "#16a34a"], ["#f87171", "#dc2626"],
+  ["#2dd4bf", "#0d9488"], ["#c084fc", "#9333ea"], ["#fbbf24", "#d97706"], ["#38bdf8", "#0284c7"],
+];
+
 export function Shell({
   modules,
   side,
@@ -95,7 +102,7 @@ export function Shell({
   const sideShown = collapsed ? "lg:-start-[250px]" : "lg:start-0";
 
   return (
-    <div className={`sky-page relative min-h-screen print:ps-0 ${collapsed ? "" : "lg:ps-[232px]"}`}>
+    <div className={`sky-page relative min-h-screen print:ps-0 ${collapsed ? "" : "lg:ps-[256px]"}`}>
       {drawer && <button type="button" aria-label={labels.menu} onClick={() => setDrawer(false)} className="fixed inset-0 z-30 bg-[#0a1f45]/40 lg:hidden" />}
       {/* Side menu: drawer on phones, fixed on large screens */}
       <aside
@@ -115,9 +122,9 @@ export function Shell({
                 key={x.href}
                 href={x.href}
                 onClick={() => setDrawer(false)}
-                className={`flex items-center gap-3 px-5 py-[9px] text-[14.5px] transition ${on ? "bg-gradient-to-l from-[#1a73e8] to-[#2c8af5] font-bold text-white shadow-[0_6px_18px_-6px_rgb(26_115_232/0.8)]" : "text-blue-50/90 hover:bg-white/10 hover:text-white"}`}
+                className={`side-item flex items-center gap-3 text-[14.5px] transition ${on ? "is-on font-bold text-white" : "text-blue-50/90 hover:bg-white/10 hover:text-white"}`}
               >
-                <Icon name={x.icon} className={`shrink-0 ${on ? "h-[22px] w-[22px]" : "h-5 w-5"}`} />
+                <Icon3D name={x.icon} c1={TILE[i % TILE.length][0]} c2={TILE[i % TILE.length][1]} size={30} />
                 <span className="flex-1 truncate">{x.label}</span>
                 {x.badge ? (
                   <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[#ef3b4f] px-1.5 text-[11.5px] font-bold text-white">{x.badge > 99 ? "99+" : x.badge}</span>
@@ -153,7 +160,7 @@ export function Shell({
             </Link>
           </div>
           {/* the curved end of the side menu's brand plate */}
-          <div aria-hidden className={`brand-tab h-full w-[150px] shrink-0 ${collapsed ? "hidden" : "hidden lg:block"}`} />
+          <div aria-hidden className="hidden" />
           <form action="/search" className="relative mx-auto hidden w-full max-w-[640px] flex-1 md:block">
             <span className="pointer-events-none absolute inset-y-0 start-4 grid place-items-center text-[#0a2350]">
               <Icon name="search" className="h-5 w-5" strokeWidth={2.2} />
@@ -219,7 +226,7 @@ export function Shell({
           </div>
         </div>
         {inModule && items.length > 1 && (
-          <nav className="mx-3 rounded-2xl border border-white/70 bg-white/85 md:mx-6">
+          <nav className="mx-3 rounded-[20px] border border-white/80 bg-white/70 shadow-[0_18px_40px_-26px_rgb(30_41_120/0.45)] backdrop-blur-xl md:mx-6">
             <div className="thin-scroll flex gap-1 overflow-x-auto px-2 py-2">
               {items.map((i) => {
                 const active = i.href === activeHref;
@@ -227,7 +234,7 @@ export function Shell({
                   <Link
                     key={i.href}
                     href={i.href}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] transition ${active ? "bg-[#1a73e8] font-semibold text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] transition ${active ? "bg-gradient-to-br from-[#3b82f6] to-[#4f46e5] font-semibold text-white shadow-[0_8px_18px_-8px_rgb(79_70_229/0.8)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
                   >
                     <Icon name={i.icon} className="h-4 w-4" />
                     {i.label}
@@ -238,10 +245,6 @@ export function Shell({
           </nav>
         )}
       </header>
-      {onHome && (
-        // Kuwait City skyline across the top of the home page, as in the reference
-        <div aria-hidden className={`skyline pointer-events-none absolute top-0 z-0 hidden h-[232px] w-[min(52vw,760px)] md:block ${lang === "ar" ? "start-auto end-0 skyline-rtl" : "end-0 skyline-ltr"}`} />
-      )}
       {/* Printed pages: brand on top, designer credit and copyright at the bottom of every page.
           In print the wrapper acts as a table so the footer space repeats on each page. */}
       <div className="pw">

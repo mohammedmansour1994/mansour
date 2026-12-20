@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Icon } from "./Icon";
+import { Icon, Icon3D } from "./Icon";
 import { Art3D } from "./Art3D";
 import { MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { getT } from "@/lib/i18n";
@@ -19,32 +19,31 @@ export function PageHeader({
   icon?: string;
 }) {
   const th = MODULE_THEME[module];
-  const [, g2, g3] = th.grad;
+  const [g1, g2, g3] = th.grad;
   return (
-    <div className="rise card relative mb-6 overflow-hidden p-4 md:p-5 print:rounded-none print:border-0 print:p-0 print:shadow-none">
-      <div aria-hidden className="absolute inset-y-0 start-0 w-1.5 print:hidden" style={{ background: g2 }} />
-      {/* colour wash and floating shapes behind the 3D scene */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 print:hidden" style={{ background: `radial-gradient(28rem 12rem at 0% 50%, ${g3}33, transparent 70%)` }} />
-      <div aria-hidden className="pointer-events-none absolute -top-8 end-[18%] h-24 w-24 rounded-full opacity-20 blur-sm print:hidden" style={{ background: g3 }} />
-      <div aria-hidden className="pointer-events-none absolute -bottom-10 end-[34%] h-20 w-20 rotate-12 rounded-3xl opacity-15 print:hidden" style={{ background: g2 }} />
-      <div className="relative flex flex-wrap items-center justify-between gap-3 ps-2">
-        <div className="flex min-w-0 items-center gap-3.5">
+    <div
+      className="ph-banner rise relative mb-6 overflow-hidden rounded-[26px] p-5 md:px-7 md:py-6 print:rounded-none print:p-0"
+      style={{ ["--g1" as string]: g1, ["--g2" as string]: g2, ["--g3" as string]: g3 }}
+    >
+      {/* light, glass circles and a grid, for depth */}
+      <div aria-hidden className="pointer-events-none absolute -top-16 end-[22%] h-52 w-52 rounded-full bg-white/15 blur-2xl print:hidden" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-20 start-[30%] h-56 w-56 rounded-full blur-3xl print:hidden" style={{ background: `${g3}66` }} />
+      <div aria-hidden className="ph-grid pointer-events-none absolute inset-0 print:hidden" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           {icon && (
-            <div
-              className="icon-3d grid h-12 w-12 shrink-0 place-items-center rounded-xl text-white print:hidden"
-              style={{ background: `linear-gradient(145deg, ${g3}, ${g2} 55%, ${th.grad[0]})`, boxShadow: `0 8px 18px -6px ${g2}aa, inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -3px 0 rgb(0 0 0 / 0.18)` }}
-            >
-              <Icon name={icon} className="h-6 w-6 drop-shadow-[0_1px_1px_rgb(0_0_0/0.25)]" />
-            </div>
+            <span className="print:hidden">
+              <Icon3D name={icon} c1={g3} c2={g2} size={56} className="ring-1 ring-white/30" />
+            </span>
           )}
           <div className="min-w-0">
-            <h1 className="text-[21px] font-extrabold leading-tight tracking-tight text-slate-900 md:text-[24px]">{title}</h1>
-            {subtitle && <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>}
+            <h1 className="ph-title text-[22px] font-black leading-tight tracking-tight md:text-[28px]">{title}</h1>
+            {subtitle && <p className="ph-sub mt-1 text-[13.5px] md:text-[14.5px]">{subtitle}</p>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {actions && <div className="banner-actions flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
-          <Art3D module={module} hue={g2} className="-my-4 hidden h-[108px] w-[162px] shrink-0 lg:block print:hidden" />
+          <Art3D module={module} hue={g2} className="-my-6 hidden h-[140px] w-[210px] shrink-0 drop-shadow-[0_18px_24px_rgb(0_0_0/0.25)] lg:block print:hidden" />
         </div>
       </div>
     </div>
@@ -107,9 +106,7 @@ export function Kpi({
   const body = (
     <div className="card group relative h-full overflow-hidden p-4 md:p-5">
       <div className="relative flex items-start gap-3.5">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full md:h-14 md:w-14" style={{ background: `${g2}1a`, color: g2 }}>
-          <Icon name={icon} className="h-6 w-6 md:h-7 md:w-7" />
-        </div>
+        <Icon3D name={icon} c1={th.grad[2]} c2={g2} size={50} />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-medium text-slate-500">{label}</div>
           <div className={`num mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight md:text-[27px] ${negative ? "text-coral" : "text-slate-900"}`}>{value}</div>

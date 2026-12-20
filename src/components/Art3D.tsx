@@ -238,3 +238,137 @@ export function EmptyBox({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** A tower with lit window bands on both visible faces. */
+function Tower({ p, x, y, z, w, d, h, color, lit = "#bfe3ff" }: { p: Proj; x: number; y: number; z: number; w: number; d: number; h: number; color: string; lit?: string }) {
+  const bands: number[] = [];
+  for (let k = z + 10; k < z + h - 8; k += 12) bands.push(k);
+  return (
+    <g>
+      <Box p={p} x={x} y={y} z={z} w={w} d={d} h={h} color={color} />
+      {bands.map((k) => (
+        <g key={k}>
+          <polygon points={pts([p(x + 3, y + d, k), p(x + w - 3, y + d, k), p(x + w - 3, y + d, k + 4), p(x + 3, y + d, k + 4)])} fill={lit} opacity="0.75" />
+          <polygon points={pts([p(x + w, y + 3, k), p(x + w, y + d - 3, k), p(x + w, y + d - 3, k + 4), p(x + w, y + 3, k + 4)])} fill={lit} opacity="0.4" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The big home-page scene: a floating city block with towers, a road with a delivery van,
+ * parcels, coins, map pins and a floating chart panel. Drawn for a dark blue banner.
+ */
+export function Hero3D({ className = "" }: { className?: string }) {
+  const p = iso(280, 236);
+  const road = "#1e2a5a";
+  return (
+    <svg viewBox="0 0 560 420" className={className} aria-hidden fill="none">
+      <defs>
+        <radialGradient id="h3d-glow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#7dd3fc" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#7dd3fc" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="h3d-panel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
+          <stop offset="1" stopColor="#e0e7ff" stopOpacity="0.85" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="280" cy="372" rx="250" ry="44" fill="url(#h3d-glow)" />
+      <g transform="translate(33.6 28.3) scale(0.88)">
+      {/* platform */}
+      <Box p={p} x={-130} y={-130} w={260} d={260} h={20} color="#c7d6ff" />
+      {/* lawn and plaza */}
+      <polygon points={pts([p(-122, 30, 20), p(-40, 30, 20), p(-40, 122, 20), p(-122, 122, 20)])} fill="#86efac" />
+      <polygon points={pts([p(40, -122, 20), p(122, -122, 20), p(122, -40, 20), p(40, -40, 20)])} fill="#e9efff" />
+      {/* road along X with dashes */}
+      <polygon points={pts([p(-130, -14, 20.5), p(130, -14, 20.5), p(130, 14, 20.5), p(-130, 14, 20.5)])} fill={road} />
+      {[-110, -70, -30, 10, 50, 90].map((x) => (
+        <polygon key={x} points={pts([p(x, -1.5, 21), p(x + 20, -1.5, 21), p(x + 20, 1.5, 21), p(x, 1.5, 21)])} fill="#fef3c7" />
+      ))}
+      {/* road along Y */}
+      <polygon points={pts([p(-14, -130, 20.5), p(14, -130, 20.5), p(14, -14, 20.5), p(-14, -14, 20.5)])} fill={road} />
+      {/* back towers */}
+      <Tower p={p} x={-118} y={-118} z={20} w={40} d={40} h={100} color="#3b5bdb" />
+      <Tower p={p} x={-64} y={-120} z={20} w={36} d={36} h={130} color="#4c6ef5" />
+      <Tower p={p} x={-118} y={-62} z={20} w={34} d={34} h={76} color="#5c7cfa" />
+      <Tower p={p} x={-60} y={-66} z={20} w={30} d={30} h={96} color="#7048e8" />
+      {/* towers with spheres (a nod to the city skyline) */}
+      {(() => {
+        const [sx, sy] = p(30, -100, 20);
+        return (
+          <g>
+            <rect x={sx - 3} y={sy - 150} width="6" height="150" fill="#94a3b8" />
+            <Ball cx={sx} cy={sy - 110} r={18} color="#38bdf8" />
+            <Ball cx={sx} cy={sy - 150} r={10} color="#0ea5e9" />
+            <rect x={sx + 22} y={sy - 96} width="4" height="96" fill="#94a3b8" />
+            <Ball cx={sx + 24} cy={sy - 70} r={12} color="#38bdf8" />
+          </g>
+        );
+      })()}
+      {/* right side: warehouse and parcels */}
+      <Box p={p} x={52} y={-112} z={20} w={64} d={58} h={44} color="#f8fafc" />
+      <polygon points={pts([p(52, -112, 64), p(116, -112, 64), p(116, -54, 64), p(52, -54, 64)])} fill="#fb923c" />
+      <polygon points={pts([p(70, -54, 20), p(98, -54, 20), p(98, -54, 46), p(70, -54, 46)])} fill="#334155" />
+      {[[34, 36, 0, "#f59e0b"], [54, 36, 0, "#fb923c"], [34, 56, 0, "#fbbf24"], [44, 44, 18, "#f97316"]].map(([x, y, z, c], i) => (
+        <Box key={i} p={p} x={x as number} y={y as number} z={20 + (z as number)} w={18} d={18} h={18} color={c as string} />
+      ))}
+      {/* lawn trees */}
+      {[[-100, 60], [-70, 90], [-96, 104], [-60, 50]].map(([x, y], i) => {
+        const [sx, sy] = p(x, y, 20);
+        return (
+          <g key={i}>
+            <rect x={sx - 2} y={sy - 14} width="4" height="14" fill="#92400e" />
+            <Ball cx={sx} cy={sy - 22} r={11} color="#22c55e" />
+          </g>
+        );
+      })}
+      {/* delivery van on the road */}
+      <g>
+        <Box p={p} x={40} y={-10} z={24} w={56} d={22} h={28} color="#ffffff" />
+        <Box p={p} x={96} y={-10} z={24} w={18} d={22} h={18} color="#f97316" />
+        <polygon points={pts([p(114, -7, 32), p(114, 9, 32), p(114, 9, 40), p(114, -7, 40)])} fill="#bae6fd" />
+        <polygon points={pts([p(48, 12, 34), p(86, 12, 34), p(86, 12, 44), p(48, 12, 44)])} fill="#f97316" />
+        {[[54, 12], [104, 12]].map(([x, y], i) => { const [sx, sy] = p(x, y, 24); return <g key={i}><circle cx={sx} cy={sy} r="7.5" fill="#0f172a" /><circle cx={sx} cy={sy} r="3" fill="#cbd5e1" /></g>; })}
+      </g>
+      {/* scooter rider on the side road */}
+      {(() => {
+        const [sx, sy] = p(0, -70, 20);
+        return (
+          <g transform={`translate(${sx - 16} ${sy - 30})`}>
+            <circle cx="6" cy="26" r="5" fill="#0f172a" />
+            <circle cx="28" cy="26" r="5" fill="#0f172a" />
+            <path d="M4 22h22l4-12h4l-5 14" stroke="#ef4444" strokeWidth="4" strokeLinecap="round" fill="#ef4444" />
+            <rect x="0" y="4" width="14" height="12" rx="2" fill="#f97316" />
+            <circle cx="20" cy="2" r="5" fill="#fcd9b6" />
+            <path d="M15 1a5 5 0 0 1 10 0z" fill="#facc15" />
+            <path d="M18 8l2 12" stroke="#1e3a8a" strokeWidth="5" strokeLinecap="round" />
+          </g>
+        );
+      })()}
+      {/* coins on the plaza */}
+      {[0, 1, 2, 3, 4, 5].map((i) => { const [sx, sy] = p(30, 104, 20); return <Cyl key={i} cx={sx} cy={sy - i * 7} r={16} h={7} color={GOLD} />; })}
+      {/* pins */}
+      <Pin x={170} y={236} s={1.4} color="#ef4444" />
+      <Pin x={470} y={250} s={1.25} color="#22c55e" />
+      <path d="M170 236 C 230 290, 380 320, 470 250" stroke="#fde68a" strokeWidth="3" strokeDasharray="3 9" strokeLinecap="round" />
+      </g>
+      {/* floating chart panel */}
+      <g className="art-float">
+        <g transform="translate(18 52) skewY(8)">
+          <rect x="6" y="8" width="138" height="92" rx="14" fill="#0b1b3f" opacity="0.25" />
+          <rect width="138" height="92" rx="14" fill="url(#h3d-panel)" />
+          <rect x="14" y="14" width="52" height="7" rx="3.5" fill="#94a3b8" />
+          {[30, 46, 36, 58, 50, 70].map((h, i) => <rect key={i} x={16 + i * 19} y={82 - h} width="11" height={h} rx="3" fill={i === 5 ? "#22c55e" : i % 2 ? "#6366f1" : "#38bdf8"} />)}
+          <path d="M18 56 L40 44 L60 50 L84 30 L104 36 L126 16" stroke="#f59e0b" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+      </g>
+      {/* sparkles */}
+      <path d="M200 40l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#fde68a" />
+      <path d="M520 190l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#fde68a" />
+      <circle cx="60" cy="230" r="5" fill="#a5b4fc" />
+      <circle cx="540" cy="120" r="4" fill="#7dd3fc" />
+    </svg>
+  );
+}

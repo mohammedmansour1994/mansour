@@ -8,8 +8,9 @@ import { EMP_STATUS_LABELS, VEHICLE_STATUS_LABELS } from "@/lib/labels";
 import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
-import { Icon } from "@/components/Icon";
+import { Icon, Icon3D } from "@/components/Icon";
 import { Dots } from "@/components/Illustrations";
+import { Hero3D } from "@/components/Art3D";
 import { PartnerLogo } from "@/components/PartnerLogo";
 import { buildModules } from "@/lib/nav";
 import { unreadCount } from "@/lib/unread";
@@ -246,26 +247,38 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   );
   const kpis = fin && thisMonth ? [
     ...(position ? [{ k: "assets", label: t("إجمالي الأصول"), value: position.assets, icon: "database", c1: "#3b9bff", c2: "#0d5fd6", bg: "#e3efff", spark: assetRun, delta: stepPct(assetRun), href: "/finance/balance-sheet" }] : []),
-    { k: "exp", label: t("إجمالي المصروفات"), value: thisMonth.expense, icon: "wallet", c1: "#3b9bff", c2: "#0d5fd6", bg: "#e6f0ff", spark: last6.map((m) => m.expense), delta: short(pct(fin.map((m) => m.expense), true)), href: "/finance/income-statement", line: "#22c55e" },
-    { k: "profit", label: t("صافي الربح"), value: thisMonth.profit, icon: "perf", c1: "#6d7bff", c2: "#3b4fe0", bg: "#ecebff", spark: last6.map((m) => m.profit), delta: short(pct(fin.map((m) => m.profit))), href: "/finance/income-statement", line: "#8b5cf6" },
+    { k: "exp", label: t("إجمالي المصروفات"), value: thisMonth.expense, icon: "wallet", c1: "#fb923c", c2: "#ea580c", bg: "#e6f0ff", spark: last6.map((m) => m.expense), delta: short(pct(fin.map((m) => m.expense), true)), href: "/finance/income-statement", line: "#22c55e" },
+    { k: "profit", label: t("صافي الربح"), value: thisMonth.profit, icon: "perf", c1: "#a78bfa", c2: "#7c3aed", bg: "#ecebff", spark: last6.map((m) => m.profit), delta: short(pct(fin.map((m) => m.profit))), href: "/finance/income-statement", line: "#8b5cf6" },
     ...(position ? [{ k: "cash", label: t("الرصيد النقدي"), value: position.cashTotal, icon: "cash", c1: "#34d3a6", c2: "#0f9d77", bg: "#e2f8f1", spark: cashRun, delta: stepPct(cashRun), href: "/finance/reports/cash-flow", line: "#14b8a6" }] : []),
   ] : [];
 
   return (
     <div>
-      {/* Welcome over the sky, as in the reference */}
-      <section className="relative mb-5 px-1 pt-2 md:mb-6 md:pt-4">
-        <h1 className="text-[26px] font-black leading-tight text-[#0b1b3f] md:text-[34px]">{t("أهلاً")}{name ? `، ${name}` : ""}!</h1>
-        <p className="mt-1.5 text-[15px] font-medium text-[#0b1b3f] md:text-[17px]">{t("هذه نظرة عامة على وضعك المالي اليوم.")}</p>
-        <p className="mt-2.5 inline-flex flex-wrap items-center gap-x-2.5 text-[13.5px] font-medium text-[#0b1b3f] md:text-[14.5px]">
-          <Icon name="calendar" className="h-[18px] w-[18px]" />
-          <span className="num">{today}</span>
-          <span className="text-slate-400">|</span>
-          <span className="num">{t("توقيت الكويت")}: {kwTime}</span>
-        </p>
+      {/* Welcome banner with the 3D city scene */}
+      <section className="hero-3d rise relative mb-6 overflow-hidden rounded-[30px] px-6 pb-4 pt-7 text-white md:px-10 md:pt-10 lg:min-h-[330px]">
+        <div aria-hidden className="ph-grid pointer-events-none absolute inset-0" />
+        <div aria-hidden className="pointer-events-none absolute -top-24 start-1/3 h-72 w-72 rounded-full bg-sky-400/25 blur-3xl" />
+        <div className="relative grid items-center gap-2 lg:grid-cols-[1fr_minmax(0,560px)]">
+          <div className="pb-4 lg:pb-10">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[12.5px] font-semibold text-sky-100 backdrop-blur">
+              <Icon name="sparkle" className="h-4 w-4 text-amber-300" /> {t("نظام سمو العالمية")}
+            </span>
+            <h1 className="mt-4 text-[30px] font-black leading-[1.15] tracking-tight drop-shadow-[0_4px_14px_rgb(0_0_0/0.3)] md:text-[44px]">{t("أهلاً")}{name ? `، ${name}` : ""}!</h1>
+            <p className="mt-2 max-w-xl text-[15px] font-medium text-blue-100/90 md:text-[17px]">{t("هذه نظرة عامة على وضعك المالي اليوم.")}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 text-[13.5px] font-semibold">
+              <span className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2 backdrop-blur">
+                <Icon name="calendar" className="h-[18px] w-[18px] text-sky-200" />
+                <span className="num">{today}</span>
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2 backdrop-blur">
+                <Icon name="clock" className="h-[18px] w-[18px] text-amber-200" />
+                <span className="num">{t("توقيت الكويت")}: {kwTime}</span>
+              </span>
+            </div>
+          </div>
+          <Hero3D className="-mb-6 -mt-4 w-full max-w-[560px] justify-self-center drop-shadow-[0_30px_40px_rgb(5_10_40/0.45)] lg:-my-10" />
+        </div>
       </section>
-      {/* on phones the skyline sits under the welcome */}
-      <div aria-hidden className="skyline skyline-m -mx-3 -mt-2 mb-4 h-[130px] md:hidden" />
 
       {kpis.length > 0 && (
         <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -274,11 +287,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             return (
               <Link key={x.k} href={x.href} className="ref-card relative block overflow-hidden px-5 pb-3 pt-5 transition hover:-translate-y-0.5">
                 <div className="flex items-center gap-4">
-                  <span className="grid h-[74px] w-[74px] shrink-0 place-items-center rounded-full" style={{ background: x.bg }}>
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl text-white shadow-[0_8px_16px_-6px_rgb(13_95_214/0.6)]" style={{ background: `linear-gradient(145deg, ${x.c1}, ${x.c2})` }}>
-                      <Icon name={x.icon} className="h-7 w-7" strokeWidth={2} />
-                    </span>
-                  </span>
+                  <Icon3D name={x.icon} c1={x.c1} c2={x.c2} size={62} />
                   <div className="min-w-0">
                     <div className="text-[15px] font-semibold text-[#0b1b3f]">{x.label}</div>
                     <div className={`num mt-0.5 whitespace-nowrap text-[28px] font-black leading-tight tracking-tight ${x.value < 0 ? "text-coral" : "text-[#0b1b3f]"}`}>
@@ -352,7 +361,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                 ].map((x) => (
                   <div key={x.l} className="rounded-xl border border-[#e6ecf6] bg-white p-3 shadow-[0_2px_8px_-4px_rgb(15_53_118/0.15)]">
                     <div className="flex items-center gap-2 text-[13px] font-semibold leading-tight text-[#0b1b3f]">
-                      <Icon name={x.icon} className="h-7 w-7 shrink-0" strokeWidth={2} />
+                      <Icon3D name={x.icon} c1={x.c + "aa"} c2={x.c} size={34} />
                       <span style={{ color: "#0b1b3f" }}>{x.l}</span>
                     </div>
                     <div className="num mt-2.5 whitespace-nowrap text-[17px] font-black text-[#0b1b3f]">{x.v}</div>
@@ -408,9 +417,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                   {approvals.slice(0, 3).map((r, i) => (
                     <li key={r.id}>
                       <Link href={`/finance/requests/${r.id}`} className="flex items-center gap-3 py-3 hover:opacity-80">
-                        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-white" style={{ background: ["#8b5cf6", "#22c55e", "#f5a524"][i % 3] }}>
-                          <Icon name={["cart", "documents", "employees"][i % 3]} className="h-6 w-6" />
-                        </span>
+                        <Icon3D name={["cart", "documents", "employees"][i % 3]} c1={["#a78bfa", "#4ade80", "#fbbf24"][i % 3]} c2={["#7c3aed", "#16a34a", "#d97706"][i % 3]} size={46} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[14px] font-bold text-[#0b1b3f]">{t("طلب صرف")} #{r.req_no ?? ""}</span>
                           <span className="num block truncate text-[13px] text-[#0b1b3f]/80">{money(Number(r.amount))} - {dt(r.created_at)}</span>
