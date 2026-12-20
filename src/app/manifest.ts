@@ -18,15 +18,15 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0b5e52",
     categories: ["business", "productivity", "finance"],
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/m/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/m/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/m/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "التشغيل اليومي", short_name: "التشغيل", url: "/operations", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "المالية", short_name: "المالية", url: "/finance", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "الموظفون والسائقون", short_name: "الموظفون", url: "/employees", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "السيارات", short_name: "السيارات", url: "/vehicles", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "التشغيل اليومي", short_name: "التشغيل", url: "/operations", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
+      { name: "المالية", short_name: "المالية", url: "/finance", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
+      { name: "الموظفون والسائقون", short_name: "الموظفون", url: "/employees", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
+      { name: "السيارات", short_name: "السيارات", url: "/vehicles", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

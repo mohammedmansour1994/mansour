@@ -70,7 +70,7 @@ export function InstallApp({ lang }: { lang: "ar" | "en" }) {
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
+      <img src="/icons/m/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1 text-sm leading-6">
         <div className="font-bold">{ar ? "ثبّت تطبيق منصور" : "Install the Mansour app"}</div>
         <div className="text-slate-300">
