@@ -6,7 +6,7 @@ import { PartnerLogo } from "@/components/PartnerLogo";
 import { BrandLockup, DesignerCredit } from "@/components/DesignerMark";
 import { PasswordInput } from "@/components/PasswordInput";
 import { getPublicBranding } from "@/lib/branding";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, History, Lock, Mail, ShieldCheck, UserCheck } from "lucide-react";
 
 const fieldCls =
   "h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-11 pr-4 text-[15px] text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#1a73e8] focus:bg-white focus:ring-4 focus:ring-[#1a73e8]/12";
@@ -70,7 +70,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80] shadow-[0_0_8px_#4ade80]" />
               {t("سمو العالمية لتوصيل الطلبات")}
             </span>
-            <h2 className="rise mt-6 text-[40px] font-extrabold leading-[1.25] xl:text-[46px]">
+            <div className="rise mt-7 text-[12px] font-semibold uppercase tracking-[0.32em] text-[#7cc0ff]"><span dir="ltr">Enterprise Resource Planning</span></div>
+            <h2 className="rise mt-3 text-[40px] font-extrabold leading-[1.25] xl:text-[46px]">
               {t("كل عمليات الشركة")}
               <br />
               <span className="bg-gradient-to-l from-[#7cc0ff] to-[#3aa0ff] bg-clip-text text-transparent">{t("في مكان واحد")}</span>
@@ -194,16 +195,34 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                 </form>
               </details>
 
-              <div className="mt-7 flex items-center justify-center gap-1.5 text-[12px] text-slate-400">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                {t("اتصال آمن ومشفّر")}
+              <div className="mt-7 grid grid-cols-3 gap-2 border-t border-slate-100 pt-5 text-center text-[11.5px] font-medium text-slate-500">
+                {[
+                  { I: Lock, text: t("اتصال مشفّر") },
+                  { I: UserCheck, text: t("صلاحيات حسب الدور") },
+                  { I: History, text: t("سجل تدقيق كامل") },
+                ].map(({ I, text }) => (
+                  <span key={text} className="flex flex-col items-center gap-1.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+                      <I className="h-4 w-4" />
+                    </span>
+                    {text}
+                  </span>
+                ))}
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col items-center gap-2 text-center lg:hidden">
-              <DesignerCredit name={t("محمد منصور")} role={t("مصمم ومطوّر النظام")} />
-              <div className="text-[11px] text-slate-500">© {year} {t("سمو ERP")} · {t("جميع الحقوق محفوظة")}</div>
-            </div>
+            <footer className="mt-8 text-center">
+              <div className="mb-4 flex justify-center lg:hidden">
+                <DesignerCredit name={t("محمد منصور")} role={t("مصمم ومطوّر النظام")} />
+              </div>
+              <div className="text-[12.5px] font-semibold text-slate-600">
+                © {year} {t("سمو ERP")} · {t("جميع الحقوق محفوظة")}
+              </div>
+              <p className="mx-auto mt-1.5 max-w-[400px] text-[11.5px] leading-relaxed text-slate-500">
+                {t("هذا النظام وتصميمه وشيفرته البرمجية ملكية خاصة لمحمد منصور، ومحمية بقوانين حقوق الملكية الفكرية. يُمنع نسخه أو تعديله أو إعادة نشره أو استخدامه دون إذن كتابي مسبق.")}
+              </p>
+              <div className="mt-3 text-[11px] text-slate-400" dir="ltr">Sumou ERP · Kuwait</div>
+            </footer>
           </div>
         </div>
       </main>

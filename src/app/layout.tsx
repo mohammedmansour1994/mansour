@@ -16,6 +16,9 @@ export const metadata: Metadata = {
     apple: [{ url: "/icons/m/apple-touch-icon.png", sizes: "180x180" }],
   },
   formatDetection: { telephone: false },
+  authors: [{ name: "Mohammed Mansour" }],
+  creator: "Mohammed Mansour",
+  other: { copyright: `© ${new Date().getFullYear()} Mohammed Mansour, Mansour Company. All rights reserved.` },
 };
 
 export const viewport: Viewport = {
