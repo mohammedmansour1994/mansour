@@ -1,4 +1,5 @@
-import { signIn, forgotPassword } from "./actions";
+import { signIn, forgotPassword, forgotEmail } from "./actions";
+import { newCaptcha } from "@/lib/captcha";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Icon, Icon3D } from "@/components/Icon";
 import { Hero3D } from "@/components/Art3D";
@@ -7,7 +8,7 @@ import { PartnerLogo } from "@/components/PartnerLogo";
 import { BrandLockup, DesignerCredit } from "@/components/DesignerMark";
 import { PasswordInput } from "@/components/PasswordInput";
 import { getPublicBranding } from "@/lib/branding";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, History, Lock, Mail, UserCheck } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, History, Lock, Mail, RefreshCw, ShieldCheck, UserCheck, UserRound } from "lucide-react";
 
 const fieldCls =
   "h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-11 pr-4 text-[15px] text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#1a73e8] focus:bg-white focus:ring-4 focus:ring-[#1a73e8]/12";
@@ -18,6 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const brand = await getPublicBranding();
   const sp = await searchParams;
   const year = new Date().getFullYear();
+  const cap = newCaptcha();
   const features = [
     { icon: "finance", title: t("المالية والمحاسبة"), c1: "#60a5fa", c2: "#1d4ed8" },
     { icon: "employees", title: t("الموارد البشرية"), c1: "#c084fc", c2: "#7c3aed" },
@@ -167,19 +169,50 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               {sp.error && alert(false, t("البريد أو كلمة المرور غير صحيحة."))}
               {sp.disabled && alert(false, t("هذا الحساب معطّل. تواصل مع الإدارة."))}
               {sp.sent && alert(true, t("إن كان البريد مسجلاً، وصلك رابط لتعيين كلمة المرور."))}
+              {sp.captcha && alert(false, t("لم يتم التحقق من الصور. اختر كل الصور المطلوبة ثم حاول مرة أخرى."))}
+              {typeof sp.hint === "string" && alert(true, `${t("البريد المسجّل لهذا الحساب:")} ${sp.hint}`)}
+              {sp.nohint && alert(false, t("لم نجد حساباً بهذا الاسم. تواصل مع مدير النظام."))}
 
               <form action={signIn} className="space-y-5">
                 <label className="block">
-                  <span className="mb-2 block text-[13.5px] font-semibold text-slate-700">{t("البريد الإلكتروني")}</span>
+                  <span className="mb-2 block text-[13.5px] font-semibold text-slate-700">{t("البريد الإلكتروني أو اسم المستخدم")}</span>
                   <span className="relative block">
-                    <Mail aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto h-[18px] w-[18px] text-slate-400" />
-                    <input name="email" type="email" required dir="ltr" autoComplete="email" placeholder="name@company.com" className={fieldCls} />
+                    <UserRound aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto h-[18px] w-[18px] text-slate-400" />
+                    <input name="login" type="text" required dir="ltr" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="name@company.com" className={fieldCls} />
                   </span>
                 </label>
                 <label className="block">
                   <span className="mb-2 block text-[13.5px] font-semibold text-slate-700">{t("كلمة المرور")}</span>
                   <PasswordInput className={fieldCls} showLabel={t("إظهار كلمة المرور")} hideLabel={t("إخفاء كلمة المرور")} />
                 </label>
+                <fieldset className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 text-[13px] font-semibold text-slate-700">
+                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>
+                        {t("أنا لست روبوت: اختر كل صور")} <b className="text-[#1a73e8]">{lang === "en" ? cap.prompt.en : cap.prompt.ar}</b>
+                      </span>
+                    </span>
+                    <a href="/login" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-white hover:text-slate-700" title={t("صور أخرى")} aria-label={t("صور أخرى")}>
+                      <RefreshCw className="h-4 w-4" />
+                    </a>
+                  </div>
+                  <input type="hidden" name="captcha" value={cap.token} />
+                  <div className="grid grid-cols-3 gap-2">
+                    {cap.tiles.map((src, i) => (
+                      <label key={i} className="relative cursor-pointer">
+                        <input type="checkbox" name="cap" value={i} className="peer sr-only" aria-label={`${i + 1}`} />
+                        <span className="grid aspect-[4/3] place-items-center rounded-lg border border-slate-200 bg-white transition hover:border-slate-300 peer-checked:border-[#1a73e8] peer-checked:bg-[#1a73e8]/10 peer-checked:ring-2 peer-checked:ring-[#1a73e8]/40 peer-focus-visible:ring-2 peer-focus-visible:ring-[#1a73e8]/50">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={src} alt="" className="h-12 w-12 select-none" draggable={false} />
+                        </span>
+                        <span className="pointer-events-none absolute end-1.5 top-1.5 hidden h-5 w-5 place-items-center rounded-full bg-[#1a73e8] text-white shadow peer-checked:grid">
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
                 <SubmitButton className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1a73e8] to-[#2c8af5] text-[15.5px] font-bold text-white shadow-[0_10px_24px_-10px_rgb(26_115_232/0.9)] transition hover:from-[#155fc4] hover:to-[#1a73e8] active:scale-[.99] disabled:opacity-60">
                   {t("تسجيل الدخول")}
                   <Arrow className="h-[18px] w-[18px]" />
@@ -199,6 +232,23 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                   </span>
                   <SubmitButton className="h-11 w-full rounded-xl border border-[#1a73e8] font-semibold text-[#1a73e8] transition hover:bg-[#1a73e8]/5">
                     {t("أرسل رابط التعيين")}
+                  </SubmitButton>
+                </form>
+              </details>
+
+              <details className="group/u mt-3 rounded-xl border border-slate-200 bg-slate-50/60 text-sm open:bg-white">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold text-[#1a73e8] [&::-webkit-details-marker]:hidden">
+                  {t("نسيت البريد الإلكتروني أو اسم المستخدم؟")}
+                  <Icon name="down" className="h-4 w-4 transition group-open/u:rotate-180" />
+                </summary>
+                <form action={forgotEmail} className="space-y-3 px-4 pb-4">
+                  <p className="text-[13px] text-slate-500">{t("اكتب اسم المستخدم وسنعرض لك البريد المسجّل بشكل مخفي جزئياً. إن نسيت اسم المستخدم، ادخل ببريدك الإلكتروني مباشرة أو تواصل مع مدير النظام.")}</p>
+                  <span className="relative block">
+                    <UserRound aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto h-[18px] w-[18px] text-slate-400" />
+                    <input name="username" type="text" required dir="ltr" autoCapitalize="none" spellCheck={false} placeholder="username" className={fieldCls} />
+                  </span>
+                  <SubmitButton className="h-11 w-full rounded-xl border border-[#1a73e8] font-semibold text-[#1a73e8] transition hover:bg-[#1a73e8]/5">
+                    {t("أظهر بريدي")}
                   </SubmitButton>
                 </form>
               </details>

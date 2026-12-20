@@ -3,13 +3,22 @@
 import { siteUrl } from "@/lib/site-url";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { checkCaptcha } from "@/lib/captcha";
 
+/** Sign in with an email or a username, after the picture check. */
 export async function signIn(fd: FormData) {
+  if (!checkCaptcha(String(fd.get("captcha") ?? ""), fd.getAll("cap").map(String))) redirect("/login?captcha=1");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: String(fd.get("email") ?? "").trim(),
-    password: String(fd.get("password") ?? ""),
-  });
+  const login = String(fd.get("login") ?? fd.get("email") ?? "").trim();
+  const password = String(fd.get("password") ?? "");
+  let email = login;
+  if (!login.includes("@")) {
+    // a username: the database returns the account email only when the password is right
+    const { data } = await supabase.rpc("login_email", { p_login: login, p_password: password });
+    if (!data) redirect("/login?error=1");
+    email = String(data);
+  }
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) redirect("/login?error=1");
   redirect("/");
 }
@@ -23,4 +32,12 @@ export async function forgotPassword(fd: FormData) {
     });
   }
   redirect("/login?sent=1");
+}
+
+/** "Forgot your email?": shows the masked email behind a username. */
+export async function forgotEmail(fd: FormData) {
+  const supabase = await createClient();
+  const username = String(fd.get("username") ?? "").trim();
+  const { data } = username ? await supabase.rpc("login_hint", { p_username: username }) : { data: null };
+  redirect(data ? `/login?hint=${encodeURIComponent(String(data))}` : "/login?nohint=1");
 }

@@ -72,6 +72,18 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
             <label className="block text-sm md:col-span-2">
               <span className="mb-1 block text-slate-500" dir="ltr">{u.email}</span>
               <input name="full_name" defaultValue={u.full_name ?? ""} disabled={!canEdit} className={inputCls} />
+              {"username" in u && (
+                <input
+                  name="username"
+                  defaultValue={u.username ?? ""}
+                  disabled={!canEdit}
+                  dir="ltr"
+                  pattern="[A-Za-z0-9._\-]{3,32}"
+                  placeholder={t("اسم المستخدم للدخول (اختياري)")}
+                  title={t("3 إلى 32 حرفاً إنجليزياً أو رقماً أو . _ -")}
+                  className={`${inputCls} mt-2`}
+                />
+              )}
             </label>
             <label className="block text-sm">
               <span className="mb-1 block text-slate-600">{t("الدور")}</span>

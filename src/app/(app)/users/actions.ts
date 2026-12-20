@@ -48,8 +48,14 @@ export async function updateUser(fd: FormData) {
   const is_active = fd.get("is_active") === "on";
   const companies = fd.getAll("companies").map(String);
   if (id === ctx.profile.id && !is_active) redirect("/users?error=" + encodeURIComponent("لا يمكنك تعطيل حسابك"));
-  const { error } = await supabase.from("profiles").update({ role, is_active, full_name: String(fd.get("full_name") ?? "") || null }).eq("id", id);
-  if (error) redirect("/users?error=" + encodeURIComponent(error.message));
+  const patch: Record<string, unknown> = { role, is_active, full_name: String(fd.get("full_name") ?? "") || null };
+  if (fd.has("username")) patch.username = String(fd.get("username") ?? "").trim() || null;
+  const { error } = await supabase.from("profiles").update(patch).eq("id", id);
+  if (error)
+    redirect(
+      "/users?error=" +
+        encodeURIComponent(error.code === "23505" ? "اسم المستخدم مستخدم لحساب آخر" : error.code === "23514" ? "اسم المستخدم: 3 إلى 32 حرفاً إنجليزياً أو رقماً أو . _ -" : error.message),
+    );
   await supabase.from("user_companies").delete().eq("user_id", id);
   if (companies.length) await supabase.from("user_companies").insert(companies.map((company_id) => ({ user_id: id, company_id })));
   revalidatePath("/users");
