@@ -6,7 +6,7 @@ import {
   CircleDollarSign, Bell, Search, Menu, X, LogOut, Languages, Download, ChevronDown, ChevronLeft, ChevronRight,
   ArrowUpRight, ArrowDownRight, Plus, Filter, CheckCircle2, Clock, XCircle, Undo2, Send, FileCheck2,
   Camera, Sun, Moon, Printer, BarChart3, Handshake, HandCoins, ArrowLeftRight, FileSpreadsheet, Presentation, Inbox, Paperclip, Gavel, Palette, LayoutGrid, Settings, LifeBuoy, Sparkles, Route, Upload,
-  House, MessageSquareText, CircleQuestionMark, ShoppingCart, Truck, ClipboardCheck, Database, CalendarDays, MonitorCog, NotebookTabs, Boxes, Banknote, CircleCheckBig, FileInput, FileOutput, ChartLine, ChartColumnIncreasing, Calculator,
+  House, MessageSquareText, CircleQuestionMark, ShoppingCart, Truck, ClipboardCheck, Database, CalendarDays, MonitorCog, NotebookTabs, Boxes, Banknote, CircleCheckBig, FileInput, FileOutput, ChartLine, ChartColumnIncreasing, Calculator, Bot, Cpu, Mail,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
   plus: Plus, filter: Filter, ok: CheckCircle2, clock: Clock, bad: XCircle, undo: Undo2, send: Send, post: FileCheck2,
   camera: Camera, sun: Sun, moon: Moon, print: Printer, reports: BarChart3, party: Handshake, request: HandCoins,
   cashflow: ArrowLeftRight, sheet: FileSpreadsheet, board: Presentation, inbox: Inbox, attach: Paperclip, fine: Gavel, palette: Palette, settings: Settings, help: LifeBuoy, apps: LayoutGrid, sparkle: Sparkles, route: Route, upload: Upload,
-  home: House, chat: MessageSquareText, helpc: CircleQuestionMark, cart: ShoppingCart, truck: Truck, approve: ClipboardCheck, database: Database, calendar: CalendarDays, controlling: MonitorCog, ledger: NotebookTabs, assets: Boxes, cash: Banknote, check: CircleCheckBig, payable: FileOutput, receivable: FileInput, trend: ChartLine, perf: ChartColumnIncreasing, bank: Landmark, calc: Calculator,
+  home: House, chat: MessageSquareText, helpc: CircleQuestionMark, cart: ShoppingCart, truck: Truck, approve: ClipboardCheck, database: Database, calendar: CalendarDays, controlling: MonitorCog, ledger: NotebookTabs, assets: Boxes, cash: Banknote, check: CircleCheckBig, payable: FileOutput, receivable: FileInput, trend: ChartLine, perf: ChartColumnIncreasing, bank: Landmark, calc: Calculator, ai: Bot, it: Cpu, mail: Mail,
 };
 
 export function Icon({ name, className = "h-5 w-5", strokeWidth = 1.8 }: { name: string; className?: string; strokeWidth?: number }) {

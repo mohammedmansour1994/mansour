@@ -8,6 +8,7 @@ import { Icon, Icon3D } from "./Icon";
 import { Logo } from "./Logo";
 import { Avatar } from "./Avatar";
 import { BrandLockup, DesignerCredit } from "./DesignerMark";
+import { NotificationBell } from "./NotificationBell";
 
 export type { NavItem, NavSection, NavModule } from "@/lib/nav";
 
@@ -178,14 +179,7 @@ export function Shell({
             <Link href="/search" className="grid h-10 w-10 place-items-center rounded-full text-[#0a2350] hover:bg-white/50 md:hidden" aria-label={labels.search}>
               <Icon name="search" className="h-[22px] w-[22px]" />
             </Link>
-            <Link href="/notifications" className="relative grid h-11 w-11 place-items-center rounded-full text-[#0a2350] hover:bg-white/50" aria-label={labels.alerts} title={labels.alerts}>
-              <Icon name="bell" className="h-[25px] w-[25px]" />
-              {alerts > 0 && (
-                <span className="absolute end-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ef3b4f] px-1 text-[10.5px] font-bold text-white ring-2 ring-white/80">
-                  {alerts > 99 ? "99+" : alerts}
-                </span>
-              )}
-            </Link>
+            <NotificationBell initial={alerts} label={labels.alerts} lang={lang} />
             <Link href="/finance/requests" className="hidden h-11 w-11 place-items-center rounded-full text-[#0a2350] hover:bg-white/50 sm:grid" aria-label={labels.chat} title={labels.chat}>
               <Icon name="chat" className="h-[25px] w-[25px]" />
             </Link>

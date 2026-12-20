@@ -27,6 +27,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // The side menu, in the order of the reference design; each entry opens the matching part of the system.
   const side: SideItem[] = [
     { href: "/", label: t("الرئيسية"), icon: "home", match: ["/"] },
+    { href: "/ai", label: t("الموظفون الأذكياء"), icon: "ai", match: ["/ai"] },
     ...when(fin, [
       { href: "/finance", label: t("المالية"), icon: "calc", chevron: true, match: ["/finance/expense", "/finance/periods", "/finance/income-statement", "/finance/balance-sheet", "/finance/trial-balance", "/finance/profitability", "/finance/employee-txn"] },
       { href: "/finance/budget", label: t("الرقابة والموازنة"), icon: "controlling", chevron: true, match: ["/finance/budget"] },

@@ -437,3 +437,15 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
 @media (prefers-reduced-motion: reduce) {
   a:hover .i3d, .card:hover .i3d, .ref-card:hover .i3d { transform: none; }
 }
+
+/* the bell swings gently while there are unread notifications */
+@keyframes bell {
+  0%, 70%, 100% { transform: rotate(0); }
+  75% { transform: rotate(14deg); }
+  80% { transform: rotate(-12deg); }
+  85% { transform: rotate(8deg); }
+  90% { transform: rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-\[bell_2\.4s_ease-in-out_infinite\] { animation: none !important; }
+}
