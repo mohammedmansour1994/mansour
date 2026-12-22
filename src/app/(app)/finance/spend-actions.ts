@@ -6,15 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx, requireCap } from "@/lib/auth";
 import { isFile, uploadFile } from "@/lib/storage";
 import { EMP_TXN } from "@/lib/spend";
+import { parseNum } from "@/lib/num";
 
 const s = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
   return v === "" ? null : v;
 };
-const n = (fd: FormData, k: string) => {
-  const v = Number(String(fd.get(k) ?? "").replace(/,/g, ""));
-  return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : 0;
-};
+const n = (fd: FormData, k: string) => parseNum(fd.get(k));
 const back = (path: string, msg: string, kind: "error" | "ok" = "error"): never =>
   redirect(`${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(msg)}`);
 
@@ -178,6 +176,36 @@ export async function issueReceiptVoucher(fd: FormData) {
     p_cost_center: s(fd, "cost_center_id"),
   });
   if (error) back("/finance/vouchers/receipt", error.message);
+  try {
+    await saveFiles(supabase, company!, "voucher", data as string, fd.getAll("files"));
+  } catch (e) {
+    back(`/finance/vouchers/${data}`, (e as Error).message);
+  }
+  revalidatePath("/finance", "layout");
+  redirect(`/finance/vouchers/${data}?ok=1`);
+}
+
+/** Payment voucher without a spend request (general manager only; the database checks it). */
+export async function issueDirectPayment(fd: FormData) {
+  const ctx = await getCtx();
+  if (ctx.profile.role !== "gm") back("/finance/requests/new", "سند الصرف المباشر للمدير العام فقط. قدّم طلب صرف");
+  const supabase = await createClient();
+  const company = s(fd, "company_id");
+  const { data, error } = await supabase.rpc("pv_direct", {
+    p_company: company,
+    p_date: s(fd, "voucher_date"),
+    p_amount: n(fd, "amount"),
+    p_method: s(fd, "method") ?? "cash",
+    p_cash_account: s(fd, "cash_account_id"),
+    p_counter_account: s(fd, "counter_account_id"),
+    p_employee: s(fd, "employee_id"),
+    p_party: s(fd, "party_id"),
+    p_payee: s(fd, "payee_name"),
+    p_description: s(fd, "description"),
+    p_reference: s(fd, "reference"),
+    p_cost_center: s(fd, "cost_center_id"),
+  });
+  if (error) back("/finance/vouchers/payment", error.message);
   try {
     await saveFiles(supabase, company!, "voucher", data as string, fd.getAll("files"));
   } catch (e) {

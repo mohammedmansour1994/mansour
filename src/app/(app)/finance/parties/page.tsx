@@ -28,6 +28,7 @@ export default async function PartiesPage({ searchParams }: PageProps<"/finance/
     iban: p.iban ?? "",
     status: p.is_active ? "active" : "inactive",
     ledger: ctx.has("ledger.view") ? t("كشف الحساب") : "",
+    invoice: t("إضافة فاتورة"),
   }));
   const kinds = Object.fromEntries(
     Object.entries(PARTY_KINDS).map(([k, v]) => [k, { label: t(v), tone: ({ supplier: "blue", platform: "violet", customer: "green", landlord: "amber" } as const)[k as "supplier"] ?? ("slate" as const) }]),
@@ -36,7 +37,7 @@ export default async function PartiesPage({ searchParams }: PageProps<"/finance/
 
   return (
     <div>
-      <PageHeader module="finance" icon="party" title={t("الأطراف: الموردون والمنصات والعملاء")} subtitle={t("الجهات التي تُسجَّل عليها الذمم الدائنة والمدينة")} />
+      <PageHeader module="finance" icon="party" title={t("العملاء والموردون والمنصات")} subtitle={t("الجهات التي تُسجَّل عليها الذمم الدائنة والمدينة")} />
       <Flash ok={sp1(sp, "ok") || undefined} error={sp1(sp, "error") || undefined} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi module="finance" icon="party" label={t("إجمالي الأطراف")} value={rows.length} />
@@ -46,7 +47,7 @@ export default async function PartiesPage({ searchParams }: PageProps<"/finance/
       </div>
       {canEdit && (
         <form action={saveParty}>
-          <Card title={t("إضافة طرف جديد")}>
+          <Card title={t("إضافة عميل أو مورد")}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Field label={t("الاسم") + " *"}><input name="name" required className={inputCls} /></Field>
               <Field label={t("الاسم بالإنجليزية")}><input name="name_en" dir="ltr" className={inputCls} /></Field>
@@ -85,6 +86,7 @@ export default async function PartiesPage({ searchParams }: PageProps<"/finance/
           { key: "cr", label: t("السجل التجاري"), type: "ltr" },
           { key: "iban", label: t("رقم الآيبان"), type: "ltr" },
           ...(ctx.has("ledger.view") ? [{ key: "ledger", label: t("الحساب"), href: "/finance/ledgers/party/{id}" }] : []),
+          ...(ctx.can("finance", "create") ? [{ key: "invoice", label: t("فاتورة"), href: "/finance/invoices/new?party={id}" }] : []),
         ]}
         filters={[{ key: "kind", label: t("النوع"), options: Object.entries(PARTY_KINDS).map(([value, l]) => ({ value, label: t(l) })) }]}
       />

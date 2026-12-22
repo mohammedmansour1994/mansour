@@ -6,7 +6,7 @@ import { openCompany } from "@/app/select-company/actions";
 import { SubmitButton } from "./SubmitButton";
 import { CompanyLogo } from "./CompanyLogo";
 
-type Table = "employees" | "journal_entries" | "vouchers" | "payment_requests" | "driver_groups" | "vehicles";
+type Table = "employees" | "journal_entries" | "vouchers" | "payment_requests" | "driver_groups" | "vehicles" | "invoices";
 
 /** A link (from a notification, say) to a record of another company: offer to open that company. Otherwise "not found". */
 export async function RecordElsewhere({ table, id, back }: { table: Table; id: string; back: string }) {

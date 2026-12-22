@@ -61,7 +61,7 @@ export default async function ReceiptPage({ searchParams }: PageProps<"/finance/
               </select>
             </Field>
             <Field label={t("الجهة (لحسابات المنصات والعملاء)")}>
-              <select name="party_id" className={inputCls}>
+              <select name="party_id" defaultValue={sp1(sp, "party")} className={inputCls}>
                 <option value="">—</option>
                 {o.parties.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
               </select>

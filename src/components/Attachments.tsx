@@ -15,7 +15,7 @@ export async function Attachments({
   canDelete,
   title,
 }: {
-  entityType: "payment_request" | "voucher" | "journal_entry";
+  entityType: "payment_request" | "voucher" | "journal_entry" | "invoice";
   entityIds: { type: string; id: string }[];
   companyId: string;
   back: string;

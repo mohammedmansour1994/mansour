@@ -57,6 +57,7 @@ export default async function VouchersPage({ searchParams }: PageProps<"/finance
           ctx.has("voucher.issue") && (
             <>
               <ButtonLink href="/finance/requests?tab=pay" variant="secondary" icon="send">{t("سند صرف من طلب معتمد")}</ButtonLink>
+              {ctx.profile.role === "gm" && <ButtonLink href="/finance/vouchers/payment" icon="dn">{t("سند صرف جديد")}</ButtonLink>}
               <ButtonLink href="/finance/vouchers/receipt" icon="plus">{t("سند قبض جديد")}</ButtonLink>
             </>
           )

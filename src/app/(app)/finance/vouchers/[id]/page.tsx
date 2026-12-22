@@ -20,10 +20,11 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
   const { data: v } = await supabase.from("vouchers").select("*").eq("id", id).maybeSingle();
   if (!v) return <RecordElsewhere table="vouchers" id={id} back={`/finance/vouchers/${id}`} />;
-  const [gl, { data: req }, { data: entry }] = await Promise.all([
+  const [gl, { data: req }, { data: entry }, { data: inv }] = await Promise.all([
     loadGl(supabase),
     v.request_id ? supabase.from("payment_requests").select("id, req_no, requested_by, reviewed_by, approved_by, final_approved_by, submitted_at, reviewed_at, approved_at, final_approved_at").eq("id", v.request_id).maybeSingle() : Promise.resolve({ data: null }),
     v.entry_id ? supabase.from("journal_entries").select("id, entry_no").eq("id", v.entry_id).maybeSingle() : Promise.resolve({ data: null }),
+    v.invoice_id ? supabase.from("invoices").select("id, serial, reference").eq("id", v.invoice_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const ids = [v.issued_by, v.cancelled_by, req?.requested_by, req?.reviewed_by, req?.approved_by, req?.final_approved_by].filter(Boolean) as string[];
   const names = await peopleNames(supabase, ids);
@@ -32,7 +33,13 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
   const company = ctx.companies.find((c) => c.id === v.company_id);
   const pay = v.type === "payment";
   const cancelled = v.status === "cancelled";
-  const signatures = pay
+  const signatures = pay && !req
+    ? [
+        [t("أصدر السند"), who(v.issued_by), dt(v.issued_at)],
+        [t("أمين الصندوق"), "", ""],
+        [t("توقيع المستلم"), "", ""],
+      ]
+    : pay
     ? [
         [t("مقدم الطلب"), who(req?.requested_by), dt(req?.submitted_at)],
         [t("المراجع المالي"), who(req?.reviewed_by), dt(req?.reviewed_at)],
@@ -94,12 +101,14 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
             [pay ? t("من حساب") : t("إلى حساب"), `${gl.byId.get(v.cash_account_id)?.code} · ${accLabel(gl.byId.get(v.cash_account_id), lang)}`],
             [t("الحساب المقابل"), `${gl.byId.get(v.counter_account_id)?.code} · ${accLabel(gl.byId.get(v.counter_account_id), lang)}`],
             ...(req ? [[t("طلب الصرف"), req.req_no]] : []),
+            ...(inv ? [[t("الفاتورة"), inv.reference || inv.serial]] : []),
             ...(entry ? [[t("القيد المحاسبي"), `#${entry.entry_no}`]] : []),
           ].map(([k, val]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-dashed border-slate-200 pb-2">
               <dt className="text-slate-500">{k}</dt>
               <dd className="text-end font-medium text-slate-800">
                 {k === t("طلب الصرف") && req ? <Link href={`/finance/requests/${req.id}`} className="text-brand hover:underline">{val}</Link>
+                  : k === t("الفاتورة") && inv ? <Link href={`/finance/invoices/${inv.id}`} className="text-brand hover:underline">{val}</Link>
                   : k === t("القيد المحاسبي") && entry ? <Link href={`/finance/journal/${entry.id}`} className="text-brand hover:underline">{val}</Link>
                   : val}
               </dd>
@@ -107,7 +116,7 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
           ))}
         </dl>
 
-        <div className={`mt-10 grid gap-4 ${pay ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-3"}`}>
+        <div className={`mt-10 grid gap-4 ${pay && req ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-3"}`}>
           {signatures.map(([role, name, when]) => (
             <div key={role} className="text-center">
               <div className="flex h-14 items-end justify-center border-b border-slate-300 pb-1 text-sm font-medium text-slate-800">{name}</div>

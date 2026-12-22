@@ -1,0 +1,188 @@
+"use client";
+
+import { useCallback, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { createInvoice } from "@/app/(app)/finance/invoices/actions";
+import { parseNum } from "@/lib/num";
+import { ScanUpload, type ScanLabels } from "./ScanUpload";
+import { Icon } from "./Icon";
+
+type Opt = { value: string; label: string };
+type Dir = "purchase" | "sales";
+const cls =
+  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10";
+const pad = (n: number) => String(n).padStart(2, "0");
+
+function F({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={`block ${className}`}>
+      <span className="mb-1.5 block text-[13px] font-medium text-slate-600">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function InvoiceForm({
+  parties, accounts, months, years, initial, today, canAddParty, scan, L,
+}: {
+  parties: Opt[];
+  /** Expense accounts for invoices we owe, revenue accounts for invoices owed to us. `match` is the platform the account is for. */
+  accounts: Record<Dir, (Opt & { match?: string })[]>;
+  months: string[];
+  years: number[];
+  initial: { direction: Dir; year: number; month: number; party: string };
+  today: string;
+  canAddParty: boolean;
+  scan: ScanLabels;
+  L: Record<string, string>;
+}) {
+  const [dir, setDir] = useState<Dir>(initial.direction);
+  const [year, setYear] = useState(initial.year);
+  const [month, setMonth] = useState(initial.month);
+  const [party, setParty] = useState(initial.party);
+  const [account, setAccount] = useState<string | null>(null);
+  const [postChoice, setPost] = useState<boolean | null>(null);
+  const [pickedDate, setDate] = useState<string | null>(null);
+  const [useLines, setUseLines] = useState(false);
+  const [lines, setLines] = useState([{ k: 1, d: "", q: "1", p: "" }]);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  const onBusy = useCallback((b: boolean) => setUploading(b), []);
+
+  const ym = `${year}-${pad(month)}`;
+  const date = pickedDate ?? (today.startsWith(ym) ? today : `${ym}-${pad(new Date(year, month, 0).getDate())}`);
+  // Old invoices are normally only kept for reference; this year's also go to the books.
+  const post = postChoice ?? year === Number(today.slice(0, 4));
+  const partyName = parties.find((p) => p.value === party)?.label ?? "";
+  const acc = account ?? accounts[dir].find((a) => a.match && a.match === partyName)?.value ?? "";
+  const total = lines.reduce((s, l) => s + Math.round(parseNum(l.q) * parseNum(l.p) * 1000) / 1000, 0);
+  const setLine = (k: number, p: Partial<(typeof lines)[number]>) => setLines((all) => all.map((l) => (l.k === k ? { ...l, ...p } : l)));
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    setError("");
+    start(async () => {
+      const r = await createInvoice(fd);
+      if (r?.error) {
+        setError(r.error);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+  }
+
+  const choice = (d: Dir, title: string, hint: string, icon: string) => (
+    <label className={`flex flex-1 cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 transition focus-within:ring-4 focus-within:ring-brand/20 ${dir === d ? "border-brand bg-brand-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+      <input type="radio" name="direction" value={d} checked={dir === d} onChange={() => { setDir(d); setAccount(null); }} className="sr-only" />
+      <Icon name={icon} className={`h-6 w-6 shrink-0 ${dir === d ? "text-brand" : "text-slate-400"}`} />
+      <span>
+        <span className="block text-sm font-bold text-slate-900">{title}</span>
+        <span className="block text-xs text-slate-500">{hint}</span>
+      </span>
+    </label>
+  );
+
+  return (
+    <form onSubmit={submit}>
+      {error && (
+        <div role="alert" className="mb-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <Icon name="bad" className="h-4 w-4 shrink-0" /> {error}
+        </div>
+      )}
+      <section className="card mb-6 p-5 md:p-6">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+          {choice("purchase", L.purchase, L.purchaseHint, "dn")}
+          {choice("sales", L.sales, L.salesHint, "up")}
+        </div>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <F label={dir === "sales" ? L.customer : L.supplier} className="col-span-2">
+            <select name="party_id" required value={party} onChange={(e) => { setParty(e.target.value); setAccount(null); }} className={cls}>
+              <option value="">{L.choose}</option>
+              {canAddParty && <option value="new">＋ {L.newParty}</option>}
+              {parties.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+            </select>
+          </F>
+          <F label={L.month}>
+            <select value={month} onChange={(e) => setMonth(Number(e.target.value))} className={cls}>
+              {months.map((m, i) => <option key={m} value={i + 1}>{i + 1} · {m}</option>)}
+            </select>
+          </F>
+          <F label={L.year}>
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))} className={cls}>
+              {years.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </F>
+          <input type="hidden" name="period" value={`${ym}-01`} />
+          {party === "new" && (
+            <>
+              <F label={L.newName} className="col-span-2"><input name="new_party" required className={cls} /></F>
+              <F label={L.phone} className="col-span-2"><input name="new_phone" type="tel" dir="ltr" className={cls} /></F>
+            </>
+          )}
+          {!useLines && (
+            <F label={L.amount} className="col-span-2">
+              <input name="amount" required inputMode="decimal" placeholder="0.000" className={`${cls} num text-lg font-semibold`} />
+            </F>
+          )}
+          <F label={L.reference}><input name="reference" dir="ltr" className={cls} /></F>
+          <F label={L.date}><input type="date" name="invoice_date" required value={date} onChange={(e) => setDate(e.target.value || null)} className={cls} /></F>
+          <F label={L.description} className="col-span-2"><input name="description" className={cls} /></F>
+          <F label={L.due}><input type="date" name="due_date" className={cls} /></F>
+        </div>
+
+        <label className="mt-5 flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" checked={useLines} onChange={(e) => setUseLines(e.target.checked)} className="h-4 w-4" /> {L.useLines}
+        </label>
+        {useLines && (
+          <div className="mt-3 rounded-2xl border border-slate-200 p-3">
+            {lines.map((l) => (
+              <div key={l.k} className="mb-2 grid grid-cols-[1fr_1fr_2.5rem] gap-2 md:grid-cols-[1fr_7rem_9rem_2.5rem]">
+                <input name="line_desc" required aria-label={L.item} placeholder={L.item} value={l.d} onChange={(e) => setLine(l.k, { d: e.target.value })} className={`${cls} col-span-3 md:col-span-1`} />
+                <input name="line_qty" required inputMode="decimal" aria-label={L.qty} placeholder={L.qty} value={l.q} onChange={(e) => setLine(l.k, { q: e.target.value })} className={`${cls} num`} />
+                <input name="line_price" required inputMode="decimal" aria-label={L.price} placeholder={L.price} value={l.p} onChange={(e) => setLine(l.k, { p: e.target.value })} className={`${cls} num`} />
+                <button type="button" disabled={lines.length === 1} aria-label={L.remove} onClick={() => setLines((a) => a.filter((x) => x.k !== l.k))} className="grid h-11 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30">
+                  <Icon name="close" className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <button type="button" onClick={() => setLines((a) => [...a, { k: Math.max(...a.map((x) => x.k)) + 1, d: "", q: "1", p: "" }])} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-brand hover:bg-brand-50">
+                <Icon name="plus" className="h-4 w-4" /> {L.addLine}
+              </button>
+              <div className="num text-lg font-bold text-slate-900">{L.total}: {total.toLocaleString("en-US", { maximumFractionDigits: 3 })}</div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="card mb-6 p-5 md:p-6">
+        <h2 className="mb-3 text-[16px] font-semibold text-slate-800">{L.scan}</h2>
+        <ScanUpload labels={scan} onBusy={onBusy} />
+      </section>
+
+      <section className="card mb-6 p-5 md:p-6">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" name="post" value="1" checked={post} onChange={(e) => setPost(e.target.checked)} className="mt-1 h-5 w-5" />
+          <span>
+            <span className="block text-sm font-bold text-slate-900">{L.post}</span>
+            <span className="block text-xs leading-relaxed text-slate-500">{L.postHint}</span>
+          </span>
+        </label>
+        {post && (
+          <F label={dir === "sales" ? L.revenueAccount : L.expenseAccount} className="mt-4 max-w-md">
+            <select name="account_id" required value={acc} onChange={(e) => setAccount(e.target.value)} className={cls}>
+              <option value="">{L.choose}</option>
+              {accounts[dir].map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
+          </F>
+        )}
+      </section>
+
+      <div className="flex justify-end">
+        <button disabled={pending || uploading} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-8 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-50 sm:w-auto">
+          {uploading ? scan.busy : pending ? L.saving : L.save}
+        </button>
+      </div>
+    </form>
+  );
+}
