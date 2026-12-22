@@ -40,12 +40,13 @@ export default async function StatementPage({ params, searchParams }: PageProps<
 
   const dim = kind === "employee" ? "employee_id" : "party_id";
   const [{ data: tot }, { data: lines }] = await Promise.all([
-    supabase.rpc("subledger_totals", { p_kind: kind, p_company: null, p_from: from, p_to: to }),
+    supabase.rpc("subledger_totals", { p_kind: kind, p_company: ctx.company?.id ?? null, p_from: from, p_to: to }),
     supabase
       .from("journal_lines")
       .select("id, debit, credit, description, line_no, journal_entries!inner(id, entry_no, entry_date, description, status, source, reference), gl_accounts!inner(code, name_ar, name_en, subledger)")
       .eq(dim, id)
       .eq("gl_accounts.subledger", kind)
+      .eq("journal_entries.company_id", ctx.company?.id ?? "")
       .in("journal_entries.status", ["posted", "reversed"])
       .gte("journal_entries.entry_date", from)
       .lte("journal_entries.entry_date", to)

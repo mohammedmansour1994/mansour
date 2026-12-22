@@ -2,14 +2,20 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config";
+import { COMPANY_COOKIE, companyFetch, isCompanyId } from "./company-scope";
 
-/** Supabase client acting as the signed-in user (row-level security applies). */
-export async function createClient() {
+/**
+ * Supabase client acting as the signed-in user (row-level security applies), kept inside the
+ * company the person chose. `allCompanies` is for the few screens about the companies themselves.
+ */
+export async function createClient(opts: { allCompanies?: boolean } = {}) {
   const cookieStore = await cookies();
+  const company = cookieStore.get(COMPANY_COOKIE)?.value;
   return createServerClient(
     SUPABASE_URL,
     SUPABASE_ANON_KEY,
     {
+      ...(!opts.allCompanies && isCompanyId(company) ? { global: { fetch: companyFetch(company) } } : {}),
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -29,16 +35,16 @@ export async function createClient() {
 }
 
 /**
- * Admin client (service role). Server-only, bypasses RLS.
+ * Admin client (service role). Server-only, bypasses RLS. Pass a company to keep it inside that company.
  * Used ONLY for inviting users, after checking the caller's permission.
  */
 export const hasAdminKey = () => Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 
-export function createAdminClient() {
+export function createAdminClient(companyId?: string) {
   if (!hasAdminKey()) throw new Error("NO_SERVICE_ROLE_KEY");
   return createPlainClient(
     SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY!.trim(),
-    { auth: { persistSession: false, autoRefreshToken: false } },
+    { auth: { persistSession: false, autoRefreshToken: false }, ...(companyId ? { global: { fetch: companyFetch(companyId) } } : {}) },
   );
 }

@@ -89,25 +89,35 @@ export async function collectAlerts(supabase: SupabaseClient, all = false): Prom
   return out.sort((a, b) => a.days - b.days);
 }
 
+/** Active users with one of `roles` who may open the company (the general manager opens all of them). */
+export async function companyPeople(supabase: SupabaseClient, roles: string[], companyId: string) {
+  const [{ data: people }, { data: links }] = await Promise.all([
+    supabase.from("profiles").select("id, email, role").in("role", roles).eq("is_active", true),
+    supabase.from("user_companies").select("user_id").eq("company_id", companyId),
+  ]);
+  const allowed = new Set((links ?? []).map((l) => l.user_id as string));
+  return ((people ?? []) as { id: string; email: string | null; role: string }[]).filter((p) => p.role === "gm" || allowed.has(p.id));
+}
+
 /** People who receive the alerts: managers and HR in the system, plus the extra addresses saved in settings. */
-export async function alertRecipients(supabase: SupabaseClient) {
-  const [{ data: profiles }, { data: extra }] = await Promise.all([
-    supabase.from("profiles").select("id, email, role, is_active").in("role", ["gm", "hr", "sys_admin"]).eq("is_active", true),
+export async function alertRecipients(supabase: SupabaseClient, companyId: string) {
+  const [profiles, { data: extra }] = await Promise.all([
+    companyPeople(supabase, ["gm", "hr", "sys_admin"], companyId),
     supabase.from("alert_emails").select("email"),
   ]);
   const emails = new Set<string>();
-  for (const p of profiles ?? []) if (p.email) emails.add(p.email.toLowerCase());
+  for (const p of profiles) if (p.email) emails.add(p.email.toLowerCase());
   for (const e of extra ?? []) emails.add(String(e.email).toLowerCase());
   for (const e of (process.env.ALERT_EMAILS ?? "").split(/[,;\s]+/)) if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) emails.add(e.toLowerCase());
-  return { userIds: (profiles ?? []).map((p) => p.id as string), emails: [...emails] };
+  return { userIds: profiles.map((p) => p.id), emails: [...emails] };
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const when = (days: number) => (days < 0 ? `منتهي منذ ${-days} يوم` : days === 0 ? "ينتهي اليوم" : days === 1 ? "ينتهي غداً" : `بعد ${days} يوم`);
 
-export function alertEmail(items: AlertItem[], siteUrl: string) {
+export function alertEmail(items: AlertItem[], siteUrl: string, company: string) {
   const expired = items.filter((i) => i.days < 0).length;
-  const subject = `شركة منصور · ${items.length} ${items.length === 1 ? "مستند" : "مستندات"} ${expired ? `(${expired} منتهية) ` : ""}تحتاج تجديد`;
+  const subject = `${company} · ${items.length} ${items.length === 1 ? "مستند" : "مستندات"} ${expired ? `(${expired} منتهية) ` : ""}تحتاج تجديد`;
   const rows = items
     .map(
       (i) => `<tr>
@@ -122,7 +132,7 @@ export function alertEmail(items: AlertItem[], siteUrl: string) {
   const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#f4f5fb;font-family:Tahoma,Arial,sans-serif">
 <div style="max-width:720px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e5e7f5">
 <div style="background:linear-gradient(90deg,#0a0c2b,#1b1863);color:#fff;padding:20px 24px">
-<div style="font-size:20px;font-weight:800">شركة منصور</div>
+<div style="font-size:20px;font-weight:800">${esc(company)}</div>
 <div style="font-size:13px;color:#c7d2fe">تنبيه انتهاء المستندات والإقامات والرخص</div>
 </div>
 <div style="padding:20px 24px">
@@ -152,20 +162,20 @@ export async function sendEmail(to: string[], subject: string, html: string, tex
   return { ok: true as const };
 }
 
-/** Collect, notify in the app, and email. Used by the daily cron and by the "send now" button. */
-export async function runAlerts(supabase: SupabaseClient, siteUrl: string, opts: { all?: boolean; onlyTo?: string[] } = {}) {
+/** Collect, notify in the app, and email, for one company (`supabase` must be kept inside it). Used by the daily cron and by the "send now" button. */
+export async function runAlerts(supabase: SupabaseClient, company: { id: string; name: string }, siteUrl: string, opts: { all?: boolean; onlyTo?: string[] } = {}) {
   const items = await collectAlerts(supabase, opts.all);
-  const { userIds, emails } = await alertRecipients(supabase);
+  const { userIds, emails } = await alertRecipients(supabase, company.id);
   const to = opts.onlyTo?.length ? opts.onlyTo : emails;
   if (items.length === 0) return { items: 0, sent: 0, to: to.length, error: null as string | null };
   if (!opts.onlyTo) {
     const notes = userIds.flatMap((u) =>
-      items.slice(0, 50).map((i) => ({ user_id: u, title: `${i.what}: ${i.who}`, body: `${i.date} · ${when(i.days)}`, link: i.link })),
+      items.slice(0, 50).map((i) => ({ user_id: u, title: `${i.what}: ${i.who}`, body: `${company.name} · ${i.date} · ${when(i.days)}`, link: i.link })),
     );
     if (notes.length) await supabase.from("notifications").insert(notes);
   }
   if (to.length === 0) return { items: items.length, sent: 0, to: 0, error: "NO_RECIPIENTS" };
-  const mail = alertEmail(items, siteUrl);
+  const mail = alertEmail(items, siteUrl, company.name);
   // one message per person, so addresses are not shared between recipients
   let sent = 0;
   let error: string | null = null;

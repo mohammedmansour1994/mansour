@@ -62,19 +62,28 @@ export function DesignerCredit({
  * The company logo: the Mansour "M" route mark (same as the app icon) beside the name
  * «شركة منصور» and "MANSOUR COMPANY" in spaced capitals. Drawn for dark backgrounds.
  */
-export function BrandLockup({ name = "شركة منصور", product = "", className = "", size = "md" }: { name?: string; product?: string; className?: string; size?: "sm" | "md" }) {
+export function BrandLockup({ name = "شركة منصور", product = "", className = "", size = "md", logo, sub }: { name?: string; product?: string; className?: string; size?: "sm" | "md"; logo?: string | null; sub?: string }) {
   const sm = size === "sm";
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <Logo className={`${sm ? "h-10 w-10" : "h-12 w-12"} shrink-0 drop-shadow-[0_6px_12px_rgb(0_0_0/0.35)]`} />
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt="" className={`${sm ? "h-10 w-10" : "h-12 w-12"} shrink-0 rounded-xl object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.35)]`} />
+      ) : (
+        <Logo className={`${sm ? "h-10 w-10" : "h-12 w-12"} shrink-0 drop-shadow-[0_6px_12px_rgb(0_0_0/0.35)]`} />
+      )}
       <span className="flex flex-col leading-none">
-        <span className={`font-black tracking-tight text-white ${sm ? "text-[19px]" : "text-[24px]"}`}>
+        <span className={`font-black tracking-tight text-white ${sm ? (sub ? "text-[14.5px] leading-tight" : "text-[19px]") : "text-[24px]"}`}>
           {name}
           {product && <span className="ms-1.5 text-amber-300">{product}</span>}
         </span>
-        <span className={`mt-1 font-bold uppercase text-amber-200/90 ${sm ? "text-[8.5px] tracking-[0.28em]" : "text-[10px] tracking-[0.32em]"}`} dir="ltr">
-          Mansour Company
-        </span>
+        {sub ? (
+          <span className="mt-1.5 text-[9.5px] font-semibold text-amber-200/90">{sub}</span>
+        ) : (
+          <span className={`mt-1 font-bold uppercase text-amber-200/90 ${sm ? "text-[8.5px] tracking-[0.28em]" : "text-[10px] tracking-[0.32em]"}`} dir="ltr">
+            Mansour Company
+          </span>
+        )}
       </span>
     </span>
   );

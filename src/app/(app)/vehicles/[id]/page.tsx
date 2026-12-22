@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { formOptions } from "@/lib/options";
@@ -41,7 +41,7 @@ export default async function VehiclePage({ params, searchParams }: PageProps<"/
     .select("*, employees!vehicles_current_driver_id_fkey(id, full_name_ar, phone)")
     .eq("id", id)
     .maybeSingle();
-  if (!v) notFound();
+  if (!v) return <RecordElsewhere table="vehicles" id={id} back={`/vehicles/${id}`} />;
 
   const [{ data: photos }, { data: history }, { data: drivers }, opts] = await Promise.all([
     supabase.from("vehicle_photos").select("*").eq("vehicle_id", id).order("taken_at", { ascending: false }).limit(60),

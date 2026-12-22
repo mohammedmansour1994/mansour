@@ -1212,4 +1212,11 @@ export const EN: Record<string, string> = {
   "الموافقات": "Approvals",
   "المساعدة والإعدادات": "Help & settings",
   "الأفضل في التوصيل": "The best in delivery",
+  "تغيير الشركة": "Switch company",
+  "اختر الشركة": "Choose a company",
+  "كل شركة لها بياناتها وتقاريرها المنفصلة": "Each company has its own separate data and reports",
+  "مفتوحة الآن": "Open now",
+  "هذا السجل تابع لشركة أخرى": "This record belongs to another company",
+  "افتح الشركة واعرض السجل": "Open the company and show the record",
+  "مستندات هذه الشركة تظهر بعد الدخول إليها من «تغيير الشركة».": "This company's documents appear after you open it from “Switch company”.",
 };

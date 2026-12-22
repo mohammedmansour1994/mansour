@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { formOptions } from "@/lib/options";
@@ -17,7 +17,7 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: g } = await supabase.from("driver_groups").select("*").eq("id", id).maybeSingle();
-  if (!g) notFound();
+  if (!g) return <RecordElsewhere table="driver_groups" id={id} back={`/groups/${id}`} />;
 
   const [{ data: drivers }, { data: sup }, { data: others }, opts] = await Promise.all([
     supabase.from("employees").select("id, full_name_ar, phone, status, talabat_account, keeta_account").eq("group_id", id).order("full_name_ar"),

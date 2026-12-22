@@ -1,9 +1,11 @@
 "use server";
 
 import { siteUrl } from "@/lib/site-url";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { checkCaptcha } from "@/lib/captcha";
+import { COMPANY_COOKIE } from "@/lib/supabase/company-scope";
 
 /** Sign in with an email or a username, after the picture check. */
 export async function signIn(fd: FormData) {
@@ -20,7 +22,9 @@ export async function signIn(fd: FormData) {
   }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) redirect("/login?error=1");
-  redirect("/");
+  // every sign-in starts by choosing the company
+  (await cookies()).delete(COMPANY_COOKIE);
+  redirect("/select-company");
 }
 
 export async function forgotPassword(fd: FormData) {

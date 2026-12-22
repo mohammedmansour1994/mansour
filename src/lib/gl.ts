@@ -136,7 +136,7 @@ export function lastMonths(n: number, endYm?: string) {
 /** Company filter from the URL: a company id, or null for "all my companies". */
 export function pickCompany(sp: Record<string, string | string[] | undefined>, companies: { id: string }[]) {
   const c = typeof sp.company === "string" ? sp.company : "";
-  return companies.some((x) => x.id === c) ? c : null;
+  return companies.some((x) => x.id === c) ? c : companies.length === 1 ? companies[0].id : null;
 }
 
 type Gl = Awaited<ReturnType<typeof loadGl>>;

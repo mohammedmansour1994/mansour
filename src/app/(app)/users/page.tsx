@@ -55,8 +55,8 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
             <fieldset className="text-sm md:col-span-2">
               <legend className="mb-1 text-slate-600">{t("الشركات المسموحة")}</legend>
               <div className="flex flex-wrap gap-4">
-                {ctx.companies.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2"><input type="checkbox" name="companies" value={c.id} defaultChecked={c.is_parent} />{c.name}</label>
+                {ctx.allCompanies.map((c) => (
+                  <label key={c.id} className="flex items-center gap-2"><input type="checkbox" name="companies" value={c.id} defaultChecked={c.id === ctx.company?.id} />{c.name}</label>
                 ))}
               </div>
             </fieldset>
@@ -97,7 +97,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
                 <Badge tone="indigo">{t("كل الشركات")}</Badge>
               ) : (
                 <div className="flex flex-wrap gap-3">
-                  {ctx.companies.map((c) => (
+                  {ctx.allCompanies.map((c) => (
                     <label key={c.id} className="flex items-center gap-1"><input type="checkbox" name="companies" value={c.id} disabled={!canEdit} defaultChecked={userCompanies.get(u.id)?.has(c.id)} />{c.name}</label>
                   ))}
                 </div>

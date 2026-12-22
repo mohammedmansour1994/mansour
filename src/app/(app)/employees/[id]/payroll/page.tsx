@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -26,7 +26,7 @@ export default async function PayrollPage({ params, searchParams }: PageProps<"/
     .select("*")
     .eq("id", id)
     .maybeSingle();
-  if (!emp) notFound();
+  if (!emp) return <RecordElsewhere table="employees" id={id} back={`/employees/${id}/payroll`} />;
 
   const [{ data: months, error: mErr }, { data: leaves }] = await Promise.all([
     supabase.from("salary_months").select("*").eq("employee_id", id).order("month", { ascending: false }).limit(240),

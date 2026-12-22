@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { formOptions } from "@/lib/options";
@@ -35,7 +35,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
     .select("*, companies(name), driver_groups!employees_group_fk(id, name, supervisor_id)")
     .eq("id", id)
     .maybeSingle();
-  if (!emp) notFound();
+  if (!emp) return <RecordElsewhere table="employees" id={id} back={`/employees/${id}`} />;
 
   const group = emp.driver_groups as { id: string; name: string; supervisor_id: string | null } | null;
   const [{ data: supervisor }, { data: vehicle }, { data: history }, opts] = await Promise.all([

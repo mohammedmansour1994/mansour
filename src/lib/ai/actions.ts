@@ -1,7 +1,9 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient, hasAdminKey } from "@/lib/supabase/server";
-import { sendEmail } from "@/lib/alerts";
+import { companyPeople, sendEmail } from "@/lib/alerts";
+
+export type Co = { id: string; name: string };
 import type { AgentId } from "./agents";
 import { agentById } from "./agents";
 
@@ -18,33 +20,32 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const validEmail = (e: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
 
 /** Keep a record of what the AI employees did. Silently skipped if the log table is not there yet. */
-export async function logActivity(row: { agent: AgentId; kind: string; summary: string; details?: unknown; actor?: string | null }) {
+export async function logActivity(row: { agent: AgentId; kind: string; summary: string; details?: Record<string, unknown>; company: Co | null; actor?: string | null }) {
   if (!hasAdminKey()) return;
   try {
-    await createAdminClient().from("ai_activity").insert({ agent: row.agent, kind: row.kind, summary: row.summary.slice(0, 2000), details: row.details ?? null, actor: row.actor ?? null });
+    await createAdminClient().from("ai_activity").insert({ agent: row.agent, kind: row.kind, summary: row.summary.slice(0, 2000), details: { ...row.details, company_id: row.company?.id ?? null }, actor: row.actor ?? null });
   } catch {
     /* table missing: the log is optional */
   }
 }
 
-/** In-app notification to every active user with one of `roles` (and/or to given user ids). */
-export async function notifyRoles(agent: AgentId, roles: string[], userIds: string[], title: string, body: string, link?: string | null) {
+/** In-app notification to every active user of the company with one of `roles` (and/or to given user ids). */
+export async function notifyRoles(company: Co | null, agent: AgentId, roles: string[], userIds: string[], title: string, body: string, link?: string | null) {
   if (!hasAdminKey()) return { ok: false, error: "NO_SERVICE_ROLE_KEY", sent: 0 };
   const admin = createAdminClient();
   const ids = new Set(userIds);
-  if (roles.length) {
-    const { data } = await admin.from("profiles").select("id").in("role", roles).eq("is_active", true);
-    for (const p of data ?? []) ids.add(p.id);
+  if (roles.length && company) {
+    for (const p of await companyPeople(admin, roles, company.id)) ids.add(p.id);
   }
   if (!ids.size) return { ok: false, error: "NO_RECIPIENTS", sent: 0 };
   const a = agentById(agent)!;
-  const rows = [...ids].map((u) => ({ user_id: u, title: `🤖 ${a.name}: ${title}`.slice(0, 300), body: body.slice(0, 2000), link: link && link.startsWith("/") ? link : "/ai" }));
+  const rows = [...ids].map((u) => ({ user_id: u, title: `🤖 ${a.name}: ${title}`.slice(0, 300), body: `${company ? `${company.name}\n` : ""}${body}`.slice(0, 2000), link: link && link.startsWith("/") ? link : "/ai" }));
   const { error } = await admin.from("notifications").insert(rows);
   if (error) return { ok: false, error: error.message, sent: 0 };
   return { ok: true, sent: rows.length };
 }
 
-export function agentEmailHtml(agent: AgentId, subject: string, body: string, siteUrl: string) {
+export function agentEmailHtml(agent: AgentId, subject: string, body: string, siteUrl: string, company: string) {
   const a = agentById(agent)!;
   const paras = esc(body)
     .split(/\n{2,}/)
@@ -53,7 +54,7 @@ export function agentEmailHtml(agent: AgentId, subject: string, body: string, si
   return `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;background:#f4f5fb;font-family:Tahoma,Arial,sans-serif">
 <div style="max-width:680px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #e5e7f5">
 <div style="background:linear-gradient(90deg,#0a0c2b,${a.c2});color:#fff;padding:20px 24px">
-<div style="font-size:20px;font-weight:800">شركة منصور</div>
+<div style="font-size:20px;font-weight:800">${esc(company)}</div>
 <div style="font-size:13px;color:#e0e7ff">${esc(a.name)} · ${esc(a.title)} (مساعد ذكي)</div>
 </div>
 <div style="padding:22px 24px;color:#0d1033;font-size:15px">
@@ -106,15 +107,15 @@ export function agentAddress(agent: AgentId) {
   return `${a.nameEn.toLowerCase()}@${domain}`;
 }
 
-export async function sendAgentEmail(agent: AgentId, to: string[], subject: string, body: string, siteUrl: string) {
-  const html = agentEmailHtml(agent, subject, body, siteUrl);
+export async function sendAgentEmail(agent: AgentId, to: string[], subject: string, body: string, siteUrl: string, company: string) {
+  const html = agentEmailHtml(agent, subject, body, siteUrl, company);
   const addr = agentAddress(agent);
   const a = agentById(agent)!;
   const from = addr ? `${a.nameEn} · Mansour Company <${addr}>` : undefined;
   let sent = 0;
   let error: string | null = null;
   for (const rcpt of to.slice(0, 100)) {
-    const r = await sendEmail([rcpt], `شركة منصور · ${subject}`, html, body, from);
+    const r = await sendEmail([rcpt], `${company} · ${subject}`, html, body, from);
     if (r.ok) sent++;
     else error = r.error;
   }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -58,7 +58,7 @@ export default async function EmployeeFilePage({ params }: PageProps<"/employees
     .select("*, companies(name), driver_groups!employees_group_fk(name, platform)")
     .eq("id", id)
     .maybeSingle();
-  if (!emp) notFound();
+  if (!emp) return <RecordElsewhere table="employees" id={id} back={`/employees/${id}/file`} />;
 
   const canDocs = ctx.can("documents", "view");
   const [{ data: docsRaw }, { data: vehicle }] = await Promise.all([

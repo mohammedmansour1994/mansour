@@ -4,6 +4,7 @@ import { unreadCount } from "@/lib/unread";
 import { ROLE_LABELS } from "@/lib/labels";
 import { buildModules } from "@/lib/nav";
 import { getBranding } from "@/lib/branding";
+import { splitCompanyName } from "@/lib/company-brand";
 import { Shell, type SideItem } from "@/components/Shell";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,6 +49,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     { href: "/settings", label: t("الإعدادات"), icon: "settings", match: ["/settings", "/users", "/companies", "/import", "/notifications", "/search"] },
   ];
 
+  const companyName = ctx.company ? (lang === "en" ? ctx.company.name_en || ctx.company.name : ctx.company.name) : t("شركة منصور");
+  const [shortName, activity] = splitCompanyName(companyName);
+
   return (
     <Shell
       modules={buildModules(ctx, t)}
@@ -55,14 +59,16 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       lang={lang}
       theme={theme}
       alerts={unread ?? 0}
-      brandLogo={branding.parentLogo}
+      brandLogo={(ctx.company ? branding.companyLogo.get(ctx.company.id) : null) ?? (ctx.company?.is_parent === false ? null : branding.parentLogo)}
+      company={{ name: shortName, sub: activity, canSwitch: ctx.allCompanies.length > 1 }}
       user={{ name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: t(ROLE_LABELS[ctx.profile.role]) }}
       labels={{
         print: t("طباعة"),
         printedOn: t("تاريخ الطباعة"),
-        brand: t("شركة منصور"),
+        brand: companyName,
+        switchCompany: t("تغيير الشركة"),
         tagline: t("منصة إدارة موارد المؤسسة"),
-        company: t("شركة منصور"),
+        company: t("منصة إدارة موارد المؤسسة"),
         designer: t("محمد منصور"),
         designerRole: t("مصمم ومطوّر النظام"),
         rights: t("جميع الحقوق محفوظة"),
@@ -78,7 +84,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         modules: t("أقسام النظام"),
         status: t("حالة النظام: يعمل بشكل طبيعي"),
         home: t("الرئيسية"),
-        brandShort: t("شركة منصور"),
+        brandShort: shortName,
         slogan1: t("توصيل أسرع."),
         slogan2: t("إدارة أذكى."),
         brandTag: t("الأفضل في التوصيل"),

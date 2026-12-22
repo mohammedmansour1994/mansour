@@ -1,7 +1,9 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { COMPANY_COOKIE } from "@/lib/supabase/company-scope";
 
 export type Module = "hr" | "operations" | "fleet" | "finance" | "documents" | "admin";
 export type Action = "view" | "create" | "edit" | "delete";
@@ -34,18 +36,22 @@ export type Cap =
 
 export type Ctx = {
   profile: Profile;
+  /** The company the person is working in, as a list of one (empty when they have none). */
   companies: Company[];
+  company: Company | null;
+  /** Every company the person may open. */
+  allCompanies: Company[];
   can: (module: Module, action: Action) => boolean;
   /** Fine-grained capability (role default + per-user override). The database enforces the same rules. */
   has: (cap: Cap) => boolean;
 };
 
 /**
- * The signed-in user's profile, visible companies and permission check.
+ * The signed-in user's profile, companies and permission check, before a company is chosen.
  * The UI uses `can` to hide buttons; the database (RLS) enforces the same rules.
  */
-export const getCtx = cache(async (): Promise<Ctx> => {
-  const supabase = await createClient();
+export const getUserCtx = cache(async (): Promise<Ctx> => {
+  const supabase = await createClient({ allCompanies: true });
   const { data: claims } = await supabase.auth.getClaims();
   const uid = claims?.claims?.sub;
   if (!uid) redirect("/login");
@@ -80,7 +86,17 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   }
   const has = (cap: Cap) => profile.role === "gm" || caps.has(cap);
 
-  return { profile: profile as Profile, companies: (companies ?? []) as Company[], can, has };
+  const all = (companies ?? []) as Company[];
+  const chosen = (await cookies()).get(COMPANY_COOKIE)?.value;
+  const company = all.find((c) => c.id === chosen) ?? (all.length === 1 ? all[0] : null);
+  return { profile: profile as Profile, companies: company ? [company] : [], company, allCompanies: all, can, has };
+});
+
+/** The same, inside the chosen company. Without a choice the person is sent to choose one. */
+export const getCtx = cache(async (): Promise<Ctx> => {
+  const ctx = await getUserCtx();
+  if (!ctx.company && ctx.allCompanies.length) redirect("/select-company");
+  return ctx;
 });
 
 /** Use at the top of a page or server action. */

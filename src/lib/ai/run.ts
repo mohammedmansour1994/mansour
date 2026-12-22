@@ -5,7 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Ctx } from "@/lib/auth";
 import { agentById, type AgentId } from "./agents";
 import * as D from "./data";
-import { AGENT_AUDIENCE, logActivity, notifyRoles, resolveEmails, sendAgentEmail } from "./actions";
+import { companyPeople } from "@/lib/alerts";
+import { AGENT_AUDIENCE, logActivity, notifyRoles, resolveEmails, sendAgentEmail, type Co } from "./actions";
 
 export const AI_MODEL = "claude-opus-5-5";
 export const hasAiKey = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
@@ -38,7 +39,7 @@ const json = (x: unknown) => JSON.stringify(x);
 const str = { type: "string" } as const;
 
 /** Every tool the AI employees can use, built for one caller. */
-function buildTools(sb: SupabaseClient, agent: AgentId, opts: { allowActions: boolean; actorId: string | null; siteUrl: string }) {
+function buildTools(sb: SupabaseClient, agent: AgentId, opts: { allowActions: boolean; actorId: string | null; siteUrl: string; company: Co | null }) {
   const t = {
     search_employees: betaTool({
       name: "search_employees",
@@ -178,8 +179,8 @@ function buildTools(sb: SupabaseClient, agent: AgentId, opts: { allowActions: bo
       },
       run: async (a) => {
         if (!opts.allowActions) return json({ error: "This person is not allowed to send notifications from this AI employee." });
-        const r = await notifyRoles(agent, a.roles, [], a.title, a.body, a.link);
-        await logActivity({ agent, kind: "notification", summary: `${a.title} → ${a.roles.join(", ")}`, details: { ...a, result: r }, actor: opts.actorId });
+        const r = await notifyRoles(opts.company, agent, a.roles, [], a.title, a.body, a.link);
+        await logActivity({ agent, kind: "notification", summary: `${a.title} → ${a.roles.join(", ")}`, details: { ...a, result: r }, company: opts.company, actor: opts.actorId });
         return json(r);
       },
     }),
@@ -197,8 +198,8 @@ function buildTools(sb: SupabaseClient, agent: AgentId, opts: { allowActions: bo
         if (!opts.allowActions) return json({ error: "This person is not allowed to send emails from this AI employee." });
         const { emails, without_email_or_unknown } = await resolveEmails(sb, a);
         if (!emails.length) return json({ error: "No valid recipient email found in the system.", without_email_or_unknown });
-        const r = await sendAgentEmail(agent, emails, a.subject, a.body, opts.siteUrl);
-        await logActivity({ agent, kind: "email", summary: `${a.subject} → ${emails.length}`, details: { to: emails, subject: a.subject, result: r }, actor: opts.actorId });
+        const r = await sendAgentEmail(agent, emails, a.subject, a.body, opts.siteUrl, opts.company?.name ?? "شركة منصور");
+        await logActivity({ agent, kind: "email", summary: `${a.subject} → ${emails.length}`, details: { to: emails, subject: a.subject, result: r }, company: opts.company, actor: opts.actorId });
         return json({ ...r, without_email_or_unknown });
       },
     }),
@@ -214,7 +215,7 @@ function buildTools(sb: SupabaseClient, agent: AgentId, opts: { allowActions: bo
   return [...pick[agent], "send_notification" as const, "send_email" as const].map((k) => t[k]);
 }
 
-const SYSTEM_GUIDE = `نظام شركة منصور: نظام إدارة لشركة توصيل في الكويت (سائقون على منصات طلبات وكيتا). أقسامه:
+const SYSTEM_GUIDE = `نظام إدارة لشركات توصيل، لكل شركة بياناتها المنفصلة في الكويت (سائقون على منصات طلبات وكيتا). أقسامه:
 - الموارد البشرية: /employees (الموظفون والسائقون)، /employees/new، /payroll (الرواتب الشهرية)، /documents (المستندات وتواريخ الانتهاء)، /company-file.
 - التشغيل: /operations/daily (السجل اليومي)، /operations/report (التقرير اليومي وتسليم الكاش)، /operations/performance، /groups (المجموعات والمشرفون).
 - الأسطول: /vehicles، /vehicles/new.
@@ -230,9 +231,9 @@ const PERSONA: Record<AgentId, string> = {
   operations: "أنت مسؤول التشغيل: الطلبات اليومية لكل منصة، أداء السائقين والمجموعات، السائقون الذين لم تُسجّل لهم يومية، السيارات المتوقفة أو بدون سائق، والكاش مع السائقين. اقترح إجراءات عملية لرفع عدد الطلبات.",
 };
 
-export function systemPrompt(agent: AgentId, who: { name: string; role: string }, lang: "ar" | "en") {
+export function systemPrompt(agent: AgentId, who: { name: string; role: string }, lang: "ar" | "en", company: string) {
   const a = agentById(agent)!;
-  return `أنت "${a.name}"، ${a.title} الذكي في نظام شركة منصور. أنت موظف ذكاء اصطناعي تعمل داخل النظام.
+  return `أنت "${a.name}"، ${a.title} الذكي في ${company}. كل البيانات التي تراها تخص هذه الشركة وحدها. أنت موظف ذكاء اصطناعي تعمل داخل النظام.
 ${PERSONA[agent]}
 
 ${SYSTEM_GUIDE}
@@ -264,8 +265,8 @@ export async function chat(sb: SupabaseClient, ctx: Ctx, agent: AgentId, history
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     cache_control: { type: "ephemeral" },
-    system: `${systemPrompt(agent, { name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: ctx.profile.role }, lang)}\nالتاريخ اليوم في الكويت: ${today}.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`,
-    tools: buildTools(sb, agent, { allowActions: !opts.noActions && canAct(ctx, agent), actorId: ctx.profile.id, siteUrl }),
+    system: `${systemPrompt(agent, { name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: ctx.profile.role }, lang, ctx.company?.name ?? "شركة منصور")}\nالتاريخ اليوم في الكويت: ${today}.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`,
+    tools: buildTools(sb, agent, { allowActions: !opts.noActions && canAct(ctx, agent), actorId: ctx.profile.id, siteUrl, company: ctx.company }),
     messages,
   });
   if (final.stop_reason === "refusal") return "عذراً، لا أستطيع المساعدة في هذا الطلب.";
@@ -278,7 +279,7 @@ export async function chat(sb: SupabaseClient, ctx: Ctx, agent: AgentId, history
 }
 
 /** The morning review: each AI employee looks at its area and writes a short report with the actions needed. */
-export async function dailyReview(admin: SupabaseClient, agent: AgentId, facts: unknown) {
+export async function dailyReview(company: Co, agent: AgentId, facts: unknown) {
   const client = new Anthropic();
   const a = agentById(agent)!;
   const msg = await client.messages.create({
@@ -300,7 +301,7 @@ export async function dailyReview(admin: SupabaseClient, agent: AgentId, facts: 
         },
       },
     },
-    system: `${systemPrompt(agent, { name: "المراجعة اليومية الآلية", role: "system" }, "ar")}
+    system: `${systemPrompt(agent, { name: "المراجعة اليومية الآلية", role: "system" }, "ar", company.name)}
 
 مهمتك الآن: مراجعتك الصباحية اليومية. اقرأ بيانات قسمك أدناه واكتب تقريراً قصيراً للإدارة: ما الذي يحتاج تصرفاً اليوم، ومن المسؤول، وما الإجراء المقترح. لا تذكر روابط في هذا التقرير.`,
     messages: [{ role: "user", content: `بيانات اليوم (${D.kuwaitToday()}) لقسم ${a.title}:\n${JSON.stringify(facts).slice(0, 60000)}` }],
@@ -330,23 +331,23 @@ export async function gatherFacts(admin: SupabaseClient, agent: AgentId) {
   }
 }
 
-/** Run the morning review for every AI employee: report in the app and by email to its managers. */
-export async function runDailyReviews(admin: SupabaseClient, siteUrl: string, only?: AgentId[]) {
+/** Run the morning review of one company for every AI employee (`admin` must be kept inside the company): report in the app and by email to its managers. */
+export async function runDailyReviews(admin: SupabaseClient, company: Co, siteUrl: string, only?: AgentId[]) {
   const ids: AgentId[] = only?.length ? only : ["hr", "operations", "accounts", "finance", "it"];
   // all five in parallel, so the whole review fits in one function run
   const entries = await Promise.all(
     ids.map(async (id) => {
       try {
         const facts = await gatherFacts(admin, id);
-        const r = await dailyReview(admin, id, facts);
+        const r = await dailyReview(company, id, facts);
         const roles = AGENT_AUDIENCE[id];
-        const notif = await notifyRoles(id, roles, [], r.title, r.report, "/ai?agent=" + id);
-        const { data: profs } = await admin.from("profiles").select("email").in("role", roles).eq("is_active", true);
-        const to = [...new Set((profs ?? []).map((p) => String(p.email ?? "").toLowerCase()).filter((e) => e.includes("@")))];
-        const mail = to.length ? await sendAgentEmail(id, to, `${r.urgent ? "⚠️ " : ""}${r.title}`, r.report, siteUrl) : { sent: 0, of: 0, error: "NO_RECIPIENTS" };
-        await logActivity({ agent: id, kind: "daily_review", summary: r.title, details: { report: r.report, urgent: r.urgent, notif, mail } });
+        const notif = await notifyRoles(company, id, roles, [], r.title, r.report, "/ai?agent=" + id);
+        const profs = await companyPeople(admin, roles, company.id);
+        const to = [...new Set(profs.map((p) => String(p.email ?? "").toLowerCase()).filter((e) => e.includes("@")))];
+        const mail = to.length ? await sendAgentEmail(id, to, `${r.urgent ? "⚠️ " : ""}${r.title}`, r.report, siteUrl, company.name) : { sent: 0, of: 0, error: "NO_RECIPIENTS" };
+        await logActivity({ agent: id, kind: "daily_review", summary: r.title, details: { report: r.report, urgent: r.urgent, notif, mail }, company });
         // optional: email employees directly about their own papers expiring within 14 days
-        if (id === "hr" && process.env.AI_EMAIL_EMPLOYEES === "1") await emailEmployeesAboutExpiry(admin, siteUrl);
+        if (id === "hr" && process.env.AI_EMAIL_EMPLOYEES === "1") await emailEmployeesAboutExpiry(admin, company, siteUrl);
         return [id, { title: r.title, urgent: r.urgent, notif, mail }] as const;
       } catch (e) {
         return [id, { error: (e as Error).message }] as const;
@@ -356,7 +357,7 @@ export async function runDailyReviews(admin: SupabaseClient, siteUrl: string, on
   return Object.fromEntries(entries);
 }
 
-async function emailEmployeesAboutExpiry(admin: SupabaseClient, siteUrl: string) {
+async function emailEmployeesAboutExpiry(admin: SupabaseClient, company: Co, siteUrl: string) {
   const { collectAlerts } = await import("@/lib/alerts");
   const items = (await collectAlerts(admin)).filter((i) => i.link.startsWith("/employees/") && i.days >= 0 && i.days <= 14);
   const byEmp = new Map<string, string[]>();
@@ -369,9 +370,9 @@ async function emailEmployeesAboutExpiry(admin: SupabaseClient, siteUrl: string)
   for (const e of data ?? []) {
     if (!e.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email)) continue;
     const body = `مرحباً ${e.full_name_ar}،\n\nنذكّرك بأن المستندات التالية تنتهي قريباً:\n${byEmp.get(e.id)!.join("\n")}\n\nيرجى تجهيز أوراق التجديد والتواصل مع قسم الموارد البشرية.`;
-    await sendAgentEmail("hr", [e.email], "تذكير بتجديد مستنداتك", body, siteUrl);
+    await sendAgentEmail("hr", [e.email], "تذكير بتجديد مستنداتك", body, siteUrl, company.name);
   }
-  await logActivity({ agent: "hr", kind: "email", summary: `تذكير تجديد المستندات لـ ${byEmp.size} موظف` });
+  await logActivity({ agent: "hr", kind: "email", company, summary: `تذكير تجديد المستندات لـ ${byEmp.size} موظف` });
 }
 
 // ---------------------------------------------------------------- meeting room
@@ -393,13 +394,13 @@ export async function meetingTurn(sb: SupabaseClient, ctx: Ctx, agent: AgentId, 
 }
 
 /** The minutes: decisions and action items with an owner and a deadline. No tools, from the transcript only. */
-export async function meetingMinutes(topic: string, lines: MeetingLine[], chairName: string) {
+export async function meetingMinutes(topic: string, lines: MeetingLine[], chairName: string, company: string) {
   const client = new Anthropic();
   const msg = await client.messages.create({
     model: AI_MODEL,
     max_tokens: 8000,
     output_config: { effort: "low" },
-    system: `أنت أمين سر اجتماعات شركة منصور. اكتب محضر الاجتماع بالعربية من النص فقط، بدون اختراع أرقام. الصيغة (Markdown):
+    system: `أنت أمين سر اجتماعات ${company}. اكتب محضر الاجتماع بالعربية من النص فقط، بدون اختراع أرقام. الصيغة (Markdown):
 ### الخلاصة
 سطران أو ثلاثة.
 ### القرارات المقترحة

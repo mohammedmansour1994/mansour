@@ -13,8 +13,8 @@ export default async function AlertSettingsPage({ searchParams }: PageProps<"/se
   const { t, date } = await getI18n();
   const supabase = await createClient();
   const { data: extra, error } = await supabase.from("alert_emails").select("id, email").order("email");
-  const admin = hasAdminKey() ? createAdminClient() : null;
-  const [recip, items] = admin ? await Promise.all([alertRecipients(admin), collectAlerts(admin, true)]) : [null, []];
+  const admin = hasAdminKey() && ctx.company ? createAdminClient(ctx.company.id) : null;
+  const [recip, items] = admin ? await Promise.all([alertRecipients(admin, ctx.company!.id), collectAlerts(admin, true)]) : [null, []];
   const hasResend = !!process.env.RESEND_API_KEY?.trim();
   const hasCron = !!process.env.CRON_SECRET?.trim();
   const canEdit = ctx.can("admin", "edit");

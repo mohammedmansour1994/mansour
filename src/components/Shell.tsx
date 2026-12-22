@@ -42,6 +42,7 @@ export function Shell({
   theme,
   alerts,
   brandLogo,
+  company,
   labels,
 }: {
   modules: NavModule[];
@@ -52,7 +53,9 @@ export function Shell({
   theme: "light" | "dark";
   alerts: number;
   brandLogo: string | null;
-  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string; chat: string; help: string; lang: string; brandTag: string };
+  /** The open company, and whether there are others to switch to. */
+  company: { name: string; sub: string; canSwitch: boolean };
+  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; switchCompany: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string; chat: string; help: string; lang: string; brandTag: string };
 }) {
   const path = usePathname() ?? "/";
   const [drawer, setDrawer] = useState(false);
@@ -112,9 +115,14 @@ export function Shell({
         <div className="relative z-10 flex h-[76px] shrink-0 items-center gap-2 bg-[#081b3f] ps-3">
           {burger}
           <Link href="/" className="flex items-center" title={labels.brand} onClick={() => setDrawer(false)}>
-            <BrandLockup name={labels.brandShort} size="sm" />
+            <BrandLockup name={company.name} sub={company.sub} logo={brandLogo} size="sm" />
           </Link>
         </div>
+        {company.canSwitch && (
+          <a href="/select-company" className="relative z-10 mx-3 mt-3 flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-[13px] font-bold text-white transition hover:bg-white/20">
+            <Icon name="companies" className="h-4 w-4" /> {labels.switchCompany}
+          </a>
+        )}
         <nav className="thin-scroll flex-1 overflow-y-auto py-4">
           {side.map((x, i) => {
             const on = i === activeSide;
@@ -145,7 +153,7 @@ export function Shell({
             <path d="M0 108 C70 64 160 152 240 84" stroke="#9ccaff" strokeWidth="1" fill="none" opacity="0.6" />
           </svg>
           <div className="relative">
-            <BrandLockup name={labels.brandShort} size="sm" />
+            <BrandLockup name={company.name} sub={company.sub} logo={brandLogo} size="sm" />
             <div className="mt-3 text-[15px] font-extrabold uppercase leading-snug tracking-wide">{labels.slogan1} {labels.slogan2}</div>
             <div className="mt-1 text-[11px] text-blue-100/75">{labels.by} {labels.designer}</div>
           </div>
@@ -157,7 +165,7 @@ export function Shell({
           <div className={`brand-tab relative h-full shrink-0 items-center gap-1.5 ps-2 pe-10 ${collapsed ? "flex" : "flex lg:hidden"}`}>
             {burger}
             <Link href="/" title={labels.brand} className="flex items-center">
-              <BrandLockup name={labels.brandShort} size="sm" className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
+              <BrandLockup name={company.name} sub={company.sub} logo={brandLogo} size="sm" className="[&>span:last-child]:hidden sm:[&>span:last-child]:inline" />
             </Link>
           </div>
           {/* the curved end of the side menu's brand plate */}
@@ -201,6 +209,11 @@ export function Shell({
                   <div className="font-bold text-slate-900">{user.name}</div>
                   <div className="text-xs text-slate-500">{user.role}</div>
                 </div>
+                {company.canSwitch && (
+                  <a href="/select-company" className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 hover:bg-slate-50">
+                    <Icon name="companies" className="h-4 w-4 text-[#1a73e8]" /> {labels.switchCompany}
+                  </a>
+                )}
                 <a href={`/lang?to=${lang === "en" ? "ar" : "en"}&back=${encodeURIComponent(path)}`} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 hover:bg-slate-50">
                   <Icon name="lang" className="h-4 w-4 text-[#1a73e8]" /> {labels.lang}
                 </a>

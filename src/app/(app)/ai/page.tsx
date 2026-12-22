@@ -28,7 +28,7 @@ export default async function AiPage({ searchParams }: PageProps<"/ai">) {
   if (hasAdminKey() && mine.length) {
     const visible = mine.filter((a) => boss || AGENT_AUDIENCE[a.id].includes(ctx.profile.role)).map((a) => a.id);
     if (visible.length) {
-      const { data, error } = await createAdminClient().from("ai_activity").select("id, agent, kind, summary, details, created_at").in("agent", visible).order("created_at", { ascending: false }).limit(30);
+      const { data, error } = await createAdminClient().from("ai_activity").select("id, agent, kind, summary, details, created_at").in("agent", visible).eq("details->>company_id", ctx.company?.id ?? "").order("created_at", { ascending: false }).limit(30);
       if (error) logReady = false;
       log = (data ?? []) as typeof log;
     }

@@ -1,6 +1,6 @@
 import { peopleNames } from "@/lib/people";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -19,7 +19,7 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
   const { t, lang, money, date, locale } = await getI18n();
   const supabase = await createClient();
   const { data: v } = await supabase.from("vouchers").select("*").eq("id", id).maybeSingle();
-  if (!v) notFound();
+  if (!v) return <RecordElsewhere table="vouchers" id={id} back={`/finance/vouchers/${id}`} />;
   const [gl, { data: req }, { data: entry }] = await Promise.all([
     loadGl(supabase),
     v.request_id ? supabase.from("payment_requests").select("id, req_no, requested_by, reviewed_by, approved_by, final_approved_by, submitted_at, reviewed_at, approved_at, final_approved_at").eq("id", v.request_id).maybeSingle() : Promise.resolve({ data: null }),

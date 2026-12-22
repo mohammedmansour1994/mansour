@@ -1,6 +1,6 @@
 import { peopleNames } from "@/lib/people";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -24,7 +24,7 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
     .select("*, employees(full_name_ar, full_name_en, employee_no), parties(name), cost_centers(code, name_ar, name_en), vehicles(plate_no)")
     .eq("id", id)
     .maybeSingle();
-  if (!r) notFound();
+  if (!r) return <RecordElsewhere table="payment_requests" id={id} back={`/finance/requests/${id}`} />;
   const me = ctx.profile.id;
   const mine = r.requested_by === me;
   const editable = mine && ["draft", "returned"].includes(r.status);

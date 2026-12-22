@@ -1,6 +1,6 @@
 import { peopleNames } from "@/lib/people";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -27,7 +27,7 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
   const supabase = await createClient();
 
   const { data: e } = await supabase.from("journal_entries").select("*").eq("id", id).maybeSingle();
-  if (!e) notFound();
+  if (!e) return <RecordElsewhere table="journal_entries" id={id} back={`/finance/journal/${id}`} />;
   const [gl, { data: lines }, { data: hist }] = await Promise.all([
     loadGl(supabase),
     supabase

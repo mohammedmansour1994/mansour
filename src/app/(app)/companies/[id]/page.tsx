@@ -29,7 +29,11 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
           </form>
         </Card>
       )}
-      <DocumentsPanel entityType="company" entityId={c.id} companyId={c.id} back={`/companies/${c.id}`} />
+      {c.id === ctx.company?.id ? (
+        <DocumentsPanel entityType="company" entityId={c.id} companyId={c.id} back={`/companies/${c.id}`} />
+      ) : (
+        <p className="card mt-6 p-5 text-sm text-slate-500">{t("مستندات هذه الشركة تظهر بعد الدخول إليها من «تغيير الشركة».")}</p>
+      )}
     </div>
   );
 }

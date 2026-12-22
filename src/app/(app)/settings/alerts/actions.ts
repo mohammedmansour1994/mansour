@@ -33,9 +33,10 @@ export async function sendTestAlert() {
   const ctx = await requirePerm("admin", "edit");
   if (!ctx.profile.email) back(`error=${encodeURIComponent("لا يوجد بريد إلكتروني في حسابك")}`);
   if (!hasAdminKey()) back(`error=${encodeURIComponent("مفتاح SUPABASE_SERVICE_ROLE_KEY غير مضاف في Vercel")}`);
+  if (!ctx.company) back(`error=${encodeURIComponent("اختر الشركة أولاً")}`);
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-  const r = await runAlerts(createAdminClient(), siteUrl() || origin, { all: true, onlyTo: [ctx.profile.email!] });
+  const r = await runAlerts(createAdminClient(ctx.company!.id), ctx.company!, siteUrl() || origin, { all: true, onlyTo: [ctx.profile.email!] });
   if (r.items === 0) back("ok=empty");
   if (r.error) back(`error=${encodeURIComponent(r.error === "NO_RESEND_KEY" ? "مفتاح RESEND_API_KEY غير مضاف في Vercel" : r.error)}`);
   back(`ok=sent&n=${r.items}`);
