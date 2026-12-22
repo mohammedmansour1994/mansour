@@ -38,7 +38,7 @@ export default async function BalanceSheet({ searchParams }: PageProps<"/finance
 
   return (
     <div>
-      <PageHeader module="finance" icon="balance" title={t("المركز المالي (الميزانية العمومية)")} subtitle={`${t("كما في")} ${date(asof)}`} />
+      <PageHeader module="finance" icon="balance" title={t("الميزانية")} subtitle={`${t("كما في")} ${date(asof)}`} />
       <FinanceFilters t={t} companies={ctx.companies} company={company} mode="asof" values={{ asof }} />
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi module="finance" icon="balance" label={t("إجمالي الأصول")} value={money(assets)} />

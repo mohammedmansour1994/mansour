@@ -37,7 +37,7 @@ export async function PartyDesk({ side, ok, error }: { side: "customers" | "supp
         module="finance"
         icon={sales ? "receivable" : "payable"}
         title={sales ? t("العملاء") : t("الموردون")}
-        subtitle={sales ? t("اعمل الفاتورة، ولما الفلوس توصل اضغط «حصّل». القيد يتسجل لوحده") : t("سجّل الفاتورة، واضغط «ادفع». القيد يتسجل لوحده")}
+        subtitle={sales ? t("اعمل الفاتورة وابعتها، ولما الفلوس توصل اضغط «حصّل» وأرفق صورة التحويل. القيد يتسجل لوحده") : t("سجّل الفاتورة، ولما تدفع اضغط «ادفع» وأرفق صورة التحويل. القيد يتسجل لوحده")}
         actions={ctx.can("finance", "create") && <ButtonLink href={`/finance/invoices/new?dir=${direction}`} icon="plus">{t("فاتورة جديدة")}</ButtonLink>}
       />
       <Flash ok={ok || undefined} error={error || (failed ? t("تعذّر تحميل الفواتير. حاول مرة أخرى.") : undefined)} />

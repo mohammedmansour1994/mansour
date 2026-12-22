@@ -46,57 +46,37 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       icon: "finance",
       color: "#059669",
       sections: [
+        // Kept short on purpose: invoice, then pay or collect, and the entry is recorded by itself.
+        // The other finance screens are reached from the folded list at the end of the reports page.
         {
           title: t("الشغل اليومي"),
           items: [
             ...when(fin, [
               { href: "/finance/customers", label: t("العملاء"), icon: "receivable" },
               { href: "/finance/suppliers", label: t("الموردون"), icon: "payable" },
-              { href: "/finance/treasury", label: t("الخزينة والبنوك"), icon: "bank" },
-              { href: "/finance/invoices", label: t("أرشيف الفواتير"), icon: "documents" },
+              { href: "/finance/invoices", label: t("الفواتير"), icon: "documents" },
+              { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },
               { href: "/finance/accounts", label: t("دليل الحسابات والبنوك"), icon: "accounts" },
             ]),
             ...when(anyPr, [{ href: "/finance/requests", label: t("طلبات الصرف"), icon: "request" }]),
-          ],
-        },
-        {
-          title: t("تفاصيل المحاسبة"),
-          more: true,
-          items: [
-            ...when(fin, [{ href: "/finance", label: t("لوحة المالية"), icon: "finance" }]),
-            ...when(ctx.has("voucher.issue") || ctx.has("ledger.view") || ctx.has("reports.view"), [
+            ...when(!fin && (ctx.has("voucher.issue") || ctx.has("ledger.view") || ctx.has("reports.view")), [
               { href: "/finance/vouchers", label: t("سندات الصرف والقبض"), icon: "receipt" },
             ]),
-            ...when(ctx.has("ledger.view"), [{ href: "/finance/ledgers", label: t("الذمم وكشوف الحساب"), icon: "wallet" }]),
-            ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn", label: t("غرامات وخصومات السائقين"), icon: "fine" }]),
+            ...when(!fin && ctx.has("ledger.view"), [{ href: "/finance/ledgers", label: t("الذمم وكشوف الحساب"), icon: "wallet" }]),
+            ...when(!fin && ctx.has("je.create"), [{ href: "/finance/employee-txn", label: t("غرامات وخصومات السائقين"), icon: "fine" }]),
             ...when(!fin && ctx.has("pr.create"), [{ href: "/finance/parties", label: t("العملاء والموردون"), icon: "party" }]),
-            ...when(fin, [
-              { href: "/finance/expense", label: t("تسجيل مصروف / إيراد"), icon: "money" },
-              { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },
-              { href: "/finance/assets", label: t("الأصول الثابتة والإهلاك"), icon: "assets" },
-              { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },
-              { href: "/finance/budget/analysis", label: t("الموازنة المتوقعة والانحراف"), icon: "costcenter" },
-              { href: "/finance/periods", label: t("إقفال الشهور والسنة"), icon: "periods" },
-            ]),
-            ...when(ctx.can("finance", "edit"), [{ href: "/finance/audit", label: t("سجل العمليات المالية"), icon: "permissions" }]),
           ],
         },
         {
           title: t("التقارير"),
-          more: true,
-          items: when(reports, [
-            { href: "/finance/reports", label: t("كل التقارير"), icon: "reports" },
+          items: [
             ...when(fin, [
-              { href: "/finance/income-statement", label: t("قائمة الدخل"), icon: "income" },
-              { href: "/finance/balance-sheet", label: t("المركز المالي"), icon: "balance" },
-              { href: "/finance/trial-balance", label: t("ميزان المراجعة"), icon: "trial" },
-              { href: "/finance/reports/ledger", label: t("الأستاذ العام"), icon: "ledger" },
-              { href: "/finance/reports/aging", label: t("أعمار الديون"), icon: "clock" },
-              { href: "/finance/profitability", label: t("ربحية السائقين والسيارات"), icon: "costcenter" },
+              { href: "/finance/income-statement", label: t("الأرباح والخسائر"), icon: "income" },
+              { href: "/finance/balance-sheet", label: t("الميزانية"), icon: "balance" },
+              { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },
             ]),
-            ...when(ctx.has("reports.view"), [{ href: "/finance/reports/cash-flow", label: t("التدفقات النقدية"), icon: "cashflow" }]),
-            ...when(ctx.has("reports.board") || ctx.has("reports.view"), [{ href: "/finance/reports/board", label: t("تقرير مجلس الإدارة"), icon: "board" }]),
-          ]),
+            ...when(!fin && reports, [{ href: "/finance/reports", label: t("كل التقارير"), icon: "reports" }]),
+          ],
         },
       ],
     },

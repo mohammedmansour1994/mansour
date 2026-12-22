@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { SOURCE_LABELS, STATUS_BADGES, lastMonths, pickCompany, sp1, todayIso } from "@/lib/gl";
-import { ButtonLink, Flash, PageHeader } from "@/components/ui";
+import { Flash, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { DataTable } from "@/components/DataTable";
 
@@ -49,12 +49,7 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
         module="finance"
         icon="journal"
         title={t("القيود اليومية")}
-        subtitle={t("كل حركة مالية قيد مزدوج: مدين ودائن، يمر بالاعتماد ثم الترحيل")}
-        actions={
-          ctx.can("finance", "create") && (
-            <ButtonLink href="/finance/journal/new" icon="plus">{t("قيد جديد")}</ButtonLink>
-          )
-        }
+        subtitle={t("القيود تتسجل لوحدها من الفواتير والدفع والتحصيل")}
       />
       <Flash error={sp1(sp, "error") || undefined} />
       <FinanceFilters

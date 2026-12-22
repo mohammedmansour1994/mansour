@@ -107,50 +107,6 @@ export async function createQuickEntry(fd: FormData) {
   redirect(`/finance/journal/${id}?ok=1`);
 }
 
-/** Manual multi-line journal entry. Lines come as arrays: account[], debit[], credit[], … */
-export async function createManualEntry(fd: FormData) {
-  await requirePerm("finance", "create");
-  const accounts = fd.getAll("line_account").map(String);
-  const debits = fd.getAll("line_debit").map((v) => Number(String(v).replace(/,/g, "")) || 0);
-  const credits = fd.getAll("line_credit").map((v) => Number(String(v).replace(/,/g, "")) || 0);
-  const descs = fd.getAll("line_desc").map(String);
-  const emps = fd.getAll("line_employee").map(String);
-  const vehs = fd.getAll("line_vehicle").map(String);
-  const ccs = fd.getAll("line_cc").map(String);
-  const lines: Line[] = [];
-  accounts.forEach((a, i) => {
-    if (!a || (!debits[i] && !credits[i])) return;
-    lines.push({
-      account_id: a,
-      debit: Math.round((debits[i] || 0) * 1000) / 1000,
-      credit: Math.round((credits[i] || 0) * 1000) / 1000,
-      description: descs[i] || null,
-      employee_id: emps[i] || null,
-      vehicle_id: vehs[i] || null,
-      cost_center_id: ccs[i] || null,
-    });
-  });
-  const company_id = s(fd, "company_id");
-  const date = s(fd, "entry_date");
-  const description = s(fd, "description");
-  if (!company_id || !date || !description || lines.length < 2) back("/finance/journal/new", "أدخل البيان وسطرين على الأقل");
-  if (lines.some((l) => l.debit > 0 && l.credit > 0)) back("/finance/journal/new", "السطر الواحد إما مدين أو دائن");
-  const submit = s(fd, "intent") === "submit";
-  let id = "";
-  try {
-    id = await createEntry(
-      { company_id: company_id!, entry_date: date!, description: description!, reference: s(fd, "reference"), source: "manual" },
-      lines,
-      fd.get("file"),
-      submit,
-    );
-  } catch (e) {
-    back("/finance/journal/new", (e as Error).message);
-  }
-  revalidatePath("/finance", "layout");
-  redirect(`/finance/journal/${id}?ok=1`);
-}
-
 /** submit | approve | reject | post | reverse | delete */
 export async function entryAction(fd: FormData) {
   const ctx = await getCtx();

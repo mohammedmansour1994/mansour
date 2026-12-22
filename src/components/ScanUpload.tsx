@@ -32,11 +32,13 @@ async function shrink(file: File): Promise<File> {
 export type ScanLabels = { title: string; hint: string; busy: string; tooBig: string; failed: string; remove: string };
 
 /** Photo / PDF picker for invoices. Each file uploads at once; the form only sends where it was stored. */
-export function ScanUpload({ labels, onBusy }: { labels: ScanLabels; onBusy?: (busy: boolean) => void }) {
+export function ScanUpload({ labels, onBusy, small }: { labels: ScanLabels; onBusy?: (busy: boolean) => void; small?: boolean }) {
   const [items, setItems] = useState<Item[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const busy = items.some((i) => i.state === "busy");
   useEffect(() => onBusy?.(busy), [busy, onBusy]);
+  // a form around this picker cannot be sent while a file is still on its way, or the file would be lost
+  useEffect(() => input.current?.setCustomValidity(busy ? labels.busy : ""), [busy, labels.busy]);
 
   const set = (key: string, p: Partial<Item>) => setItems((l) => l.map((i) => (i.key === key ? { ...i, ...p } : i)));
 
@@ -64,7 +66,7 @@ export function ScanUpload({ labels, onBusy }: { labels: ScanLabels; onBusy?: (b
 
   return (
     <div>
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 px-4 py-7 text-center transition hover:border-brand focus-within:border-brand">
+      <label className={`relative flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 px-4 ${small ? "py-3" : "py-7"} text-center transition hover:border-brand focus-within:border-brand`}>
         <Icon name="camera" className="h-8 w-8 text-brand" />
         <span className="text-sm font-semibold text-slate-800">{labels.title}</span>
         <span className="text-xs text-slate-500">{labels.hint}</span>

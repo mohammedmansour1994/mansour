@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { BUCKET } from "@/lib/storage";
 import { parseNum } from "@/lib/num";
-import { todayIso } from "@/lib/gl";
 
 const s = (fd: FormData, k: string, max = 500) => String(fd.get(k) ?? "").trim().slice(0, max) || null;
 const fail = (path: string, msg: string): never => redirect(`${path}?error=${encodeURIComponent(msg)}`);
@@ -43,12 +42,12 @@ function scansOf(fd: FormData, companyId: string): Scan[] {
   });
 }
 
-async function attach(companyId: string, invoiceId: string, scans: Scan[]) {
+async function attach(companyId: string, type: "invoice" | "voucher", id: string, scans: Scan[]) {
   if (!scans.length) return null;
   const supabase = await createClient();
   const { error } = await supabase.from("attachments").insert(
     scans.map((f) => ({
-      company_id: companyId, entity_type: "invoice", entity_id: invoiceId,
+      company_id: companyId, entity_type: type, entity_id: id,
       file_path: f.path, file_name: f.name, mime_type: f.type || null, size_bytes: f.size,
     })),
   );
@@ -76,8 +75,6 @@ export async function saveInvoice(fd: FormData): Promise<{ error: string }> {
   if (amount <= 0) return { error: "اكتب مبلغ الفاتورة" };
   const post = fd.get("post") === "1";
   if (post && !s(fd, "account_id")) return { error: "اختر بند الفاتورة" };
-  const payNow = !editing && post && fd.get("pay_now") === "1";
-  if (payNow && !s(fd, "cash_account_id")) return { error: "اختر الصندوق أو البنك" };
 
   let party = s(fd, "party_id");
   const newName = s(fd, "new_party", 200);
@@ -105,16 +102,7 @@ export async function saveInvoice(fd: FormData): Promise<{ error: string }> {
     p_lines: lines, p_account: post ? s(fd, "account_id") : null, p_post: post, p_cost_center: s(fd, "cost_center_id"),
   });
   if (error) return { error: error.message };
-  const attachError = await attach(company.id, id as string, scansOf(fd, company.id));
-  let problem = attachError;
-  if (payNow) {
-    // the invoice is saved by now: if the payment fails, the invoice page says why and offers to pay again
-    const { data: saved } = await supabase.from("invoices").select("amount").eq("id", id).single();
-    const { error: pe } = await supabase.rpc("invoice_settle", {
-      p_invoice: id, p_date: todayIso(), p_amount: saved?.amount, p_method: s(fd, "method") ?? "cash", p_cash_account: s(fd, "cash_account_id"), p_reference: null,
-    });
-    if (pe) problem = `الفاتورة اتحفظت، لكن الدفع لم يتم: ${pe.message}`;
-  }
+  const problem = await attach(company.id, "invoice", id as string, scansOf(fd, company.id));
   revalidatePath("/finance", "layout");
   redirect(`/finance/invoices/${id}?${problem ? `error=${encodeURIComponent(problem)}` : "ok=1"}`);
 }
@@ -125,15 +113,15 @@ export async function addScans(fd: FormData) {
   const path = `/finance/invoices/${id}`;
   const scans = ctx.company ? scansOf(fd, ctx.company.id) : [];
   if (!scans.length) fail(path, "اختر صورة الفاتورة أولاً");
-  const error = await attach(ctx.company!.id, id, scans);
+  const error = await attach(ctx.company!.id, "invoice", id, scans);
   if (error) fail(path, error);
   revalidatePath("/finance/invoices", "layout");
   redirect(`${path}?ok=1`);
 }
 
-/** Pay or collect an invoice: issues the payment or receipt voucher and opens it. */
+/** Pay or collect an invoice: issues the voucher, keeps the scan of the transfer on it, and opens it. */
 export async function settleInvoice(fd: FormData) {
-  await requirePerm("finance", "view");
+  const ctx = await requirePerm("finance", "view");
   const supabase = await createClient();
   const id = String(fd.get("id"));
   const { data, error } = await supabase.rpc("invoice_settle", {
@@ -141,7 +129,10 @@ export async function settleInvoice(fd: FormData) {
     p_cash_account: s(fd, "cash_account_id"), p_reference: s(fd, "reference", 100),
   });
   if (error) fail(`/finance/invoices/${id}`, error.message);
+  const problem = ctx.company ? await attach(ctx.company.id, "voucher", data as string, scansOf(fd, ctx.company.id)) : null;
   revalidatePath("/finance", "layout");
+  // the payment is recorded by now, so a failed attachment must not look like a failed payment
+  if (problem) fail(`/finance/vouchers/${data}`, `الدفع اتسجل، لكن الصورة لم تُحفظ. أضفها من هنا: ${problem}`);
   redirect(`/finance/vouchers/${data}?ok=1`);
 }
 

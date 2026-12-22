@@ -2,7 +2,6 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { accLabel, loadGl, todayIso } from "@/lib/gl";
-import { PAY_METHODS } from "@/lib/spend";
 import { scanLabels, type InvoiceLine } from "@/lib/invoices";
 import { InvoiceForm } from "./InvoiceForm";
 
@@ -44,9 +43,6 @@ export async function InvoiceEditor({ start = {}, invoice: v }: { start?: { dir?
         accounts={{ purchase: list("expense"), sales: list("revenue") }}
         costCenters={(centers ?? []).map((c) => ({ value: c.id, label: lang === "en" ? c.name_en || c.name_ar : c.name_ar }))}
         lastAccount={lastAccount}
-        cash={gl.postable.filter((a) => a.is_cash).map((a) => ({ value: a.id, label: accLabel(a, lang) }))}
-        methods={Object.entries(PAY_METHODS).map(([value, l]) => ({ value, label: t(l) }))}
-        canPay={{ purchase: ctx.profile.role === "gm", sales: ctx.has("voucher.issue") }}
         months={Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString(locale, { month: "long" }))}
         years={Array.from({ length: thisYear - 2009 + 1 }, (_, i) => thisYear + 1 - i)}
         initial={{
@@ -76,7 +72,6 @@ export async function InvoiceEditor({ start = {}, invoice: v }: { start?: { dir?
           post: t("تسجيل الفاتورة في الحسابات"),
           postHint: t("السيستم يعمل القيد لوحده. أزل العلامة إذا كانت فاتورة قديمة للحفظ فقط أو سبق تسجيلها."),
           revenueAccount: t("بند الإيراد") + " *", expenseAccount: t("بند المصروف") + " *", costCenter: t("مركز التكلفة (اختياري)"),
-          later: t("آجل، تُدفع لاحقاً"), payNow: t("ادفع الآن"), collectNow: t("استلمت المبلغ"), fromAccount: t("من حساب"), toAccount: t("إلى حساب"), method: t("طريقة الدفع"),
           save: t("حفظ الفاتورة"), saving: t("جارٍ الحفظ…"),
         }}
       />

@@ -22,7 +22,7 @@ function F({ label, children, className = "" }: { label: string; children: React
 }
 
 export function InvoiceForm({
-  parties, accounts, costCenters, lastAccount, cash, methods, canPay, months, years, initial, today, canAddParty, scan, edit, L,
+  parties, accounts, costCenters, lastAccount, months, years, initial, today, canAddParty, scan, edit, L,
 }: {
   /** `days` is the party's payment terms: the due date is filled in from it. */
   parties: (Opt & { days?: number | null })[];
@@ -31,9 +31,6 @@ export function InvoiceForm({
   costCenters: Opt[];
   /** The account last used for each party, chosen again automatically. Key: direction + party id. */
   lastAccount: Record<string, string>;
-  cash: Opt[];
-  methods: Opt[];
-  canPay: Record<Dir, boolean>;
   months: string[];
   years: number[];
   initial: { direction: Dir; year: number; month: number; party: string };
@@ -56,7 +53,6 @@ export function InvoiceForm({
   const [discount, setDiscount] = useState(edit?.discount ?? "");
   const [taxRate, setTaxRate] = useState(edit?.taxRate ?? "");
   const [extras, setExtras] = useState(!!(edit?.discount || edit?.taxRate));
-  const [payNow, setPayNow] = useState(false);
   const [useLines, setUseLines] = useState(!!edit?.lines.length);
   const [lines, setLines] = useState(edit?.lines.length ? edit.lines.map((l, k) => ({ k, d: l.d, q: String(l.q), p: String(l.p) })) : [{ k: 1, d: "", q: "1", p: "" }]);
   const [uploading, setUploading] = useState(false);
@@ -227,28 +223,6 @@ export function InvoiceForm({
               </select>
             </F>
           )}
-          </div>
-        )}
-        {post && !edit && canPay[dir] && (
-          <div className="mt-5 border-t border-slate-100 pt-5">
-            <div className="flex gap-2">
-              {[false, true].map((v) => (
-                <label key={String(v)} className={`flex h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border-2 text-sm font-bold transition focus-within:ring-4 focus-within:ring-brand/20 sm:max-w-52 ${payNow === v ? "border-brand bg-brand-50 text-brand" : "border-slate-200 text-slate-600"}`}>
-                  <input type="radio" name="pay_now" value={v ? "1" : "0"} checked={payNow === v} onChange={() => setPayNow(v)} className="sr-only" />
-                  {v ? (dir === "sales" ? L.collectNow : L.payNow) : L.later}
-                </label>
-              ))}
-            </div>
-            {payNow && (
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <F label={dir === "sales" ? L.toAccount : L.fromAccount}>
-                  <select name="cash_account_id" required className={cls}>{cash.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select>
-                </F>
-                <F label={L.method}>
-                  <select name="method" className={cls}>{methods.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select>
-                </F>
-              </div>
-            )}
           </div>
         )}
       </section>

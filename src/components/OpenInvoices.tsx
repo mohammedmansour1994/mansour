@@ -4,10 +4,11 @@ import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { accLabel, loadGl, todayIso } from "@/lib/gl";
 import { PAY_METHODS } from "@/lib/spend";
-import type { OpenInvoice } from "@/lib/invoices";
+import { proofLabels, type OpenInvoice } from "@/lib/invoices";
 import { settleInvoice } from "@/app/(app)/finance/invoices/actions";
 import { Field, btnCls, inputCls } from "./ui";
 import { Icon } from "./Icon";
+import { ScanUpload } from "./ScanUpload";
 import { SubmitButton } from "./SubmitButton";
 
 /** Invoices still to be collected or paid, each with its button. */
@@ -48,7 +49,8 @@ export async function OpenInvoices({ rows, sales, names }: { rows: OpenInvoice[]
                 <Field label={t("طريقة الدفع")}>
                   <select name="method" className={inputCls}>{Object.entries(PAY_METHODS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
                 </Field>
-                <SubmitButton className={`${btnCls} h-11 justify-center self-end`}>{sales ? t("تأكيد التحصيل") : t("تأكيد الدفع")}</SubmitButton>
+                {ctx.can("finance", "create") && <div className="col-span-2 md:col-span-4"><ScanUpload small labels={proofLabels(t)} /></div>}
+                <SubmitButton className={`${btnCls} col-span-2 h-11 justify-center md:col-span-4`}>{sales ? t("تأكيد التحصيل") : t("تأكيد الدفع")}</SubmitButton>
               </form>
             </details>
           )}

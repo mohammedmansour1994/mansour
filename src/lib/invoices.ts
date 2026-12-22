@@ -17,6 +17,13 @@ export const scanLabels = (t: T): ScanLabels => ({
   remove: t("حذف"),
 });
 
+/** The same picker on the pay / collect form: it holds the proof of the transfer. */
+export const proofLabels = (t: T): ScanLabels => ({
+  ...scanLabels(t),
+  title: t("صورة التحويل أو الإيصال"),
+  hint: t("صورة أو PDF، تتحفظ مع السند"),
+});
+
 export const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export type NoteRow = { kind: string; amount: number | string; status: string; journal_entries: { status: string } | null };

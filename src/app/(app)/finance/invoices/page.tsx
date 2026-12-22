@@ -77,7 +77,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/finance
       <PageHeader
         module="finance"
         icon="receipt"
-        title={t("أرشيف الفواتير")}
+        title={t("الفواتير")}
         subtitle={t("اختر السنة والشهر، وتظهر لك الفاتورة بصورتها ومبلغها")}
         actions={ctx.can("finance", "create") && <ButtonLink href={add} icon="plus">{t("إضافة فاتورة")}</ButtonLink>}
       />

@@ -114,8 +114,8 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
         actions={
           ctx.can("finance", "create") && (
             <>
-              <ButtonLink href="/finance/journal/new" variant="secondary" icon="journal">{t("قيد يدوي")}</ButtonLink>
-              <ButtonLink href="/finance/expense" icon="plus">{t("تسجيل مصروف / إيراد")}</ButtonLink>
+              <ButtonLink href="/finance/invoices/new?dir=purchase" variant="secondary" icon="plus">{t("فاتورة مورد")}</ButtonLink>
+              <ButtonLink href="/finance/invoices/new?dir=sales" icon="plus">{t("فاتورة عميل")}</ButtonLink>
             </>
           )
         }

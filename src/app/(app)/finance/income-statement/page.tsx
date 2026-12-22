@@ -48,7 +48,7 @@ export default async function IncomeStatement({ searchParams }: PageProps<"/fina
       <PageHeader
         module="finance"
         icon="income"
-        title={t("قائمة الدخل")}
+        title={t("الأرباح والخسائر")}
         subtitle={`${date(from)} — ${date(to)} · ${t("مقارنة بالفترة السابقة")} ${date(isoDate(pFrom))} — ${date(isoDate(pTo))}`}
       />
       <FinanceFilters t={t} companies={ctx.companies} company={company} mode="range" values={{ from, to }} />
