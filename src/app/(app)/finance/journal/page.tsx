@@ -80,7 +80,7 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
         columns={[
           { key: "no", label: t("رقم القيد"), href: "/finance/journal/{id}", type: "ltr" },
           { key: "date", label: t("التاريخ"), type: "date" },
-          { key: "description", label: t("البيان"), bold: true },
+          { key: "description", label: t("البيان"), bold: true, href: "/finance/journal/{id}" },
           { key: "reference", label: t("المرجع"), type: "ltr" },
           { key: "source", label: t("المصدر") },
           ...(ctx.companies.length > 1 ? [{ key: "company", label: t("الشركة") }] : []),

@@ -90,7 +90,7 @@ export function DataTable({
     const v = r[c.key];
     if (c.type === "money") return <span className="num">{fmtMoney(v)}</span>;
     if (c.type === "number") return <span className="num">{v == null ? "—" : Number(v).toLocaleString(locale)}</span>;
-    if (c.type === "ltr") return <span dir="ltr">{v ?? "—"}</span>;
+    if (c.type === "ltr") return <span dir="ltr">{c.href ? plain(c, r) : (v ?? "—")}</span>;
     if (c.type === "badge") {
       const b = c.badges?.[String(v)];
       return b ? <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONES[b.tone]}`}>{b.label}</span> : (v ?? "—");
