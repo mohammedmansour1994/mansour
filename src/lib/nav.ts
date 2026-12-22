@@ -48,13 +48,14 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
         {
           title: t("دورة الصرف"),
           items: [
+            ...when(fin, [{ href: "/finance/invoices", label: t("أرشيف الفواتير"), icon: "documents" }]),
             ...when(anyPr, [{ href: "/finance/requests", label: t("طلبات الصرف"), icon: "request" }]),
             ...when(ctx.has("voucher.issue") || ctx.has("ledger.view") || ctx.has("reports.view"), [
               { href: "/finance/vouchers", label: t("سندات الصرف والقبض"), icon: "receipt" },
             ]),
             ...when(ctx.has("ledger.view"), [{ href: "/finance/ledgers", label: t("الذمم وكشوف الحساب"), icon: "wallet" }]),
             ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn", label: t("غرامات وخصومات السائقين"), icon: "fine" }]),
-            ...when(fin || ctx.has("pr.create"), [{ href: "/finance/parties", label: t("الموردون والمنصات"), icon: "party" }]),
+            ...when(fin || ctx.has("pr.create"), [{ href: "/finance/parties", label: t("العملاء والموردون"), icon: "party" }]),
           ],
         },
         {
