@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { BUCKET } from "@/lib/storage";
 import { parseNum } from "@/lib/num";
+import { todayIso } from "@/lib/gl";
 
 const s = (fd: FormData, k: string, max = 500) => String(fd.get(k) ?? "").trim().slice(0, max) || null;
 const fail = (path: string, msg: string): never => redirect(`${path}?error=${encodeURIComponent(msg)}`);
@@ -74,6 +75,8 @@ export async function createInvoice(fd: FormData): Promise<{ error: string }> {
   if (amount <= 0) return { error: "اكتب مبلغ الفاتورة" };
   const post = fd.get("post") === "1";
   if (post && !s(fd, "account_id")) return { error: "اختر بند الفاتورة" };
+  const payNow = post && fd.get("pay_now") === "1";
+  if (payNow && !s(fd, "cash_account_id")) return { error: "اختر الصندوق أو البنك" };
 
   let party = s(fd, "party_id");
   const newName = s(fd, "new_party", 200);
@@ -101,8 +104,16 @@ export async function createInvoice(fd: FormData): Promise<{ error: string }> {
   });
   if (error) return { error: error.message };
   const attachError = await attach(company.id, id as string, scansOf(fd, company.id));
+  let problem = attachError;
+  if (payNow) {
+    // the invoice is saved by now: if the payment fails, the invoice page says why and offers to pay again
+    const { error: pe } = await supabase.rpc("invoice_settle", {
+      p_invoice: id, p_date: todayIso(), p_amount: amount, p_method: s(fd, "method") ?? "cash", p_cash_account: s(fd, "cash_account_id"), p_reference: null,
+    });
+    if (pe) problem = `الفاتورة اتحفظت، لكن الدفع لم يتم: ${pe.message}`;
+  }
   revalidatePath("/finance", "layout");
-  redirect(`/finance/invoices/${id}?${attachError ? `error=${encodeURIComponent(attachError)}` : "ok=1"}`);
+  redirect(`/finance/invoices/${id}?${problem ? `error=${encodeURIComponent(problem)}` : "ok=1"}`);
 }
 
 export async function addScans(fd: FormData) {

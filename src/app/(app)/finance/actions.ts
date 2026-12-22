@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx, requirePerm } from "@/lib/auth";
 import { isFile, uploadFile } from "@/lib/storage";
-import { accountTotals, loadGl, naturalBalance } from "@/lib/gl";
+import { SYSTEM_ACCOUNTS, accountTotals, loadGl, naturalBalance } from "@/lib/gl";
 
 const s = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -15,7 +15,7 @@ const n = (fd: FormData, k: string) => {
   const v = Number(String(fd.get(k) ?? "").replace(/,/g, ""));
   return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : 0;
 };
-const back = (path: string, msg: string, kind: "error" | "ok" = "error") =>
+const back = (path: string, msg: string, kind: "error" | "ok" = "error"): never =>
   redirect(`${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(msg)}`);
 
 type Line = {
@@ -199,9 +199,71 @@ export async function addAccount(fd: FormData) {
   back("/finance/accounts", "تمت إضافة الحساب", "ok");
 }
 
+/** Add an expense, a revenue item, or a bank / cash box from its name alone: the number is chosen for the person. */
+export async function addSimpleAccount(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const kind = s(fd, "kind") ?? "expense";
+  const name = s(fd, "name_ar");
+  if (!name) back("/finance/accounts", "اكتب الاسم");
+  const gl = await loadGl(supabase);
+  if (gl.all.some((a) => a.name_ar.trim() === name && a.is_active)) back("/finance/accounts", "الاسم ده موجود بالفعل في دليل الحسابات");
+  const bank = kind === "bank";
+  const type = bank ? "asset" : kind === "revenue" ? "revenue" : "expense";
+  const chosen = gl.byId.get(s(fd, "group_id") ?? "");
+  const group = !bank && chosen && !chosen.is_postable && chosen.type === type && chosen.code.length === 4 ? chosen : null;
+  const parent = group ?? gl.byCode.get(bank ? "11" : type === "revenue" ? "4" : "5");
+  if (!parent) return back("/finance/accounts", "دليل الحسابات غير مكتمل");
+  const [first, last] = group ? [Number(group.code) + 1, Number(group.code) + 99] : bank ? [1121, 1129] : type === "revenue" ? [4501, 4799] : [5601, 5899];
+  let code = first;
+  while (code <= last && gl.byCode.has(String(code))) code++;
+  if (code > last) back("/finance/accounts", "لا يوجد رقم متاح في هذه المجموعة. استخدم الإضافة المتقدمة");
+  const { error } = await supabase.from("gl_accounts").insert({
+    code: String(code), name_ar: name, name_en: s(fd, "name_en"), parent_id: parent.id, type, is_postable: true, is_cash: bank, sort: code,
+  });
+  if (error) back("/finance/accounts", error.message);
+  revalidatePath("/finance", "layout");
+  back("/finance/accounts", `تمت إضافة «${name}»`, "ok");
+}
+
+export async function renameAccount(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const name = s(fd, "name_ar");
+  if (!name) back("/finance/accounts", "اكتب الاسم");
+  const { data, error } = await supabase
+    .from("gl_accounts")
+    .update({ name_ar: name, name_en: s(fd, "name_en") })
+    .eq("id", String(fd.get("id")))
+    .select("id");
+  if (error || !data?.length) back("/finance/accounts", error?.message ?? "لم يتم التعديل");
+  revalidatePath("/finance", "layout");
+  back("/finance/accounts", "تم تعديل الاسم", "ok");
+}
+
+/** Delete an account that was never used. The database refuses when entries, vouchers or sub-accounts point to it. */
+export async function deleteAccount(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient({ allCompanies: true });
+  const id = String(fd.get("id"));
+  const [{ data: a }, { count, error: be }] = await Promise.all([
+    supabase.from("gl_accounts").select("code").eq("id", id).maybeSingle(),
+    supabase.from("budgets").select("account_id", { count: "exact", head: true }).eq("account_id", id).neq("amount", 0),
+  ]);
+  if (!a || SYSTEM_ACCOUNTS.has(a.code)) back("/finance/accounts", "حساب أساسي يستخدمه السيستم. يمكنك تعديل اسمه فقط");
+  if (be || count) back("/finance/accounts", "الحساب عليه موازنة. أوقفه بدلاً من حذفه");
+  const { data, error } = await supabase.from("gl_accounts").delete().eq("id", id).select("id");
+  if (error || !data?.length)
+    back("/finance/accounts", !error || error.code === "23503" ? "الحساب مستخدم في قيود أو تحته حسابات. أوقفه بدلاً من حذفه" : error.message);
+  revalidatePath("/finance", "layout");
+  back("/finance/accounts", "تم الحذف", "ok");
+}
+
 export async function toggleAccount(fd: FormData) {
   await requirePerm("finance", "edit");
   const supabase = await createClient();
+  const { data: a } = await supabase.from("gl_accounts").select("code").eq("id", String(fd.get("id"))).maybeSingle();
+  if (!a || SYSTEM_ACCOUNTS.has(a.code)) back("/finance/accounts", "حساب أساسي يستخدمه السيستم. يمكنك تعديل اسمه فقط");
   await supabase.from("gl_accounts").update({ is_active: fd.get("active") === "1" }).eq("id", String(fd.get("id")));
   revalidatePath("/finance/accounts");
 }

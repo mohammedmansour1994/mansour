@@ -2,7 +2,8 @@ import type { Ctx } from "@/lib/auth";
 import type { T } from "@/lib/i18n";
 
 export type NavItem = { href: string; label: string; icon: string };
-export type NavSection = { title: string; items: NavItem[] };
+/** `more` sections stay folded until opened, so the everyday pages stand out. */
+export type NavSection = { title: string; items: NavItem[]; more?: boolean };
 export type NavModule = { key: string; label: string; desc: string; icon: string; color: string; sections: NavSection[] };
 
 /** The system's workspaces. Each one has its own menu; a person only sees what their role allows. */
@@ -46,32 +47,40 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       color: "#059669",
       sections: [
         {
-          title: t("دورة الصرف"),
+          title: t("الشغل اليومي"),
           items: [
-            ...when(fin, [{ href: "/finance/invoices", label: t("أرشيف الفواتير"), icon: "documents" }]),
+            ...when(fin, [
+              { href: "/finance/customers", label: t("العملاء"), icon: "receivable" },
+              { href: "/finance/suppliers", label: t("الموردون"), icon: "payable" },
+              { href: "/finance/invoices", label: t("أرشيف الفواتير"), icon: "documents" },
+              { href: "/finance/accounts", label: t("دليل الحسابات والبنوك"), icon: "accounts" },
+            ]),
             ...when(anyPr, [{ href: "/finance/requests", label: t("طلبات الصرف"), icon: "request" }]),
+          ],
+        },
+        {
+          title: t("تفاصيل المحاسبة"),
+          more: true,
+          items: [
+            ...when(fin, [{ href: "/finance", label: t("لوحة المالية"), icon: "finance" }]),
             ...when(ctx.has("voucher.issue") || ctx.has("ledger.view") || ctx.has("reports.view"), [
               { href: "/finance/vouchers", label: t("سندات الصرف والقبض"), icon: "receipt" },
             ]),
             ...when(ctx.has("ledger.view"), [{ href: "/finance/ledgers", label: t("الذمم وكشوف الحساب"), icon: "wallet" }]),
             ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn", label: t("غرامات وخصومات السائقين"), icon: "fine" }]),
-            ...when(fin || ctx.has("pr.create"), [{ href: "/finance/parties", label: t("العملاء والموردون"), icon: "party" }]),
+            ...when(!fin && ctx.has("pr.create"), [{ href: "/finance/parties", label: t("العملاء والموردون"), icon: "party" }]),
+            ...when(fin, [
+              { href: "/finance/expense", label: t("تسجيل مصروف / إيراد"), icon: "money" },
+              { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },
+              { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },
+              { href: "/finance/budget/analysis", label: t("الموازنة المتوقعة والانحراف"), icon: "costcenter" },
+              { href: "/finance/periods", label: t("الفترات المالية"), icon: "periods" },
+            ]),
           ],
         },
         {
-          title: t("المحاسبة"),
-          items: when(fin, [
-            { href: "/finance", label: t("لوحة المالية"), icon: "finance" },
-            { href: "/finance/expense", label: t("تسجيل مصروف / إيراد"), icon: "money" },
-            { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },
-            { href: "/finance/accounts", label: t("دليل الحسابات"), icon: "accounts" },
-            { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },
-            { href: "/finance/budget/analysis", label: t("الموازنة المتوقعة والانحراف"), icon: "costcenter" },
-            { href: "/finance/periods", label: t("الفترات المالية"), icon: "periods" },
-          ]),
-        },
-        {
           title: t("التقارير"),
+          more: true,
           items: when(reports, [
             { href: "/finance/reports", label: t("كل التقارير"), icon: "reports" },
             ...when(fin, [

@@ -111,12 +111,12 @@ begin
       raise exception 'اختر بند الفاتورة';
     end if;
     if sales then
-      -- a platform with its own receivable account ("مستحقات طلبات") uses it
+      -- by code, so accounts can be renamed freely: 1131 Talabat, 1132 Keeta, 1139 other platforms, 1160 customers
       select id into ctl from public.gl_accounts
-       where subledger = 'party' and type = 'asset' and is_postable and is_active
-         and (code = case when pt.kind = 'platform' then '1139' else '1160' end
-              or (pt.kind = 'platform' and name_ar = 'مستحقات ' || trim(pt.name)))
-       order by (name_ar = 'مستحقات ' || trim(pt.name)) desc limit 1;
+       where is_postable and is_active
+         and code = case when pt.kind <> 'platform' then '1160'
+                         when trim(pt.name) = 'طلبات' then '1131'
+                         when trim(pt.name) = 'كيتا' then '1132' else '1139' end;
     else
       select id into ctl from public.gl_accounts where code = '2110' and is_postable and is_active;
     end if;

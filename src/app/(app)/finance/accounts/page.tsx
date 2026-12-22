@@ -1,10 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
-import { TYPE_LABELS, accLabel, accountTotals, loadGl, rolledBalance, sp1, todayIso, type GlAccount } from "@/lib/gl";
-import { Badge, Card, Field, Flash, PageHeader, btnCls, inputCls } from "@/components/ui";
+import { SYSTEM_ACCOUNTS, TYPE_LABELS, accLabel, accountTotals, loadGl, rolledBalance, sp1, todayIso, type GlAccount } from "@/lib/gl";
+import { Badge, Card, Field, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
-import { addAccount, toggleAccount } from "../actions";
+import { addAccount, addSimpleAccount, deleteAccount, renameAccount, toggleAccount } from "../actions";
 
 export default async function AccountsPage({ searchParams }: PageProps<"/finance/accounts">) {
   const ctx = await requirePerm("finance", "view");
@@ -14,6 +14,39 @@ export default async function AccountsPage({ searchParams }: PageProps<"/finance
   const [gl, totals] = await Promise.all([loadGl(supabase), accountTotals(supabase, null, null, todayIso())]);
   const roots = gl.all.filter((a) => !a.parent_id).sort((a, b) => a.sort - b.sort);
   const canEdit = ctx.can("finance", "edit");
+  const banks = gl.all.filter((a) => a.is_cash);
+  const groups = gl.all.filter((a) => !a.is_postable && a.code.length === 4 && a.type === "expense");
+
+  const editor = (a: GlAccount) => (
+    <details className="group/edit">
+      <summary className="inline-flex cursor-pointer list-none rounded-lg px-3 py-2 text-xs font-bold text-brand hover:bg-brand-50 [&::-webkit-details-marker]:hidden">{t("تعديل")}</summary>
+      <div className="mt-2 min-w-56 rounded-xl border border-slate-200 bg-white p-3 text-start font-normal">
+        <form action={renameAccount} className="space-y-2">
+          <input type="hidden" name="id" value={a.id} />
+          <input name="name_ar" required defaultValue={a.name_ar} aria-label={t("الاسم بالعربية")} className={inputCls} />
+          <input name="name_en" dir="ltr" defaultValue={a.name_en ?? ""} aria-label={t("الاسم بالإنجليزية")} placeholder="English" className={inputCls} />
+          <SubmitButton className={btnCls}>{t("حفظ الاسم")}</SubmitButton>
+        </form>
+        {!SYSTEM_ACCOUNTS.has(a.code) && (
+          <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+            {a.is_postable && (
+              <form action={toggleAccount}>
+                <input type="hidden" name="id" value={a.id} />
+                <input type="hidden" name="active" value={a.is_active ? "0" : "1"} />
+                <button className={btnSecondaryCls}>{a.is_active ? t("إيقاف") : t("تفعيل")}</button>
+              </form>
+            )}
+            {!gl.children.get(a.id)?.length && a.parent_id && (
+              <form action={deleteAccount}>
+                <input type="hidden" name="id" value={a.id} />
+                <button className={btnDangerCls}>{t("حذف")}</button>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
+    </details>
+  );
 
   const rows: { a: GlAccount; depth: number }[] = [];
   const walk = (a: GlAccount, depth: number) => {
@@ -27,10 +60,47 @@ export default async function AccountsPage({ searchParams }: PageProps<"/finance
       <PageHeader
         module="finance"
         icon="accounts"
-        title={t("دليل الحسابات")}
-        subtitle={t("شجرة الحسابات مع الأرصدة المرحّلة حتى اليوم لكل الشركات")}
+        title={t("دليل الحسابات والبنوك")}
+        subtitle={t("اضغط «تعديل» بجانب أي بند أو بنك لتغيير اسمه. الأسماء مشتركة بين كل الشركات")}
       />
       <Flash ok={sp1(sp, "ok") || undefined} error={sp1(sp, "error") || undefined} />
+
+      {canEdit && (
+        <Card title={t("إضافة بند أو بنك")} subtitle={t("اكتب الاسم فقط، والسيستم يختار الرقم")}>
+          <form action={addSimpleAccount} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+            <Field label={t("النوع")}>
+              <select name="kind" className={inputCls}>
+                <option value="expense">{t("مصروف")}</option>
+                <option value="revenue">{t("إيراد")}</option>
+                <option value="bank">{t("بنك أو صندوق")}</option>
+              </select>
+            </Field>
+            <Field label={t("الاسم") + " *"}><input name="name_ar" required className={inputCls} /></Field>
+            <Field label={t("المجموعة (للمصروفات)")}>
+              <select name="group_id" className={inputCls}>
+                <option value="">{t("بدون مجموعة")}</option>
+                {groups.map((g) => <option key={g.id} value={g.id}>{accLabel(g, lang)}</option>)}
+              </select>
+            </Field>
+            <SubmitButton className={`${btnCls} h-11 justify-center`}>{t("إضافة")}</SubmitButton>
+          </form>
+        </Card>
+      )}
+      <Card title={t("البنوك والصناديق")}>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {banks.map((a) => (
+            <li key={a.id} className={`rounded-2xl border border-slate-200 p-4 ${a.is_active ? "" : "opacity-50"}`}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-sm font-bold text-slate-900">{accLabel(a, lang)}</div>
+                  <div className="num mt-1 text-xl font-extrabold text-slate-900">{money(rolledBalance(gl, totals, a))}</div>
+                </div>
+              </div>
+              {canEdit && editor(a)}
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2" pad={false}>
@@ -59,15 +129,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/finance
                       <td className={`num px-4 py-2.5 text-end ${bal < 0 ? "text-coral" : ""}`}>{bal ? money(bal) : "—"}</td>
                       {canEdit && (
                         <td className="px-4 py-2.5 text-end">
-                          {a.is_postable && (
-                            <form action={toggleAccount}>
-                              <input type="hidden" name="id" value={a.id} />
-                              <input type="hidden" name="active" value={a.is_active ? "0" : "1"} />
-                              <button className="text-xs font-medium text-slate-500 hover:text-brand">
-                                {a.is_active ? t("إيقاف") : t("تفعيل")}
-                              </button>
-                            </form>
-                          )}
+                          {editor(a)}
                         </td>
                       )}
                     </tr>
@@ -79,7 +141,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/finance
         </Card>
 
         {canEdit && (
-          <Card title={t("إضافة حساب")} subtitle={t("يرث الحساب نوع الحساب الأب")}>
+          <Card title={t("إضافة متقدمة")} subtitle={t("يرث الحساب نوع الحساب الأب")}>
             <form action={addAccount} className="space-y-4">
               <Field label={t("الحساب الأب") + " *"}>
                 <select name="parent_id" required className={inputCls}>

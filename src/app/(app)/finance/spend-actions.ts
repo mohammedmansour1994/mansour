@@ -274,6 +274,8 @@ export async function createEmployeeTxn(fd: FormData) {
 export async function saveParty(fd: FormData) {
   await requireCap("coa.manage");
   const supabase = await createClient();
+  const from = s(fd, "back");
+  const page = from === "customers" || from === "suppliers" ? `/finance/${from}` : "/finance/parties";
   const row = {
     company_id: s(fd, "company_id"),
     kind: s(fd, "kind") ?? "supplier",
@@ -285,12 +287,12 @@ export async function saveParty(fd: FormData) {
     iban: s(fd, "iban"),
     notes: s(fd, "notes"),
   };
-  if (!row.name) back("/finance/parties", "اكتب اسم الجهة");
+  if (!row.name) back(page, "اكتب اسم الجهة");
   const id = s(fd, "id");
   const { error } = id ? await supabase.from("parties").update(row).eq("id", id) : await supabase.from("parties").insert(row);
-  if (error) back("/finance/parties", error.message);
-  revalidatePath("/finance/parties");
-  back("/finance/parties", "تم الحفظ", "ok");
+  if (error) back(page, error.message);
+  revalidatePath("/finance", "layout");
+  back(page, "تم الحفظ", "ok");
 }
 
 // ---------------- notifications ----------------
