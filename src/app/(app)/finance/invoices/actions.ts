@@ -102,7 +102,7 @@ export async function saveInvoice(fd: FormData): Promise<{ error: string }> {
     p_id: editing, p_company: company.id, p_direction: direction, p_party: party, p_period: period, p_date: date, p_subtotal: amount,
     p_discount: parseNum(fd.get("discount")), p_tax_rate: parseNum(fd.get("tax_rate")),
     p_due: isDate(due) ? due : null, p_reference: s(fd, "reference", 100), p_description: s(fd, "description"),
-    p_lines: lines, p_account: post ? s(fd, "account_id") : null, p_post: post,
+    p_lines: lines, p_account: post ? s(fd, "account_id") : null, p_post: post, p_cost_center: s(fd, "cost_center_id"),
   });
   if (error) return { error: error.message };
   const attachError = await attach(company.id, id as string, scansOf(fd, company.id));
@@ -143,6 +143,27 @@ export async function settleInvoice(fd: FormData) {
   if (error) fail(`/finance/invoices/${id}`, error.message);
   revalidatePath("/finance", "layout");
   redirect(`/finance/vouchers/${data}?ok=1`);
+}
+
+const backTo = (fd: FormData) => (/^\/finance\/(invoices|parties)\/[0-9a-f-]{36}$/.test(String(fd.get("back"))) ? String(fd.get("back")) : "/finance/invoices");
+
+/** Use an advance payment on an invoice: all that fits, or the amount typed. */
+export async function applyAdvance(fd: FormData) {
+  await requirePerm("finance", "view");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("voucher_apply", { p_voucher: s(fd, "voucher"), p_invoice: s(fd, "invoice"), p_amount: s(fd, "amount") ? parseNum(fd.get("amount")) : null });
+  if (error) fail(backTo(fd), error.message);
+  revalidatePath("/finance", "layout");
+  redirect(`${backTo(fd)}?ok=1`);
+}
+
+export async function removeAdvance(fd: FormData) {
+  await requirePerm("finance", "view");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("voucher_unapply", { p_id: s(fd, "id") });
+  if (error) fail(backTo(fd), error.message);
+  revalidatePath("/finance", "layout");
+  redirect(`${backTo(fd)}?ok=1`);
 }
 
 export async function cancelInvoice(fd: FormData) {

@@ -7,6 +7,8 @@ import { STATUS_BADGES, accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
 import { NOTE_KINDS, partyAging, type OpenInvoice } from "@/lib/invoices";
 import { PARTY_KINDS } from "@/lib/spend";
 import { Badge, ButtonLink, Card, Dl, Flash, Kpi, PageHeader, btnCls } from "@/components/ui";
+import { AdvanceCredits } from "@/components/AdvanceCredits";
+import { Reminder } from "@/components/Reminder";
 import { NoteForm } from "@/components/NoteForm";
 import { OpenInvoices } from "@/components/OpenInvoices";
 import { PartyFields, type Party } from "@/components/PartyFields";
@@ -44,12 +46,18 @@ export default async function PartyPage({ params, searchParams }: PageProps<"/fi
   const items = (type: "revenue" | "expense") => gl.postable.filter((a) => a.type === type).map((a) => ({ value: a.id, label: accLabel(a, lang) }));
   const late = Number(mine?.late_count ?? 0) + Number(theirs?.late_count ?? 0);
 
+  const name = lang === "en" ? p.name_en || p.name : p.name;
+  // the reminder lists what is late; when nothing is, all that is open
+  const open = (openAr ?? []) as OpenInvoice[];
+  const overdue = open.filter((i) => (i.due_date ?? i.invoice_date) < today);
+  const remind = overdue.length ? overdue : open;
+
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader
         module="finance"
         icon={main === "sales" ? "receivable" : "payable"}
-        title={lang === "en" ? p.name_en || p.name : p.name}
+        title={name}
         subtitle={[t(PARTY_KINDS[p.kind] ?? p.kind), p.phone].filter(Boolean).join(" · ")}
         actions={
           <>
@@ -69,9 +77,13 @@ export default async function PartyPage({ params, searchParams }: PageProps<"/fi
       </div>
 
       {sides.map((d) => (
-        <Card key={d} title={d === "sales" ? t("فواتير لم تُحصّل") : t("فواتير لم تُدفع")}>
-          <OpenInvoices rows={((d === "sales" ? openAr : openAp) ?? []) as OpenInvoice[]} sales={d === "sales"} />
-        </Card>
+        <div key={d}>
+          <Card title={d === "sales" ? t("فواتير لم تُحصّل") : t("فواتير لم تُدفع")}>
+            <OpenInvoices rows={((d === "sales" ? openAr : openAp) ?? []) as OpenInvoice[]} sales={d === "sales"} />
+            {d === "sales" && <div className="mt-4"><Reminder name={name} phone={p.phone} email={p.email} company={ctx.company ? (lang === "en" ? ctx.company.name_en || ctx.company.name : ctx.company.name) : ""} invoices={remind} /></div>}
+          </Card>
+          <AdvanceCredits party={id} sales={d === "sales"} invoices={((d === "sales" ? openAr : openAp) ?? []) as OpenInvoice[]} back={`/finance/parties/${id}`} />
+        </div>
       ))}
 
       <div className="grid grid-cols-1 gap-x-6 lg:grid-cols-2">

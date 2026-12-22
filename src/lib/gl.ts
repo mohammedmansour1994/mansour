@@ -56,7 +56,7 @@ export const SOURCE_LABELS: Record<string, string> = {
 
 /** Accounts the system itself posts to, found by code: their names can change, but they stay active and are never deleted. */
 export const SYSTEM_ACCOUNTS = new Set([
-  "1110", "1120", "1131", "1132", "1139", "1140", "1145", "1146", "1147", "1148", "1160", "1180", "2110", "2120", "2130", "2170", "2180", "3200", "4100", "4200", "4800", "5103", "5930", "5999",
+  "1110", "1120", "1131", "1132", "1139", "1140", "1145", "1146", "1147", "1148", "1160", "1180", "1290", "2110", "2120", "2130", "2170", "2180", "3200", "4100", "4200", "4800", "4850", "5103", "5930", "5975", "5976", "5999",
 ]);
 
 export const accLabel = (a: Pick<GlAccount, "name_ar" | "name_en"> | undefined, lang: "ar" | "en") =>

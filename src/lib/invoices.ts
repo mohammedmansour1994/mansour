@@ -30,6 +30,16 @@ export function settlement(amount: number | string, vouchers: { amount: number |
   return { paid, adjust, left: round3(Number(amount) + adjust - paid) };
 }
 
+/** Part of an advance payment used on an invoice, with the voucher it came from. */
+export type Allocation = { amount: number | string; vouchers: { status: string } | null };
+export type Credit = { voucher_id: string; voucher_no: string; type: string; voucher_date: string; description: string; amount: number; left_amount: number };
+
+/** Payments made for the invoice itself, together with the advances used on it. */
+export const payments = (vouchers: { amount: number | string; status: string }[] | null, used: Allocation[] | null) => [
+  ...(vouchers ?? []),
+  ...(used ?? []).map((a) => ({ amount: a.amount, status: a.vouchers?.status ?? "cancelled" })),
+];
+
 export type OpenInvoice = {
   id: string; serial: string; reference: string | null; description: string | null; party_id: string;
   invoice_date: string; due_date: string | null; amount: number; left_amount: number;

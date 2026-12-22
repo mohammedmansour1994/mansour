@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     { href: "/", label: t("الرئيسية"), icon: "home", match: ["/"] },
     { href: "/ai", label: t("الموظفون الأذكياء"), icon: "ai", match: ["/ai"] },
     ...when(fin, [
-      { href: "/finance", label: t("المالية"), icon: "calc", chevron: true, match: ["/finance/expense", "/finance/periods", "/finance/income-statement", "/finance/balance-sheet", "/finance/trial-balance", "/finance/profitability", "/finance/employee-txn"] },
+      { href: "/finance", label: t("المالية"), icon: "calc", chevron: true, match: ["/finance/expense", "/finance/periods", "/finance/income-statement", "/finance/balance-sheet", "/finance/trial-balance", "/finance/profitability", "/finance/employee-txn", "/finance/assets"] },
       { href: "/finance/budget", label: t("الرقابة والموازنة"), icon: "controlling", chevron: true, match: ["/finance/budget"] },
     ]),
     ...when(ctx.has("voucher.issue") || ctx.has("ledger.view") || ctx.has("reports.view"), [{ href: "/finance/vouchers", label: t("الحسابات الدائنة"), icon: "payable", match: ["/finance/vouchers", "/finance/parties", "/finance/invoices", "/finance/customers", "/finance/suppliers"] }]),

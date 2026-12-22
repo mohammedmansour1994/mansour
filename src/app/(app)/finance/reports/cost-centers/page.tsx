@@ -4,7 +4,9 @@ import { getI18n } from "@/lib/i18n";
 import { CHART_COLORS } from "@/lib/theme";
 import { JOB_TYPE_LABELS } from "@/lib/labels";
 import { monthBounds, pickCompany, sp1 } from "@/lib/gl";
-import { Card, Kpi, PageHeader } from "@/components/ui";
+import { Card, Field, Flash, Kpi, PageHeader, btnCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
+import { saveCostCenter } from "../../erp-actions";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { DataTable } from "@/components/DataTable";
 import { Donut } from "@/components/Charts";
@@ -23,7 +25,7 @@ export default async function CostCentersReport({ searchParams }: PageProps<"/fi
   const [cc, dep, { data: centers }] = await Promise.all([
     supabase.rpc("gl_dimension_pnl", { p_company: company, p_from: from, p_to: to, p_dim: "cost_center" }),
     supabase.rpc("gl_dimension_pnl", { p_company: company, p_from: from, p_to: to, p_dim: "department" }),
-    supabase.from("cost_centers").select("id, code, name_ar, name_en"),
+    supabase.from("cost_centers").select("id, code, name_ar, name_en, is_active, company_id").order("code"),
   ]);
   const ccName = new Map((centers ?? []).map((c) => [c.id, `${c.code} · ${lang === "en" ? c.name_en || c.name_ar : c.name_ar}`]));
   const unassigned = t("غير محدد");
@@ -46,6 +48,7 @@ export default async function CostCentersReport({ searchParams }: PageProps<"/fi
   return (
     <div>
       <PageHeader module="finance" icon="costcenter" title={t("المصروفات حسب القسم ومركز التكلفة")} subtitle={`${date(from)} — ${date(to)}`} />
+      <Flash ok={sp.ok ? t("تم الحفظ") : undefined} error={sp1(sp, "error") || undefined} />
       <FinanceFilters t={t} companies={ctx.companies} company={company} mode="range" values={{ from, to }} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi module="finance" icon="receipt" label={t("إجمالي المصروفات")} value={money(totalExp)} />
@@ -65,6 +68,31 @@ export default async function CostCentersReport({ searchParams }: PageProps<"/fi
       <DataTable lang={lang} exportName="cost-centers" rows={ccRows} columns={cols} />
       <h2 className="mb-3 mt-8 text-lg font-semibold">{t("حسب القسم")}</h2>
       <DataTable lang={lang} exportName="departments" rows={depRows} columns={cols} />
+      {ctx.can("finance", "edit") && (
+        <Card className="mt-8 print:hidden" title={t("إدارة مراكز التكلفة")} subtitle={t("فرع أو قسم أو مشروع. اختاره في الفاتورة أو المصروف، ويظهر ربحه هنا")}>
+          <ul className="divide-y divide-slate-100">
+            {(centers ?? []).map((c) => (
+              <li key={c.id} className="py-3">
+                <form action={saveCostCenter} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="id" value={c.id} />
+                  <bdi className="num w-14 text-sm text-slate-500">{c.code}</bdi>
+                  <input name="name_ar" required defaultValue={c.name_ar} aria-label={t("الاسم")} className={`${inputCls} min-w-40 flex-1`} />
+                  <input name="name_en" dir="ltr" defaultValue={c.name_en ?? ""} aria-label={t("الاسم بالإنجليزية")} placeholder="English" className={`${inputCls} min-w-40 flex-1`} />
+                  <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="is_active" value="1" defaultChecked={c.is_active} className="h-4 w-4" /> {t("مفعّل")}</label>
+                  <SubmitButton className={btnSecondaryCls}>{t("حفظ")}</SubmitButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <form action={saveCostCenter} className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-4 md:items-end">
+            <input type="hidden" name="is_active" value="1" />
+            <Field label={t("الرمز") + " *"}><input name="code" required dir="ltr" className={inputCls} /></Field>
+            <Field label={t("الاسم") + " *"}><input name="name_ar" required className={inputCls} /></Field>
+            <Field label={t("الاسم بالإنجليزية")}><input name="name_en" dir="ltr" className={inputCls} /></Field>
+            <SubmitButton className={`${btnCls} h-11 justify-center`}>{t("إضافة مركز تكلفة")}</SubmitButton>
+          </form>
+        </Card>
+      )}
     </div>
   );
 }

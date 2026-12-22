@@ -49,6 +49,7 @@ export default async function ReportsHub() {
     {
       title: t("التحليل والإدارة"),
       items: [
+        { href: "/finance/assets", icon: "assets", title: t("الأصول الثابتة والإهلاك"), desc: t("تكلفة كل أصل وإهلاكه وقيمته دلوقتي"), show: ctx.can("finance", "view") },
         { href: "/finance/reports/cost-centers", icon: "costcenter", title: t("المصروفات حسب القسم ومركز التكلفة"), desc: t("أين تُصرف الأموال، وربحية كل مركز"), show: ctx.has("reports.view") },
         { href: "/finance/profitability", icon: "money", title: t("ربحية السائقين والسيارات"), desc: t("إيراد ومصروف كل سائق وسيارة ومجموعة ومنصة"), show: ctx.can("finance", "view") },
         { href: "/finance/budget", icon: "budget", title: t("الموازنة مقابل الفعلي"), desc: t("مقارنة المصروف الفعلي بالموازنة المعتمدة"), show: ctx.can("finance", "view") },

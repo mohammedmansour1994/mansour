@@ -15,6 +15,8 @@ export const AUDIT_TABLES: Record<string, { label: string; href?: string }> = {
   gl_accounts: { label: "حساب" },
   cost_centers: { label: "مركز تكلفة" },
   bank_reconciliations: { label: "تسوية بنكية" },
+  fixed_assets: { label: "أصل ثابت", href: "/finance/assets/" },
+  voucher_allocations: { label: "توزيع دفعة على فاتورة" },
   fiscal_periods: { label: "إقفال شهر" },
   fiscal_years: { label: "إقفال سنة" },
 };
@@ -31,11 +33,13 @@ const FIELDS: Record<string, string> = {
   name: "الاسم", name_ar: "الاسم", name_en: "الاسم بالإنجليزية", phone: "الهاتف", email: "البريد الإلكتروني", address: "العنوان", civil_id: "الرقم المدني",
   tax_number: "الرقم الضريبي", cr_number: "السجل التجاري", iban: "رقم الآيبان", contact_name: "الشخص المسؤول", credit_limit: "حد الائتمان",
   payment_days: "مدة السداد (يوم)", notes: "ملاحظات", kind: "النوع", is_active: "مفعّل", is_cash: "بنك أو صندوق", code: "الرمز",
+  cost: "التكلفة", salvage: "قيمته في آخر عمره", life_months: "العمر الإنتاجي (شهر)", method: "طريقة الإهلاك", purchase_date: "تاريخ الشراء",
+  disposed_on: "تاريخ البيع أو الاستبعاد", disposal_amount: "مبلغ البيع", cost_center_id: "مركز التكلفة", vehicle_id: "السيارة",
   party_id: "الطرف", account_id: "البند", lines: "البنود",
 };
 const VALUES: Record<string, string> = {
   active: "سارية", cancelled: "ملغاة", issued: "صادر", draft: "مسودة", submitted: "بانتظار الاعتماد", approved: "معتمد", posted: "مُرحَّل", rejected: "مرفوض",
-  reversed: "معكوس", paid: "مصروف", reviewed: "تمت المراجعة", returned: "أُعيد للتعديل", open: "مفتوحة", closed: "مقفلة", true: "نعم", false: "لا",
+  reversed: "معكوس", disposed: "مباع أو مستبعد", straight: "قسط ثابت (نفس المبلغ كل شهر)", declining: "قسط متناقص (أكبر في البداية)", paid: "مصروف", reviewed: "تمت المراجعة", returned: "أُعيد للتعديل", open: "مفتوحة", closed: "مقفلة", true: "نعم", false: "لا",
   supplier: "مورد", customer: "عميل", platform: "منصة توصيل", landlord: "مؤجر", government: "جهة حكومية", other: "أخرى",
 };
 

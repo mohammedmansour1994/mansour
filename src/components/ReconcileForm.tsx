@@ -1,7 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { reconcileBank } from "@/app/(app)/finance/erp-actions";
+import { matchStatement, openStatement, type StatementRow } from "@/lib/bank-statement";
 import { parseNum } from "@/lib/num";
 import { Icon } from "./Icon";
 
@@ -16,6 +18,8 @@ export function ReconcileForm({ account, today, before, lines, L }: { account: s
   const [on, setOn] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const [read, setRead] = useState<{ total: number; missing: StatementRow[] } | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const shown = lines.filter((l) => l.entry_date <= date);
   const ticked = shown.filter((l) => on.has(l.line_id));
   const target = (/^\s*[-−(]/.test(balance) ? -1 : 1) * parseNum(balance.replace(/[-−()]/g, ""));
@@ -24,6 +28,20 @@ export function ReconcileForm({ account, today, before, lines, L }: { account: s
   const fmt = (n: number) => <bdi className="num">{n.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</bdi>;
   const toggle = (id: string) => setOn((o) => { const n = new Set(o); if (!n.delete(id)) n.add(id); return n; });
   const ready = balance.trim() !== "" && diff === 0;
+
+  async function load(file: File) {
+    setError("");
+    const rows = await openStatement(file).catch(() => null);
+    if (picker.current) picker.current.value = "";
+    if (!rows) return setError(L.unreadable);
+    const last = rows.at(-1)!;
+    const { ids, missing } = matchStatement(rows, lines);
+    setOn(ids);
+    // a line booked a few days after the statement's last day would not be listed, so the date moves only when nothing is lost
+    setDate(lines.filter((l) => ids.has(l.line_id)).reduce((d, l) => (l.entry_date > d ? l.entry_date : d), last.date));
+    if (last.balance != null) setBalance(String(last.balance));
+    setRead({ total: rows.length, missing });
+  }
 
   function save() {
     setError("");
@@ -36,6 +54,30 @@ export function ReconcileForm({ account, today, before, lines, L }: { account: s
   return (
     <div>
       {error && <div role="alert" className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><Icon name="bad" className="h-4 w-4 shrink-0" /> {error}</div>}
+      <div className="mb-5 rounded-xl border border-dashed border-slate-300 p-4">
+        <input ref={picker} type="file" accept=".csv,.xlsx" className="sr-only" id="statement" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
+        <label htmlFor="statement" className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-50"><Icon name="upload" className="h-4 w-4" /> {L.load}</label>
+        <p className="mt-2 text-xs text-slate-500">{L.loadHint}</p>
+        {read && (
+          <div className="mt-3 text-sm">
+            <p role="status" className="font-semibold text-slate-800">{L.found} <bdi className="num">{read.total - read.missing.length} / {read.total}</bdi></p>
+            {read.missing.length > 0 && (
+              <>
+                <p className="mt-2 text-amber-800">{L.missing}</p>
+                <ul className="mt-2 max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-amber-200 bg-amber-50/40">
+                  {read.missing.map((r, i) => (
+                    <li key={i} className="flex items-center gap-3 px-4 py-2.5">
+                      <span className="min-w-0 flex-1"><span className="block truncate text-slate-800">{r.text || "—"}</span><bdi className="num text-xs text-slate-500">{r.date}</bdi></span>
+                      <span className={`font-bold ${r.amount < 0 ? "text-rose-700" : "text-emerald-700"}`}>{fmt(r.amount)}</span>
+                      <Link href={r.amount < 0 ? "/finance/expense" : "/finance/vouchers/receipt"} target="_blank" className="shrink-0 py-2 text-xs font-bold text-brand hover:underline">{r.amount < 0 ? L.addOut : L.addIn}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <label><span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.date} *</span><input type="date" value={date} onChange={(e) => setDate(e.target.value || today)} className={cls} /></label>
         <label><span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.balance} *</span><input inputMode="text" dir="ltr" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0.000" className={`${cls} num font-semibold`} /></label>

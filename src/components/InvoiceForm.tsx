@@ -22,12 +22,13 @@ function F({ label, children, className = "" }: { label: string; children: React
 }
 
 export function InvoiceForm({
-  parties, accounts, lastAccount, cash, methods, canPay, months, years, initial, today, canAddParty, scan, edit, L,
+  parties, accounts, costCenters, lastAccount, cash, methods, canPay, months, years, initial, today, canAddParty, scan, edit, L,
 }: {
   /** `days` is the party's payment terms: the due date is filled in from it. */
   parties: (Opt & { days?: number | null })[];
   /** Expense accounts for invoices we owe, revenue accounts for invoices owed to us. `match` is the platform the account is for. */
   accounts: Record<Dir, (Opt & { match?: string })[]>;
+  costCenters: Opt[];
   /** The account last used for each party, chosen again automatically. Key: direction + party id. */
   lastAccount: Record<string, string>;
   cash: Opt[];
@@ -40,7 +41,7 @@ export function InvoiceForm({
   canAddParty: boolean;
   scan: ScanLabels;
   /** Set when changing an invoice that exists. `booked`: it is already in the accounts. */
-  edit?: { id: string; booked: boolean; date: string; due: string; account: string; amount: string; discount: string; taxRate: string; reference: string; description: string; lines: { d: string; q: number; p: number }[] };
+  edit?: { id: string; booked: boolean; date: string; due: string; account: string; costCenter: string; amount: string; discount: string; taxRate: string; reference: string; description: string; lines: { d: string; q: number; p: number }[] };
   L: Record<string, string>;
 }) {
   const [dir, setDir] = useState<Dir>(initial.direction);
@@ -211,12 +212,22 @@ export function InvoiceForm({
           </span>
         </label>
         {post && (
-          <F label={dir === "sales" ? L.revenueAccount : L.expenseAccount} className="mt-4 max-w-md">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <F label={dir === "sales" ? L.revenueAccount : L.expenseAccount}>
             <select name="account_id" required value={acc} onChange={(e) => setAccount(e.target.value)} className={cls}>
               <option value="">{L.choose}</option>
               {accounts[dir].map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </F>
+          {costCenters.length > 0 && (
+            <F label={L.costCenter}>
+              <select name="cost_center_id" defaultValue={edit?.costCenter ?? ""} className={cls}>
+                <option value="">—</option>
+                {costCenters.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+            </F>
+          )}
+          </div>
         )}
         {post && !edit && canPay[dir] && (
           <div className="mt-5 border-t border-slate-100 pt-5">

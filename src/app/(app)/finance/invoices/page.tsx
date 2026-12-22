@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { sp1, todayIso } from "@/lib/gl";
-import { DIRECTIONS, settlement } from "@/lib/invoices";
+import { DIRECTIONS, settlement, payments, type Allocation, type NoteRow } from "@/lib/invoices";
 import { signedUrls } from "@/lib/storage";
 import { Badge, ButtonLink, Flash, Kpi, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/Icon";
@@ -27,7 +27,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/finance
 
   let q = supabase
     .from("invoices")
-    .select("id, serial, direction, period, invoice_date, reference, description, amount, status, entry_id, parties(name, name_en), vouchers(amount, status)")
+    .select("id, serial, direction, period, invoice_date, reference, description, amount, status, entry_id, parties(name, name_en), vouchers(amount, status), voucher_allocations(amount, vouchers(status)), invoice_notes(kind, amount, status, journal_entries(status))")
     .gte("period", month ? `${year}-${mm(month)}-01` : `${year}-01-01`)
     .lte("period", month ? `${year}-${mm(month)}-01` : `${year}-12-01`)
     .order("period", { ascending: false })
@@ -130,7 +130,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/finance
             const f = scans.get(r.id) ?? [];
             const img = f[0] && urls.get(f[0].file_path);
             const p = partyOf(r);
-            const { left } = settlement(r.amount, (r.vouchers as unknown as { amount: number; status: string }[]).filter((v) => v.status === "issued"));
+            const { left } = settlement(r.amount, payments(r.vouchers, r.voucher_allocations as unknown as Allocation[]), r.invoice_notes as unknown as NoteRow[]);
             return (
               <li key={r.id}>
                 <Link href={`/finance/invoices/${r.id}`} className={`card flex h-full gap-4 overflow-hidden p-3 transition hover:ring-2 hover:ring-brand/40 ${r.status === "cancelled" ? "opacity-60" : ""}`}>

@@ -57,3 +57,18 @@ export async function setYear(fd: FormData) {
   revalidatePath("/finance", "layout");
   go(path, "ok");
 }
+
+/** Add a branch, department or project, or rename or stop one. */
+export async function saveCostCenter(fd: FormData) {
+  const ctx = await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const id = s(fd, "id");
+  const row = { name_ar: s(fd, "name_ar"), name_en: s(fd, "name_en"), is_active: fd.get("is_active") === "1" };
+  const path = "/finance/reports/cost-centers";
+  const { error } = id
+    ? await supabase.from("cost_centers").update(row).eq("id", id)
+    : await supabase.from("cost_centers").insert({ ...row, code: s(fd, "code"), company_id: ctx.company?.id });
+  if (error) go(path, "error", error.code === "23505" ? "الرمز مستخدم من قبل" : error.message);
+  revalidatePath("/finance", "layout");
+  go(path, "ok");
+}
