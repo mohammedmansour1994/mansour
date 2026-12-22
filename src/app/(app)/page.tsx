@@ -5,15 +5,13 @@ import { getI18n } from "@/lib/i18n";
 import { upcomingExpiries } from "@/lib/expiries";
 import { accLabel, accountTotals, lastMonths, loadGl, naturalBalance, rolledBalance, sumType, todayIso } from "@/lib/gl";
 import { EMP_STATUS_LABELS, VEHICLE_STATUS_LABELS } from "@/lib/labels";
-import { CHART_COLORS, MODULE_THEME, type ModuleKey } from "@/lib/theme";
+import { CHART_COLORS } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
 import { Icon, Icon3D } from "@/components/Icon";
 import { Dots } from "@/components/Illustrations";
 import { Hero3D } from "@/components/Art3D";
 import { PartnerLogo } from "@/components/PartnerLogo";
-import { buildModules } from "@/lib/nav";
-import { unreadCount } from "@/lib/unread";
 import { getBranding } from "@/lib/branding";
 import Link from "next/link";
 import { CashFlowChart, Donut, PerfChart, RefDonut, RefSpark } from "@/components/Charts";
@@ -47,8 +45,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const agingP = canFin
     ? supabase.from("payment_requests").select("amount, request_date").in("status", ["submitted", "reviewed", "approved"]).limit(5000)
     : null;
-  const [unread, branding, emps, vehs, groups, expiries, finData, platGroups, position] = await Promise.all([
-    unreadCount(ctx.profile.id),
+  const [branding, emps, vehs, groups, expiries, finData, platGroups, position] = await Promise.all([
     getBranding(),
     canHr
       ? supabase.from("employees").select("job_type, status, group_id, talabat_account, keeta_account").limit(20000).returns<Emp[]>()
@@ -192,14 +189,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const kw = new Date(new Date().getTime() + 3 * 3600000);
   const kwTime = kw.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 
-  const all = buildModules(ctx, t);
-  const homeItems = all.find((m) => m.key === "home")?.sections.flatMap((x) => x.items) ?? [];
-  const apps: { key: string; href: string; label: string; desc: string; icon: string; badge?: number }[] = [
-    ...all.filter((m) => m.key !== "home").map((m) => ({ key: m.key, href: m.sections[0].items[0].href, label: m.label, desc: m.desc, icon: m.icon })),
-    ...homeItems
-      .filter((i) => i.href !== "/")
-      .map((i) => ({ key: "home", href: i.href, label: i.label, desc: i.href === "/notifications" ? t("طلبات بانتظارك وتنبيهات") : i.href === "/ai" ? t("موارد بشرية، تقنية، حسابات، مالية وتشغيل") : i.href === "/ai/meeting" ? t("اجتماع مع الموظفين الأذكياء ومحضر بالمهام") : i.href === "/import" ? t("رفع ملفات الموظفين والسيارات") : i.href === "/settings" ? t("اللغة والمظهر والشعارات والتنبيهات") : t("ابحث في كل النظام"), icon: i.icon, badge: i.href === "/notifications" ? unread : undefined })),
-  ];
   const today = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   // balance at the end of each of the last 6 months, worked back from today's balance
@@ -437,41 +426,6 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
 
       {/* Phones and tablets have no side menu on screen: keep the sections and the company summary below */}
       <div className="lg:hidden">
-      {/* App launcher: every section the person may open, like apps on a phone */}
-      <section className="rise card relative mb-6 overflow-hidden p-5 md:p-8">
-                <div className="relative mb-6 flex items-end justify-between gap-3">
-          <div>
-            <h2 className="text-[20px] font-extrabold text-slate-900 md:text-[22px]">{t("أقسام النظام")}</h2>
-            <p className="text-sm text-slate-500">{t("اختر القسم للدخول إليه")}</p>
-          </div>
-          <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-amber-700">{apps.length} {t("قسم")}</span>
-        </div>
-        <div className="stagger relative grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {apps.map((m) => {
-            const key = (m.href === "/import" ? "finance" : m.href === "/settings" ? "admin" : m.key in MODULE_THEME ? m.key : "home") as ModuleKey;
-            const th = MODULE_THEME[key];
-            return (
-              <Link
-                key={m.key + m.href}
-                href={m.href}
-                className="group relative flex min-h-[104px] flex-col justify-between rounded-xl p-4 text-white transition hover:brightness-110 active:scale-[.98] md:min-h-[118px]"
-                style={{ background: th.grad[1] }}
-              >
-                <span className="flex items-start justify-between gap-2">
-                  <Icon name={m.icon} className="h-7 w-7 md:h-8 md:w-8" />
-                  {m.badge ? (
-                    <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-[11px] font-extrabold" style={{ color: th.grad[1] }}>{m.badge > 99 ? "99+" : m.badge}</span>
-                  ) : null}
-                </span>
-                <span>
-                  <span className="block text-[15px] font-bold leading-tight md:text-[16px]">{m.label}</span>
-                  <span className="mt-0.5 hidden text-[11.5px] leading-snug text-white/80 md:block">{m.desc}</span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
 
       {/* ERP snapshot: liquidity, balances, drivers per platform, fleet */}
       {(position || canHr || canFleet) && (

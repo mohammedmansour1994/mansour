@@ -67,22 +67,21 @@ export function Shell({
           if (matches(path, i.href) && (!best || i.href.split("?")[0].length > best.href.split("?")[0].length)) best = { href: i.href, key: m.key };
     return { activeHref: best?.href, activeKey: best?.key ?? modules[0]?.key };
   }, [modules, path]);
-  const current = modules.find((m) => m.key === activeKey) ?? modules[0];
-  const onHome = path === "/";
-  const inModule = !onHome && current && current.key !== "home";
-  const items = inModule ? current.sections.flatMap((s) => s.items) : [];
 
-  // the side entry with the longest matching path is the active one
-  const activeSide = useMemo(() => {
-    let best: { i: number; len: number } | null = null;
-    side.forEach((x, i) => {
-      for (const m of [x.href, ...x.match]) {
-        const h = m.split("?")[0];
-        if (matches(path, h) && (!best || h.length > best.len)) best = { i, len: h.length };
-      }
-    });
-    return (best as { i: number; len: number } | null)?.i ?? -1;
-  }, [side, path]);
+  // Red counts (e.g. approvals waiting) shown on the department that holds that page
+  const moduleBadge = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const x of side) {
+      if (!x.badge) continue;
+      const h = x.href.split("?")[0];
+      const m = modules.find((mm) => mm.sections.some((sec) => sec.items.some((it) => it.href.split("?")[0] === h)));
+      if (m) out[m.key] = (out[m.key] ?? 0) + x.badge;
+    }
+    return out;
+  }, [side, modules]);
+  // The department whose options are showing: the one you are in, until you open another
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const shownKey = openKey ?? activeKey;
 
   const brandMark = brandLogo ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -116,24 +115,51 @@ export function Shell({
             <Icon name="companies" className="h-4 w-4" /> {labels.switchCompany}
           </a>
         )}
-        <nav className="thin-scroll flex-1 overflow-y-auto py-4">
-          {side.map((x, i) => {
-            const on = i === activeSide;
+        <nav className="thin-scroll flex-1 overflow-y-auto py-3">
+          {modules.map((m) => {
+            const open = shownKey === m.key;
+            const here = m.key === activeKey;
+            const badge = moduleBadge[m.key] ?? 0;
+            const multi = m.sections.length > 1;
             return (
-              <Link
-                key={x.href}
-                href={x.href}
-                onClick={() => setDrawer(false)}
-                className={`side-item flex items-center gap-3 text-[14.5px] transition ${on ? "is-on font-bold text-white" : "text-blue-50/90 hover:bg-white/10 hover:text-white"}`}
-              >
-                <Icon name={x.icon} className="h-[19px] w-[19px] shrink-0 opacity-90" strokeWidth={1.9} />
-                <span className="flex-1 truncate">{x.label}</span>
-                {x.badge ? (
-                  <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[#ef3b4f] px-1.5 text-[11.5px] font-bold text-white">{x.badge > 99 ? "99+" : x.badge}</span>
-                ) : x.chevron ? (
-                  <Icon name={lang === "ar" ? "left" : "right"} className="h-4 w-4 opacity-70" />
-                ) : null}
-              </Link>
+              <div key={m.key} className="mb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setOpenKey(open ? "" : m.key)}
+                  aria-expanded={open}
+                  className={`side-item flex w-[calc(100%-20px)] items-center gap-3 text-start text-[14.5px] transition ${here ? "is-on font-bold text-white" : "text-blue-50/90 hover:bg-white/10 hover:text-white"}`}
+                >
+                  <Icon name={m.icon} className="h-[19px] w-[19px] shrink-0 opacity-90" strokeWidth={1.9} />
+                  <span className="flex-1 truncate">{m.label}</span>
+                  {badge > 0 && (
+                    <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[#ef3b4f] px-1.5 text-[11.5px] font-bold text-white">{badge > 99 ? "99+" : badge}</span>
+                  )}
+                  <Icon name="down" className={`h-4 w-4 shrink-0 opacity-70 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+                </button>
+                {open && (
+                  <div className="mx-[10px] mb-2 mt-1 border-s border-white/15 ps-2">
+                    {m.sections.map((sec) => (
+                      <div key={sec.title} className="py-0.5">
+                        {multi && <div className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-blue-200/60">{sec.title}</div>}
+                        {sec.items.map((it) => {
+                          const on = it.href === activeHref;
+                          return (
+                            <Link
+                              key={it.href}
+                              href={it.href}
+                              onClick={() => setDrawer(false)}
+                              className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] transition ${on ? "bg-white font-bold text-[#0b1b3f] shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)]" : "text-blue-50/80 hover:bg-white/10 hover:text-white"}`}
+                            >
+                              <Icon name={it.icon} className={`h-4 w-4 shrink-0 ${on ? "text-[#2563eb]" : "opacity-80"}`} />
+                              <span className="truncate">{it.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
@@ -225,25 +251,6 @@ export function Shell({
             </details>
           </div>
         </div>
-        {inModule && items.length > 1 && (
-          <nav className="tab-strip mx-3 rounded-[20px] border border-white/80 bg-white/70 shadow-[0_18px_40px_-26px_rgb(30_41_120/0.45)] backdrop-blur-xl md:mx-6">
-            <div className="thin-scroll flex gap-1 overflow-x-auto px-2 py-2">
-              {items.map((i) => {
-                const active = i.href === activeHref;
-                return (
-                  <Link
-                    key={i.href}
-                    href={i.href}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-[13.5px] transition ${active ? "bg-gradient-to-br from-[#3b82f6] to-[#4f46e5] font-semibold text-white shadow-[0_8px_18px_-8px_rgb(79_70_229/0.8)]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
-                  >
-                    <Icon name={i.icon} className="h-4 w-4" />
-                    {i.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
-        )}
       </header>
       {/* Printed pages: brand on top, designer credit and copyright at the bottom of every page.
           In print the wrapper acts as a table so the footer space repeats on each page. */}
