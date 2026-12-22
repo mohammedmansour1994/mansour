@@ -62,14 +62,14 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
           </div>
         )}
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-slate-200 pb-6">
-          <div className="flex items-center gap-3">
+          {/* on paper the page letterhead already carries the company's logo and name */}
+          <div className="flex items-center gap-3 print:hidden">
             <BrandMark companyId={v.company_id} />
             <div>
               <div className="text-lg font-bold text-slate-900">{company ? (lang === "en" ? company.name_en || company.name : company.name) : ""}</div>
-              <div className="text-xs text-slate-500">{t("نظام منصور المالي")}</div>
             </div>
           </div>
-          <div className="text-end">
+          <div className="text-end print:flex print:w-full print:items-baseline print:justify-between">
             <div className={`text-2xl font-bold ${pay ? "text-coral" : "text-brand"}`}>{pay ? t("سند صرف") : t("سند قبض")}</div>
             <div className="num mt-1 text-lg font-semibold text-slate-800" dir="ltr">{v.voucher_no}</div>
             <div className="text-sm text-slate-500">{date(v.voucher_date)}</div>

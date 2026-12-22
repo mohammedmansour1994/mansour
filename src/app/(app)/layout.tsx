@@ -60,7 +60,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       theme={theme}
       alerts={unread ?? 0}
       brandLogo={(ctx.company ? branding.companyLogo.get(ctx.company.id) : null) ?? (ctx.company?.is_parent === false ? null : branding.parentLogo)}
-      company={{ name: shortName, sub: activity, canSwitch: ctx.allCompanies.length > 1 }}
+      company={{ name: shortName, sub: activity, color: (ctx.company && branding.companyColor.get(ctx.company.id)) || "#1e3a8a", canSwitch: ctx.allCompanies.length > 1 }}
       user={{ name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: t(ROLE_LABELS[ctx.profile.role]) }}
       labels={{
         print: t("طباعة"),
@@ -68,7 +68,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         brand: companyName,
         switchCompany: t("تغيير الشركة"),
         tagline: t("منصة إدارة موارد المؤسسة"),
-        company: t("منصة إدارة موارد المؤسسة"),
         designer: t("محمد منصور"),
         designerRole: t("مصمم ومطوّر النظام"),
         rights: t("جميع الحقوق محفوظة"),

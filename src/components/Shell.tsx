@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import type { NavModule } from "@/lib/nav";
 import { Icon } from "./Icon";
-import { Logo } from "./Logo";
 import { Avatar } from "./Avatar";
 import { BrandLockup, DesignerCredit } from "./DesignerMark";
 import { NotificationBell } from "./NotificationBell";
@@ -47,8 +46,8 @@ export function Shell({
   alerts: number;
   brandLogo: string | null;
   /** The open company, and whether there are others to switch to. */
-  company: { name: string; sub: string; canSwitch: boolean };
-  labels: { print: string; printedOn: string; brand: string; tagline: string; company: string; switchCompany: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string; chat: string; help: string; lang: string; brandTag: string };
+  company: { name: string; sub: string; color: string; canSwitch: boolean };
+  labels: { print: string; printedOn: string; brand: string; tagline: string; switchCompany: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string; chat: string; help: string; lang: string; brandTag: string };
 }) {
   const path = usePathname() ?? "/";
   const [drawer, setDrawer] = useState(false);
@@ -83,11 +82,11 @@ export function Shell({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const shownKey = openKey ?? activeKey;
 
-  const brandMark = brandLogo ? (
+  // Letterhead logo of the open company, for printed pages. The Mansour mark is used as a picture here:
+  // its inline drawing loses its colours on paper, where the side menu that shares its gradients is hidden.
+  const printLogo = (size: string) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={brandLogo} alt={labels.brand} className="h-10 w-10 rounded-xl bg-white object-contain p-1" />
-  ) : (
-    <Logo className="h-10 w-10 drop-shadow-lg" />
+    <img src={brandLogo ?? "/icons/m/icon-192.png"} alt={labels.brand} className={`${size} object-contain`} />
   );
 
   const burger = (
@@ -252,19 +251,19 @@ export function Shell({
           </div>
         </div>
       </header>
-      {/* Printed pages: brand on top, designer credit and copyright at the bottom of every page.
+      {/* Printed pages: the open company's letterhead on top and its name at the bottom of every page (no designer credit on paper).
           In print the wrapper acts as a table so the footer space repeats on each page. */}
       <div className="pw">
         <div className="pw-h">
-          <div className="print-header hidden items-center justify-between border-b-2 border-[#3730a3] pb-2 mb-4 print:flex">
-            <div className="flex items-center gap-2.5">
-              {brandMark}
-              <div className="leading-tight">
-                <div className="text-[15px] font-extrabold text-black">{labels.brand}</div>
-                <div className="text-[11px] text-slate-600">{labels.company}</div>
+          <div className="print-header hidden items-center justify-between border-b-2 pb-3 mb-5 print:flex" style={{ borderColor: company.color }}>
+            <div className="flex items-center gap-3.5">
+              {printLogo("h-16 w-16")}
+              <div className="leading-snug">
+                <div className="text-[20px] font-extrabold" style={{ color: company.color }}>{company.name}</div>
+                {company.sub && <div className="text-[12px] text-slate-600">{company.sub}</div>}
               </div>
             </div>
-            <div className="text-[11px] text-slate-600">{labels.printedOn}: {new Date().toLocaleDateString()}</div>
+            <div className="text-[11px] text-slate-600">{labels.printedOn}: <span className="num" dir="ltr" suppressHydrationWarning>{new Date().toLocaleDateString("en-GB")}</span></div>
           </div>
         </div>
         <div className="pw-b">
@@ -273,11 +272,8 @@ export function Shell({
         <div className="pw-f"><div className="hidden h-16 print:block" /></div>
       </div>
       <div className="print-footer hidden items-center justify-between border-t border-slate-300 pt-1.5 print:flex">
-        <span className="text-[10px] text-slate-600">© {new Date().getFullYear()} {labels.brand} · {labels.rights}</span>
-        <span className="flex items-center gap-1.5">
-          <span className="text-[10px] text-slate-500">{labels.by}</span>
-          <DesignerCredit name={labels.designer} role={labels.designerRole} />
-        </span>
+        <span className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-600">{printLogo("h-5 w-5")} {labels.brand}</span>
+        <span className="text-[10px] text-slate-500">© {new Date().getFullYear()} · {labels.rights}</span>
       </div>
       <footer className="relative z-10 mt-4 border-t border-[#e1e8f3] bg-white print:hidden">
         <div className="border-b border-[#eef2f8] foot-bar bg-[#f7faff]">

@@ -859,7 +859,6 @@ export const EN: Record<string, string> = {
   "موردون": "Suppliers",
   "نتائج الشهر": "This month",
   "نسبة المصروف الموزع على مراكز": "Spend assigned to cost centers",
-  "نظام منصور المالي": "Mansour Finance",
   "نقداً": "Cash",
   "نقدية آخر الفترة": "Closing cash",
   "نقدية أول الفترة": "Opening cash",

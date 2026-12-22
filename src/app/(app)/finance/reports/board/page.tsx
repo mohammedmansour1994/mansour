@@ -83,7 +83,7 @@ export default async function BoardReport({ searchParams }: PageProps<"/finance/
       </div>
 
       <div className="card mb-6 flex items-center gap-4 p-5">
-        <BrandMark companyId={company} />
+        <span className="print:hidden"><BrandMark companyId={company} /></span>
         <div className="flex-1">
           <div className="text-lg font-bold text-slate-800">{cname ? (lang === "en" ? cname.name_en || cname.name : cname.name) : t("شركة منصور")}</div>
           <div className="text-sm text-slate-500">

@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { SUPABASE_URL } from "@/lib/supabase/config";
-import { builtInLogo } from "@/lib/company-brand";
+import { builtInColor, builtInLogo } from "@/lib/company-brand";
 
 export type Partner = { id?: string; code: string | null; name: string; name_en: string | null; logo: string | null; color: string | null; onLogin?: boolean };
 
@@ -17,11 +17,12 @@ export const getBranding = cache(async () => {
     supabase.from("parties").select("id, code, name, name_en, kind, logo_path, brand_color, show_on_login").eq("is_active", true).eq("kind", "platform").order("name"),
   ]);
   const companyLogo = new Map((companies ?? []).map((c) => [c.id, logoUrl(c.logo_path) ?? builtInLogo(c.id)]));
+  const companyColor = new Map((companies ?? []).map((c) => [c.id, c.brand_color ?? builtInColor(c.id)]));
   const parent = (companies ?? []).find((c) => c.is_parent) ?? (companies ?? [])[0];
   const partners: Partner[] = (parties ?? []).map((p) => ({
     id: p.id, code: p.code, name: p.name, name_en: p.name_en, logo: logoUrl(p.logo_path), color: p.brand_color, onLogin: p.show_on_login,
   }));
-  return { parentLogo: parent ? companyLogo.get(parent.id) ?? null : null, companyLogo, partners };
+  return { parentLogo: parent ? companyLogo.get(parent.id) ?? null : null, companyLogo, companyColor, partners };
 });
 
 /** Same data without a session (sign-in page), through a function that returns names and logos only. */
