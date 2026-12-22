@@ -47,7 +47,7 @@ export function Shell({
   brandLogo: string | null;
   /** The open company, and whether there are others to switch to. */
   company: { name: string; sub: string; color: string; canSwitch: boolean };
-  labels: { print: string; printedOn: string; brand: string; tagline: string; switchCompany: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string; chat: string; help: string; lang: string; brandTag: string };
+  labels: { print: string; printedOn: string; brand: string; tagline: string; switchCompany: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; password: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string; chat: string; help: string; lang: string; brandTag: string };
 }) {
   const path = usePathname() ?? "/";
   const [drawer, setDrawer] = useState(false);
@@ -241,6 +241,9 @@ export function Shell({
                 <button type="button" onClick={() => window.print()} className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 hover:bg-slate-50">
                   <Icon name="print" className="h-4 w-4 text-[#1a73e8]" /> {labels.print}
                 </button>
+                <a href="/auth/set-password" className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 hover:bg-slate-50">
+                  <Icon name="permissions" className="h-4 w-4 text-[#1a73e8]" /> {labels.password}
+                </a>
                 <form action="/auth/signout" method="post">
                   <button className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-rose-600 hover:bg-rose-50">
                     <Icon name="logout" className="h-4 w-4" /> {labels.signout}

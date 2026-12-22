@@ -1,43 +1,46 @@
 "use server";
 
-import { siteUrl } from "@/lib/site-url";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createAdminClient, createClient, hasAdminKey } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
+import { getT } from "@/lib/i18n";
 
-export async function inviteUser(fd: FormData) {
-  const ctx = await requirePerm("admin", "create");
-  const email = String(fd.get("email") ?? "").trim().toLowerCase();
-  const full_name = String(fd.get("full_name") ?? "").trim();
-  const role = String(fd.get("role") ?? "hr");
-  const companies = fd.getAll("companies").map(String);
-  const employee_id = String(fd.get("employee_id") ?? "");
-  if (!email) redirect("/users?error=" + encodeURIComponent("البريد مطلوب"));
-  if (role === "gm" && ctx.profile.role !== "gm") redirect("/users?error=" + encodeURIComponent("فقط المدير العام يمنح هذا الدور"));
+const ADD_USER_ERRORS: Record<string, string> = {
+  not_allowed: "لا تملك صلاحية إدارة المستخدمين.",
+  gm_only: "فقط المدير العام يمنح هذا الدور",
+  name_required: "الاسم مطلوب",
+  bad_email: "البريد الإلكتروني غير صحيح",
+  weak_password: "كلمة المرور ضعيفة. اكتب 8 أحرف على الأقل فيها حروف وأرقام",
+  email_exists: "هذا البريد له حساب بالفعل",
+  setup_failed_account_left: "أُنشئ الحساب لكن لم يكتمل ضبط صلاحياته. عدّل دوره وشركاته من القائمة بالأسفل",
+};
 
-  if (!hasAdminKey())
-    redirect(
-      "/users?error=" +
-        encodeURIComponent("دعوة المستخدمين تحتاج إضافة المفتاح السري SUPABASE_SERVICE_ROLE_KEY في إعدادات Vercel. باقي النظام يعمل بدونه."),
-    );
-  // The admin client is used only to send the invitation email.
-  const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { full_name },
-    redirectTo: `${await siteUrl()}/auth/set-password`,
-  });
-  if (error || !data.user) redirect("/users?error=" + encodeURIComponent(error?.message ?? "تعذّر إرسال الدعوة"));
+export type AddUserResult = { error: string } | { error: null; linked: boolean };
 
-  // Role, companies and employee link are set as the signed-in admin (RLS + gm guard apply).
+/** Adds a user who can sign in right away. The account is made by the create-user function on Supabase. */
+export async function addUser(fd: FormData): Promise<AddUserResult> {
+  await requirePerm("admin", "create");
+  const t = await getT();
   const supabase = await createClient();
-  const uid = data.user.id;
-  const { error: e1 } = await supabase.from("profiles").update({ full_name, role, is_active: true }).eq("id", uid);
-  if (e1) redirect("/users?error=" + encodeURIComponent(e1.message));
-  if (companies.length) await supabase.from("user_companies").insert(companies.map((company_id) => ({ user_id: uid, company_id })));
-  if (employee_id) await supabase.from("employees").update({ user_id: uid }).eq("id", employee_id);
+  const { data, error } = await supabase.functions.invoke<{ linked: boolean }>("create-user", {
+    body: {
+      email: String(fd.get("email") ?? "").trim().toLowerCase(),
+      password: String(fd.get("password") ?? ""),
+      full_name: String(fd.get("full_name") ?? "").trim(),
+      role: String(fd.get("role") ?? ""),
+      companies: fd.getAll("companies").map(String),
+      employee_id: String(fd.get("employee_id") ?? ""),
+    },
+  });
+  if (error || !data) {
+    const body = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+    if (body?.error === "setup_failed_account_left") revalidatePath("/users");
+    return { error: t(ADD_USER_ERRORS[body?.error] ?? "تعذّرت إضافة المستخدم. حاول مرة أخرى") };
+  }
   revalidatePath("/users");
-  redirect("/users?ok=" + encodeURIComponent(`تم إرسال الدعوة إلى ${email}`));
+  return { error: null, linked: data.linked };
 }
 
 export async function updateUser(fd: FormData) {

@@ -1,9 +1,10 @@
-import { createClient, hasAdminKey } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/labels";
 import { Badge, Card, Flash, PageHeader, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
-import { inviteUser, updateUser } from "./actions";
+import { updateUser } from "./actions";
+import { AddUserForm } from "./AddUserForm";
 import { getT } from "@/lib/i18n";
 
 export default async function UsersPage({ searchParams }: PageProps<"/users">) {
@@ -30,38 +31,34 @@ export default async function UsersPage({ searchParams }: PageProps<"/users">) {
       <Flash ok={typeof sp.ok === "string" ? sp.ok : undefined} error={typeof sp.error === "string" ? sp.error : undefined} />
 
       {ctx.can("admin", "create") && (
-        <Card title={t("دعوة مستخدم جديد")}>
-          {!hasAdminKey() && (
-            <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-              {t("لإرسال الدعوات أضف المفتاح السري SUPABASE_SERVICE_ROLE_KEY في إعدادات Vercel ثم أعد النشر. باقي النظام يعمل بدونه.")}
-            </p>
-          )}
-          <form action={inviteUser} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <label className="block text-sm"><span className="mb-1 block text-slate-600">{t("الاسم *")}</span><input name="full_name" required className={inputCls} /></label>
-            <label className="block text-sm"><span className="mb-1 block text-slate-600">{t("البريد الإلكتروني *")}</span><input name="email" type="email" required dir="ltr" className={inputCls} /></label>
-            <label className="block text-sm">
-              <span className="mb-1 block text-slate-600">{t("الدور")}</span>
-              <select name="role" className={inputCls} defaultValue="hr">
-                {roles.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-            <label className="block text-sm">
-              <span className="mb-1 block text-slate-600">{t("ربطه بملف موظف (ضروري للمشرف)")}</span>
-              <select name="employee_id" className={inputCls}>
-                <option value="">—</option>
-                {(staff ?? []).map((s) => <option key={s.id} value={s.id}>{s.full_name_ar}</option>)}
-              </select>
-            </label>
-            <fieldset className="text-sm md:col-span-2">
-              <legend className="mb-1 text-slate-600">{t("الشركات المسموحة")}</legend>
-              <div className="flex flex-wrap gap-4">
-                {ctx.allCompanies.map((c) => (
-                  <label key={c.id} className="flex items-center gap-2"><input type="checkbox" name="companies" value={c.id} defaultChecked={c.id === ctx.company?.id} />{c.name}</label>
-                ))}
-              </div>
-            </fieldset>
-            <div className="md:col-span-2"><SubmitButton>{t("إرسال الدعوة بالبريد")}</SubmitButton></div>
-          </form>
+        <Card title={t("إضافة مستخدم جديد")}>
+          <AddUserForm
+            roles={roles.map(([value, label]) => ({ value, label: t(label) }))}
+            staff={(staff ?? []).map((s) => ({ value: s.id, label: s.full_name_ar }))}
+            companies={ctx.allCompanies.map((c) => ({ value: c.id, label: c.name }))}
+            currentCompany={ctx.company?.id}
+            labels={{
+              name: t("الاسم *"),
+              email: t("البريد الإلكتروني *"),
+              password: t("كلمة المرور * (8 أحرف على الأقل)"),
+              role: t("الدور"),
+              employee: t("ربطه بملف موظف (ضروري للمشرف)"),
+              companies: t("الشركات المسموحة"),
+              submit: t("إضافة المستخدم"),
+              added: t("تمت الإضافة، ويمكنه الدخول الآن. أرسل له هذه البيانات:"),
+              notLinked: t("لم يتم ربطه بملف الموظف."),
+              msgTitle: t("بيانات الدخول إلى نظام سمو"),
+              msgLink: t("الرابط"),
+              msgEmail: t("البريد الإلكتروني"),
+              msgPassword: t("كلمة المرور"),
+              msgChange: t("لتغيير كلمة المرور بعد الدخول: اضغط على صورة حسابك ثم «تغيير كلمة المرور»."),
+              email_send: t("إرسال بالإيميل"),
+              whatsapp: t("إرسال بالواتساب"),
+              copy: t("نسخ البيانات"),
+              copied: t("تم النسخ"),
+              another: t("إضافة مستخدم آخر"),
+            }}
+          />
         </Card>
       )}
 

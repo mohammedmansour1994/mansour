@@ -36,7 +36,7 @@ export async function createClient(opts: { allCompanies?: boolean } = {}) {
 
 /**
  * Admin client (service role). Server-only, bypasses RLS. Pass a company to keep it inside that company.
- * Used ONLY for inviting users, after checking the caller's permission.
+ * Adding users does not need it: that runs in supabase/functions/create-user.
  */
 export const hasAdminKey = () => Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim());
 

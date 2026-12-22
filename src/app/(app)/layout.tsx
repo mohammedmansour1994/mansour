@@ -77,6 +77,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         help: t("المساعدة والإعدادات"),
         lang: lang === "en" ? "العربية" : "English",
         signout: t("تسجيل الخروج"),
+        password: t("تغيير كلمة المرور"),
         alerts: t("الإشعارات"),
         menu: t("القائمة"),
         theme: theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي"),
