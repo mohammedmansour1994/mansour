@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { SIGNING_KEYS } from "@/lib/supabase/jwks";
 import { COMPANY_COOKIE } from "@/lib/supabase/company-scope";
 
 export type Module = "hr" | "operations" | "fleet" | "finance" | "documents" | "admin";
@@ -52,7 +53,7 @@ export type Ctx = {
  */
 export const getUserCtx = cache(async (): Promise<Ctx> => {
   const supabase = await createClient({ allCompanies: true });
-  const { data: claims } = await supabase.auth.getClaims();
+  const { data: claims } = await supabase.auth.getClaims(undefined, { jwks: SIGNING_KEYS });
   const uid = claims?.claims?.sub;
   if (!uid) redirect("/login");
 

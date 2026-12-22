@@ -1,12 +1,25 @@
 import type { NextConfig } from "next";
 import { randomBytes } from "node:crypto";
+import { SUPABASE_URL } from "./src/lib/supabase/config";
 
-const nextConfig: NextConfig = {
+/** Public token-signing keys, saved in the build (see src/lib/supabase/jwks.ts). Empty when unreachable: the app then fetches them itself. */
+async function signingKeys() {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/.well-known/jwks.json`, { signal: AbortSignal.timeout(8000) });
+    if (r.ok) return JSON.stringify(await r.json());
+    console.warn(`Signing keys not saved in the build: HTTP ${r.status}`);
+  } catch (e) {
+    console.warn(`Signing keys not saved in the build: ${(e as Error).message}`);
+  }
+  return "";
+}
+
+const nextConfig = async (): Promise<NextConfig> => ({
   // The system is fully dynamic (every page depends on the signed-in user),
   // so we don't use Cache Components / prerendering.
   cacheComponents: false,
   // Fallback key for the sign-in picture check, new on every build (server code only reads it).
-  env: { CAPTCHA_BUILD_SECRET: process.env.CAPTCHA_BUILD_SECRET || randomBytes(32).toString("hex") },
+  env: { CAPTCHA_BUILD_SECRET: process.env.CAPTCHA_BUILD_SECRET || randomBytes(32).toString("hex"), SUPABASE_BUILD_JWKS: await signingKeys() },
   // Basic browser protections on every page: no framing (clickjacking), no MIME sniffing,
   // no full URLs leaked to other sites, and no camera/location access unless a page asks for it.
   async headers() {
@@ -37,6 +50,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-};
+});
 
 export default nextConfig;

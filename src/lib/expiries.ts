@@ -29,7 +29,8 @@ export async function upcomingExpiries(ctx: Ctx, days = 30): Promise<ExpiryItem[
   const limit = dateInDays(days);
   const items: ExpiryItem[] = [];
 
-  if (ctx.can("hr", "view")) {
+  const employees = async () => {
+    if (!ctx.can("hr", "view")) return;
     const { data } = await supabase
       .from("employees")
       .select(`id, full_name_ar, ${EMP_FIELDS.map((f) => f[0]).join(", ")}`)
@@ -38,8 +39,9 @@ export async function upcomingExpiries(ctx: Ctx, days = 30): Promise<ExpiryItem[
     for (const e of (data ?? []) as unknown as Record<string, string | null>[])
       for (const [f, l] of EMP_FIELDS)
         if (e[f] && e[f]! <= limit) items.push({ label: l, who: e.full_name_ar!, href: `/employees/${e.id}`, date: e[f]! });
-  }
-  if (ctx.can("fleet", "view")) {
+  };
+  const vehicles = async () => {
+    if (!ctx.can("fleet", "view")) return;
     const { data } = await supabase
       .from("vehicles")
       .select(`id, plate_no, ${VEH_FIELDS.map((f) => f[0]).join(", ")}`)
@@ -48,8 +50,9 @@ export async function upcomingExpiries(ctx: Ctx, days = 30): Promise<ExpiryItem[
     for (const v of (data ?? []) as unknown as Record<string, string | null>[])
       for (const [f, l] of VEH_FIELDS)
         if (v[f] && v[f]! <= limit) items.push({ label: l, who: `سيارة ${v.plate_no}`, href: `/vehicles/${v.id}`, date: v[f]! });
-  }
-  if (ctx.can("documents", "view")) {
+  };
+  const documents = async () => {
+    if (!ctx.can("documents", "view")) return;
     const { data } = await supabase
       .from("documents")
       .select("id, doc_type, entity_type, entity_id, expiry_date")
@@ -61,6 +64,7 @@ export async function upcomingExpiries(ctx: Ctx, days = 30): Promise<ExpiryItem[
         href: d.entity_type === "employee" ? `/employees/${d.entity_id}` : d.entity_type === "vehicle" ? `/vehicles/${d.entity_id}` : `/companies/${d.entity_id}`,
         date: d.expiry_date!,
       });
-  }
+  };
+  await Promise.all([employees(), vehicles(), documents()]);
   return items.sort((a, b) => a.date.localeCompare(b.date));
 }

@@ -41,8 +41,10 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
   }, []);
 
   useEffect(() => {
-    const first = setTimeout(load, 0);
-    const t = setInterval(load, 60000);
+    // the count comes with the page, so the first check waits until the page has settled,
+    // and a tab in the background does not ask the server at all
+    const first = setTimeout(load, 3000);
+    const t = setInterval(() => document.visibilityState === "visible" && load(), 60000);
     const vis = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", vis);
     return () => {

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
+import { SIGNING_KEYS } from "@/lib/supabase/jwks";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/lang", "/theme", "/api/cron"];
 
@@ -50,7 +51,7 @@ export async function proxy(request: NextRequest) {
   try {
     // getClaims checks the signed token locally when the project uses signing keys
     // (no round trip to Supabase on every click) and refreshes an expired session.
-    const { data, error } = await supabase.auth.getClaims();
+    const { data, error } = await supabase.auth.getClaims(undefined, { jwks: SIGNING_KEYS });
     user = data?.claims?.sub ? { id: data.claims.sub } : null;
     if (error && /fetch|network|ENOTFOUND|Invalid API key/i.test(error.message))
       return setupProblem([`تعذّر الاتصال بـ Supabase: ${error.message}`, "تأكد أن الرابط والمفتاح من نفس مشروع Supabase (Project Settings ثم API)."]);

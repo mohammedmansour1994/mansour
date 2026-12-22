@@ -106,7 +106,7 @@ export function Shell({
   const sideShown = collapsed ? "lg:-start-[250px]" : "lg:start-0";
 
   return (
-    <div className={`sky-page relative min-h-screen print:ps-0 ${collapsed ? "" : "lg:ps-[256px]"}`}>
+    <div className={`sky-page sky-layer relative min-h-screen print:ps-0 ${collapsed ? "" : "lg:ps-[256px]"}`}>
       {drawer && <button type="button" aria-label={labels.menu} onClick={() => setDrawer(false)} className="fixed inset-0 z-30 bg-[#0a1f45]/40 lg:hidden" />}
       {/* Side menu: drawer on phones, fixed on large screens */}
       <aside
