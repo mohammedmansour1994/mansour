@@ -1214,6 +1214,7 @@ export const EN: Record<string, string> = {
   "الأفضل في التوصيل": "The best in delivery",
   "تغيير الشركة": "Switch company",
   "مرحبًا بكم في": "Welcome to",
+  "للخدمات اللوجستية": "Logistics Services",
   "يسعدنا وجودكم معنا. يوم موفق وإنجاز جديد مع كل طلب نوصله.": "We are glad to have you with us. Have a great day, with a new win in every order we deliver.",
   "اختر الشركة للبدء": "Choose a company to start",
   "مفتوحة الآن": "Open now",
