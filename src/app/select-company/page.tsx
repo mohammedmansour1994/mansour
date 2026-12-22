@@ -23,7 +23,7 @@ export default async function SelectCompanyPage() {
   return (
     <div className="sky-page relative min-h-screen">
       <header className="relative overflow-hidden bg-[linear-gradient(160deg,#0c2a5f_0%,#0a2252_45%,#071735_100%)] px-4 pb-28 pt-5 text-white md:px-10 md:pb-32">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[url(/kuwait-skyline.jpg)] bg-cover bg-bottom opacity-25 mix-blend-luminosity" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[url(/kuwait-skyline.jpg)] bg-cover bg-bottom opacity-10 mix-blend-luminosity" />
         <div aria-hidden className="pointer-events-none absolute -top-32 end-0 h-80 w-80 rounded-full bg-[#1a73e8]/40 blur-[100px]" />
         <div className="relative mx-auto flex max-w-[1180px] items-center justify-between gap-3">
           <BrandLockup name={t("شركة منصور")} size="sm" />
@@ -34,9 +34,9 @@ export default async function SelectCompanyPage() {
           </form>
         </div>
         <div className="relative mx-auto mt-10 max-w-[1180px] text-center">
-          <p className="text-[15px] font-semibold text-[#7cc0ff]">{t("أهلاً")}{first ? `، ${first}` : ""}</p>
+          <p className="text-[15px] font-semibold text-[#bfe0ff]">{t("أهلاً")}{first ? `، ${first}` : ""}</p>
           <h1 className="mt-1.5 text-[30px] font-black md:text-[42px]">{t("اختر الشركة")}</h1>
-          <p className="mt-2 text-[14.5px] text-blue-100/80 md:text-[16px]">{t("كل شركة لها بياناتها وتقاريرها المنفصلة")}</p>
+          <p className="mt-2 text-[14.5px] font-medium text-[#e6efff] md:text-[16px]">{t("كل شركة لها بياناتها وتقاريرها المنفصلة")}</p>
         </div>
       </header>
 
@@ -46,19 +46,20 @@ export default async function SelectCompanyPage() {
             const [name, activity] = label(c);
             const color = builtInColor(c.id) ?? "#1a73e8";
             const open = c.id === ctx.company?.id;
+            // the cards stay white in dark mode too, so their text uses fixed colours
             return (
               <form key={c.id} action={openCompany} className="w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)]">
                 <input type="hidden" name="company" value={c.id} />
                 <button
                   style={{ "--c": color } as CSSProperties}
-                  className="ref-card group relative !bg-none !bg-white dark:!bg-[var(--surface)] flex h-full w-full items-center gap-4 overflow-hidden p-4 text-start transition duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--c)] sm:flex-col sm:gap-0 sm:px-6 sm:pb-6 sm:pt-8 sm:text-center"
+                  className="ref-card group relative !border-white !bg-none !bg-[#ffffff] flex h-full w-full items-center gap-4 overflow-hidden p-4 text-start transition duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--c)] sm:flex-col sm:gap-0 sm:px-6 sm:pb-6 sm:pt-8 sm:text-center"
                 >
                   <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-[var(--c)]" />
                   <CompanyLogo id={c.id} className="h-[68px] w-[68px] shrink-0 transition duration-200 group-hover:scale-105 sm:h-28 sm:w-28" />
                   <span className="min-w-0 flex-1 sm:mt-5 sm:flex-none">
-                    <span className="block text-[17px] font-extrabold leading-snug text-slate-900 sm:text-[20px]">{name}</span>
-                    {activity && <span className="mt-1 block text-[12.5px] text-slate-500 sm:text-[13.5px]">{activity}</span>}
-                    {open && <span className="mt-1.5 inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-700">{t("مفتوحة الآن")}</span>}
+                    <span className="block text-[19px] font-black leading-snug text-[#0b1b3f] sm:text-[23px]">{name}</span>
+                    {activity && <span className="mt-1 block text-[13px] font-semibold text-[#475569] sm:text-[14.5px]">{activity}</span>}
+                    {open && <span className="mt-1.5 inline-block rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-[11.5px] font-bold text-[#166534]">{t("مفتوحة الآن")}</span>}
                   </span>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--c)] text-white sm:mt-5 sm:flex sm:h-11 sm:w-full sm:items-center sm:justify-center sm:gap-2 sm:text-[15px] sm:font-bold">
                     <span className="hidden sm:inline">{t("دخول")}</span> <Icon name={arrow} className="h-4 w-4" strokeWidth={2.4} />
