@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, Icon3D } from "./Icon";
-import { Art3D } from "./Art3D";
 import { MODULE_THEME, type ModuleKey } from "@/lib/theme";
 import { getT } from "@/lib/i18n";
 
@@ -29,11 +28,16 @@ export function PageHeader({
       <div aria-hidden className="pointer-events-none absolute -top-16 end-[22%] h-52 w-52 rounded-full bg-white/15 blur-2xl print:hidden" />
       <div aria-hidden className="pointer-events-none absolute -bottom-20 start-[30%] h-56 w-56 rounded-full blur-3xl print:hidden" style={{ background: `${g3}66` }} />
       <div aria-hidden className="ph-grid pointer-events-none absolute inset-0 print:hidden" />
+      {icon && (
+        <span aria-hidden className="pointer-events-none absolute -bottom-8 end-6 hidden text-white/[0.09] lg:block print:hidden">
+          <Icon name={icon} className="h-40 w-40" strokeWidth={1.2} />
+        </span>
+      )}
       <div className="relative flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           {icon && (
             <span className="print:hidden">
-              <Icon3D name={icon} c1={g3} c2={g2} size={56} className="ring-1 ring-white/30" />
+              <Icon3D name={icon} c1="#ffffff" c2={g2} size={54} dark />
             </span>
           )}
           <div className="min-w-0">
@@ -43,7 +47,6 @@ export function PageHeader({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {actions && <div className="banner-actions flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
-          <Art3D module={module} hue={g2} className="-my-6 hidden h-[140px] w-[210px] shrink-0 drop-shadow-[0_18px_24px_rgb(0_0_0/0.25)] lg:block print:hidden" />
         </div>
       </div>
     </div>

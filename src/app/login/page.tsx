@@ -84,11 +84,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <div className="rise-2 relative mx-auto mt-2 w-full max-w-[460px]">
               <Hero3D className="w-full drop-shadow-[0_30px_40px_rgb(5_10_40/0.55)]" />
               <div className="art-float absolute start-0 top-[14%] flex items-center gap-2.5 rounded-2xl border border-white/20 bg-white/10 py-2 pe-4 ps-2 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-md">
-                <Icon3D name="trend" c1="#34d399" c2="#059669" size={34} />
+                <Icon3D name="trend" c1="#6ee7b7" c2="#059669" size={34} dark />
                 <span className="text-[13px] font-bold">{t("تقارير لحظية")}</span>
               </div>
               <div className="art-float absolute bottom-[12%] end-0 flex items-center gap-2.5 rounded-2xl border border-white/20 bg-white/10 py-2 pe-4 ps-2 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-md [animation-delay:1.2s]">
-                <Icon3D name="permissions" c1="#c084fc" c2="#7c3aed" size={34} />
+                <Icon3D name="permissions" c1="#d8b4fe" c2="#7c3aed" size={34} dark />
                 <span className="text-[13px] font-bold">{t("آمن ومشفّر")}</span>
               </div>
             </div>
@@ -96,7 +96,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             <div className="rise-2 mt-2 grid grid-cols-4 gap-3">
               {features.map((f) => (
                 <div key={f.icon} className="flex flex-col items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.06] px-2 py-3.5 text-center backdrop-blur-sm">
-                  <Icon3D name={f.icon} c1={f.c1} c2={f.c2} size={42} />
+                  <Icon3D name={f.icon} c1={f.c1} c2={f.c2} size={42} dark />
                   <span className="text-[12.5px] font-bold leading-tight">{f.title}</span>
                 </div>
               ))}

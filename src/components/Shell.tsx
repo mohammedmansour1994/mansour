@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import type { NavModule } from "@/lib/nav";
-import { Icon, Icon3D } from "./Icon";
+import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { Avatar } from "./Avatar";
 import { BrandLockup, DesignerCredit } from "./DesignerMark";
@@ -26,13 +26,6 @@ function matches(path: string, href: string) {
  * a light header over a sky background (search pill, bell, messages, help, avatar),
  * and inside a section, its pages as a strip of tabs.
  */
-/** Colours of the 3D tiles in the side menu, one pair (light, deep) per entry in turn. */
-const TILE: [string, string][] = [
-  ["#60a5fa", "#2563eb"], ["#34d399", "#059669"], ["#a78bfa", "#7c3aed"], ["#fb923c", "#ea580c"], ["#f472b6", "#db2777"],
-  ["#22d3ee", "#0891b2"], ["#facc15", "#ca8a04"], ["#818cf8", "#4f46e5"], ["#4ade80", "#16a34a"], ["#f87171", "#dc2626"],
-  ["#2dd4bf", "#0d9488"], ["#c084fc", "#9333ea"], ["#fbbf24", "#d97706"], ["#38bdf8", "#0284c7"],
-];
-
 export function Shell({
   modules,
   side,
@@ -133,7 +126,7 @@ export function Shell({
                 onClick={() => setDrawer(false)}
                 className={`side-item flex items-center gap-3 text-[14.5px] transition ${on ? "is-on font-bold text-white" : "text-blue-50/90 hover:bg-white/10 hover:text-white"}`}
               >
-                <Icon3D name={x.icon} c1={TILE[i % TILE.length][0]} c2={TILE[i % TILE.length][1]} size={30} />
+                <Icon name={x.icon} className="h-[19px] w-[19px] shrink-0 opacity-90" strokeWidth={1.9} />
                 <span className="flex-1 truncate">{x.label}</span>
                 {x.badge ? (
                   <span className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[#ef3b4f] px-1.5 text-[11.5px] font-bold text-white">{x.badge > 99 ? "99+" : x.badge}</span>

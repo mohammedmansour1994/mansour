@@ -256,6 +256,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     <div>
       {/* Welcome banner with the 3D city scene */}
       <section className="hero-3d rise relative mb-6 overflow-hidden rounded-[30px] px-6 pb-4 pt-7 text-white md:px-10 md:pt-10 lg:min-h-[330px]">
+        <div aria-hidden className="hero-photo pointer-events-none absolute inset-0" />
         <div aria-hidden className="ph-grid pointer-events-none absolute inset-0" />
         <div aria-hidden className="pointer-events-none absolute -top-24 start-1/3 h-72 w-72 rounded-full bg-sky-400/25 blur-3xl" />
         <div className="relative grid items-center gap-2 lg:grid-cols-[1fr_minmax(0,560px)]">
@@ -276,7 +277,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               </span>
             </div>
           </div>
-          <Hero3D className="-mb-6 -mt-4 w-full max-w-[560px] justify-self-center drop-shadow-[0_30px_40px_rgb(5_10_40/0.45)] lg:-my-10" />
+          <Hero3D className="-mb-2 w-full max-w-[560px] justify-self-center lg:-my-6" />
         </div>
       </section>
 
@@ -287,7 +288,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
             return (
               <Link key={x.k} href={x.href} className="ref-card relative block overflow-hidden px-5 pb-3 pt-5 transition hover:-translate-y-0.5">
                 <div className="flex items-center gap-4">
-                  <Icon3D name={x.icon} c1={x.c1} c2={x.c2} size={62} />
+                  <Icon3D name={x.icon} c1={x.c1} c2={x.c2} size={56} />
                   <div className="min-w-0">
                     <div className="text-[15px] font-semibold text-[var(--navy)]">{x.label}</div>
                     <div className={`num mt-0.5 whitespace-nowrap text-[28px] font-black leading-tight tracking-tight ${x.value < 0 ? "text-coral" : "text-[var(--navy)]"}`}>
