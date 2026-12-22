@@ -7,6 +7,7 @@ import { SOURCE_LABELS, accLabel, sp1, todayIso } from "@/lib/gl";
 import { signedUrls } from "@/lib/storage";
 import { ButtonLink, Kpi } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
+import { ExcelButton } from "@/components/ExcelButton";
 import { PrintButton } from "@/components/PrintButton";
 import { Avatar } from "@/components/Avatar";
 
@@ -86,6 +87,16 @@ export default async function StatementPage({ params, searchParams }: PageProps<
         <div className="flex flex-wrap gap-2 print:hidden">
           {kind === "employee" && ctx.has("voucher.issue") && <ButtonLink href={`/finance/vouchers/receipt?employee=${id}`} variant="secondary" icon="receipt">{t("سند قبض")}</ButtonLink>}
           {kind === "employee" && <ButtonLink href={`/employees/${id}`} variant="secondary" icon="employees">{t("الملف الشخصي")}</ButtonLink>}
+          {kind === "party" && ctx.can("finance", "view") && <ButtonLink href={`/finance/parties/${id}`} variant="secondary" icon="party">{t("الملف")}</ButtonLink>}
+          <ExcelButton
+            label={t("تصدير Excel")} name={`statement-${from}-${to}`} rtl={lang === "ar"}
+            head={[t("التاريخ"), t("القيد"), t("البيان"), t("الحساب"), t("مدين"), t("دائن"), t("الرصيد")]}
+            rows={[
+              [from, "", `${t("رصيد افتتاحي")} — ${title}`, "", null, null, opening],
+              ...rows.map((r) => [r.journal_entries.entry_date, `#${r.journal_entries.entry_no}`, r.description || r.journal_entries.description, accLabel(r.gl_accounts, lang), Number(r.debit) || null, Number(r.credit) || null, Math.round(r.balance * 1000) / 1000]),
+              [to, "", t("الإجمالي والرصيد النهائي"), "", Math.round(dr * 1000) / 1000, Math.round(cr * 1000) / 1000, Math.round(closing * 1000) / 1000],
+            ]}
+          />
           <PrintButton label={t("طباعة / PDF")} />
         </div>
       </div>

@@ -1,20 +1,35 @@
 import type { GlAccount } from "@/lib/gl";
+import { getI18n } from "@/lib/i18n";
+import { ExcelButton } from "./ExcelButton";
+import { PrintButton } from "./PrintButton";
 
 export type StRow = { key: string; label: string; code?: string; depth: number; values: number[]; kind?: "head" | "line" | "total" | "grand"; invert?: boolean };
 
 /** A financial statement table: account tree rows plus subtotal and grand-total rows, one or more value columns. */
-export function Statement({
+export async function Statement({
+  name,
   columns,
   rows,
   fmt,
   showChange,
 }: {
+  /** File name of the Excel export. */
+  name: string;
   columns: string[];
   rows: StRow[];
   fmt: (n: number) => string;
   showChange?: string;
 }) {
+  const { t, lang } = await getI18n();
   return (
+    <>
+    <div className="mb-3 flex flex-wrap justify-end gap-2 print:hidden">
+      <ExcelButton
+        label={t("تصدير Excel")} name={name} rtl={lang === "ar"} head={[t("الرمز"), t("البند"), ...columns]}
+        rows={rows.map((r) => [r.code ?? "", `${"   ".repeat(r.depth)}${r.label}`, ...r.values.map((v) => Math.round(v * 1000) / 1000)])}
+      />
+      <PrintButton label={t("طباعة / PDF")} />
+    </div>
     <div className="card rise-2 mb-6 overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -61,6 +76,7 @@ export function Statement({
         </table>
       </div>
     </div>
+    </>
   );
 }
 

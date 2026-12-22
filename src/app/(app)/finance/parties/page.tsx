@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { getI18n } from "@/lib/i18n";
 import { sp1 } from "@/lib/gl";
 import { PARTY_KINDS } from "@/lib/spend";
-import { Card, Field, Flash, Kpi, PageHeader, btnCls, inputCls } from "@/components/ui";
+import { Card, Flash, Kpi, PageHeader, btnCls } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
+import { PartyFields } from "@/components/PartyFields";
 import { SubmitButton } from "@/components/SubmitButton";
 import { saveParty } from "../spend-actions";
 
@@ -48,26 +49,7 @@ export default async function PartiesPage({ searchParams }: PageProps<"/finance/
       {canEdit && (
         <form action={saveParty}>
           <Card title={t("إضافة عميل أو مورد")}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <Field label={t("الاسم") + " *"}><input name="name" required className={inputCls} /></Field>
-              <Field label={t("الاسم بالإنجليزية")}><input name="name_en" dir="ltr" className={inputCls} /></Field>
-              <Field label={t("النوع")}>
-                <select name="kind" className={inputCls}>
-                  {Object.entries(PARTY_KINDS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-                </select>
-              </Field>
-              <Field label={t("الشركة")}>
-                <select name="company_id" className={inputCls}>
-                  <option value="">{t("مشترك بين كل الشركات")}</option>
-                  {ctx.companies.map((c) => <option key={c.id} value={c.id}>{lang === "en" ? c.name_en || c.name : c.name}</option>)}
-                </select>
-              </Field>
-              <Field label={t("الهاتف")}><input name="phone" dir="ltr" className={inputCls} /></Field>
-              <Field label={t("البريد الإلكتروني")}><input name="email" type="email" dir="ltr" className={inputCls} /></Field>
-              <Field label={t("السجل التجاري")}><input name="cr_number" dir="ltr" className={inputCls} /></Field>
-              <Field label={t("رقم الآيبان")}><input name="iban" dir="ltr" className={inputCls} /></Field>
-              <Field label={t("ملاحظات")}><input name="notes" className={inputCls} /></Field>
-            </div>
+            <PartyFields companies={ctx.companies} />
             <div className="mt-4 flex justify-end">
               <SubmitButton className={btnCls}>{t("إضافة")}</SubmitButton>
             </div>
@@ -79,7 +61,7 @@ export default async function PartiesPage({ searchParams }: PageProps<"/finance/
         exportName="parties"
         rows={rows}
         columns={[
-          { key: "name", label: t("الاسم"), bold: true },
+          { key: "name", label: t("الاسم"), bold: true, ...(ctx.can("finance", "view") ? { href: "/finance/parties/{id}" } : {}) },
           { key: "kind", label: t("النوع"), type: "badge", badges: kinds },
           { key: "phone", label: t("الهاتف"), type: "ltr" },
           { key: "email", label: t("البريد الإلكتروني"), type: "ltr" },

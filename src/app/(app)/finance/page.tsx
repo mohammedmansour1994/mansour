@@ -2,9 +2,10 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
+import { partyAging, sumOf, type OpenInvoice } from "@/lib/invoices";
 import { CHART_COLORS } from "@/lib/theme";
 import {
-  STATUS_BADGES, accLabel, accountTotals, monthlyTotals, byGroup, lastMonths, loadGl, monthBounds, naturalBalance, pickCompany, sp1, sumType, topGroup,
+  STATUS_BADGES, accLabel, accountTotals, monthlyTotals, byGroup, lastMonths, loadGl, monthBounds, naturalBalance, pickCompany, sp1, sumType, todayIso, topGroup,
 } from "@/lib/gl";
 import { Badge, ButtonLink, Card, Flash, Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
@@ -19,7 +20,8 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
   const mb = monthBounds(sp1(sp, "month"));
   const months = lastMonths(6, mb.ym);
 
-  const [gl, trendTotals, asOf, pending, budgetRows] = await Promise.all([
+  const today = todayIso();
+  const [gl, trendTotals, asOf, pending, budgetRows, ar, ap, dueIn, dueOut] = await Promise.all([
     loadGl(supabase),
     monthlyTotals(supabase, company, months),
     accountTotals(supabase, company, null, mb.to),
@@ -38,6 +40,10 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
       if (company) q = q.eq("company_id", company);
       return q;
     })(),
+    partyAging(supabase, ctx.company?.id, "sales", today),
+    partyAging(supabase, ctx.company?.id, "purchase", today),
+    supabase.rpc("invoice_open", { p_company: ctx.company?.id, p_direction: "sales" }).limit(5),
+    supabase.rpc("invoice_open", { p_company: ctx.company?.id, p_direction: "purchase" }).limit(5),
   ]);
 
   const cur = trendTotals[trendTotals.length - 1];
@@ -54,12 +60,11 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
     const x = asOf.get(a.id);
     if (x) cash += naturalBalance("asset", x.debit, x.credit);
   }
-  let receivable = 0;
-  for (const code of ["1131", "1132", "1139"]) {
-    const a = gl.byCode.get(code);
-    const x = a && asOf.get(a.id);
-    if (a && x) receivable += naturalBalance("asset", x.debit, x.credit);
-  }
+  const due = ([["sales", dueIn.data], ["purchase", dueOut.data]] as const).flatMap(([dir, l]) => ((l ?? []) as OpenInvoice[]).map((i) => ({ ...i, dir })));
+  due.sort((a, b) => (a.due_date ?? a.invoice_date).localeCompare(b.due_date ?? b.invoice_date));
+  const { data: dueParties } = due.length ? await supabase.from("parties").select("id, name, name_en").in("id", due.map((d) => d.party_id)) : { data: [] };
+  const partyName = new Map((dueParties ?? []).map((p) => [p.id, lang === "en" ? p.name_en || p.name : p.name]));
+  const lateIn = sumOf(ar, "late_count"), lateOut = sumOf(ap, "late_count");
 
   const trend = months.map((m, i) => {
     const r = sumType(gl, trendTotals[i], "revenue");
@@ -143,12 +148,17 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
           negative={profit < 0}
           delta={rev ? { text: `${t("هامش")} ${Math.round((profit / rev) * 100)}%`, up: profit >= 0 } : undefined}
         />
-        <Kpi module="finance" icon="wallet" label={t("النقدية والبنوك")} value={money(cash)} href="/finance/balance-sheet" />
+        <Kpi module="finance" icon="wallet" label={t("النقدية والبنوك")} value={money(cash)} href="/finance/treasury" />
       </div>
 
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi module="finance" icon="receivable" label={t("لنا عند العملاء والمنصات")} value={money(sumOf(ar, "ledger"))} href="/finance/customers" />
+        <Kpi module="finance" icon="payable" label={t("علينا للموردين")} value={money(sumOf(ap, "ledger"))} href="/finance/suppliers" />
+        <Kpi module="finance" icon="clock" label={`${t("فواتير عملاء متأخرة")} (${lateIn})`} value={money(sumOf(ar, "late_total"))} negative={lateIn > 0} href="/finance/reports/aging" />
+        <Kpi module="finance" icon="clock" label={`${t("فواتير موردين متأخرة")} (${lateOut})`} value={money(sumOf(ap, "late_total"))} negative={lateOut > 0} href="/finance/reports/aging?dir=purchase" />
+      </div>
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Kpi module="finance" icon="clock" label={t("قيود بانتظار الاعتماد")} value={pend.length} href="/finance/journal?status=submitted" />
-        <Kpi module="finance" icon="accounts" label={t("مستحقات المنصات")} value={money(receivable)} href="/finance/trial-balance" />
         <Kpi
           module="finance"
           icon="budget"
@@ -158,6 +168,30 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
           href={`/finance/budget?month=${mb.ym}${company ? `&company=${company}` : ""}`}
         />
       </div>
+
+      {due.length > 0 && (
+        <Card title={t("أقرب الفواتير استحقاقاً")} subtitle={t("الأقدم أولاً، للعملاء والموردين")}>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {due.slice(0, 6).map((i) => {
+              const on = i.due_date ?? i.invoice_date;
+              return (
+                <li key={i.id}>
+                  <Link href={`/finance/invoices/${i.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-slate-50">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-slate-800">{partyName.get(i.party_id) ?? "—"}</span>
+                      <span className="text-xs text-slate-500">{i.dir === "sales" ? t("نحصّلها") : t("ندفعها")} · <bdi>{date(on)}</bdi></span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      {i.due_date && i.due_date < today && <Badge tone="red">{t("متأخرة")}</Badge>}
+                      <span className="num font-semibold">{money(i.left_amount)}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       <Card title={t("الإيرادات والمصروفات وصافي الربح")} subtitle={t("آخر 6 أشهر")}>
         <TrendChart

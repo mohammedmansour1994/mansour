@@ -1,7 +1,10 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ScanLabels } from "@/components/ScanUpload";
 import type { T } from "@/lib/i18n";
 
 export const DIRECTIONS: Record<string, string> = { purchase: "فاتورة علينا", sales: "فاتورة لنا" };
+/** Notes on a customer's or supplier's account: one lowers what is owed, the other raises it. */
+export const NOTE_KINDS: Record<string, string> = { reduce: "إشعار خصم", add: "إشعار إضافة" };
 
 export type InvoiceLine = { d: string; q: number; p: number };
 
@@ -14,8 +17,40 @@ export const scanLabels = (t: T): ScanLabels => ({
   remove: t("حذف"),
 });
 
-/** Paid so far and what is left, from the invoice's live vouchers. */
-export function settlement(amount: number | string, vouchers: { amount: number | string }[]) {
-  const paid = Math.round(vouchers.reduce((a, v) => a + Number(v.amount), 0) * 1000) / 1000;
-  return { paid, left: Math.round((Number(amount) - paid) * 1000) / 1000 };
+export const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+export type NoteRow = { kind: string; amount: number | string; status: string; journal_entries: { status: string } | null };
+
+/** Paid so far and what is left, from the invoice's live vouchers and the notes that are in the books. */
+export function settlement(amount: number | string, vouchers: { amount: number | string; status: string }[], notes: NoteRow[] = []) {
+  const paid = round3(vouchers.filter((v) => v.status === "issued").reduce((a, v) => a + Number(v.amount), 0));
+  const adjust = round3(
+    notes.filter((n) => n.status === "active" && n.journal_entries?.status === "posted").reduce((a, n) => a + (n.kind === "add" ? 1 : -1) * Number(n.amount), 0),
+  );
+  return { paid, adjust, left: round3(Number(amount) + adjust - paid) };
 }
+
+export type OpenInvoice = {
+  id: string; serial: string; reference: string | null; description: string | null; party_id: string;
+  invoice_date: string; due_date: string | null; amount: number; left_amount: number;
+};
+export type Aging = {
+  party_id: string; not_due: number; d30: number; d60: number; d90: number; older: number;
+  open_total: number; open_count: number; late_count: number; late_total: number; ledger: number;
+};
+
+/** What each customer (sales) or supplier (purchase) owes or is owed, by age. */
+export async function partyAging(supabase: SupabaseClient, company: string | undefined, direction: "sales" | "purchase", asof: string) {
+  const out: Aging[] = [];
+  for (let at = 0; ; at += 1000) {
+    const { data, error } = await supabase
+      .rpc("party_aging", { p_company: company, p_direction: direction, p_asof: asof })
+      .order("party_id")
+      .range(at, at + 999);
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as Aging[]));
+    if ((data ?? []).length < 1000) break;
+  }
+  return out;
+}
+export const sumOf = <K extends string>(rows: Record<K, number | string>[], k: K) => round3(rows.reduce((s, r) => s + Number(r[k]), 0));

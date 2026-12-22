@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { createInvoice } from "@/app/(app)/finance/invoices/actions";
+import { saveInvoice } from "@/app/(app)/finance/invoices/actions";
 import { parseNum } from "@/lib/num";
 import { ScanUpload, type ScanLabels } from "./ScanUpload";
 import { Icon } from "./Icon";
@@ -22,9 +22,10 @@ function F({ label, children, className = "" }: { label: string; children: React
 }
 
 export function InvoiceForm({
-  parties, accounts, lastAccount, cash, methods, canPay, months, years, initial, today, canAddParty, scan, L,
+  parties, accounts, lastAccount, cash, methods, canPay, months, years, initial, today, canAddParty, scan, edit, L,
 }: {
-  parties: Opt[];
+  /** `days` is the party's payment terms: the due date is filled in from it. */
+  parties: (Opt & { days?: number | null })[];
   /** Expense accounts for invoices we owe, revenue accounts for invoices owed to us. `match` is the platform the account is for. */
   accounts: Record<Dir, (Opt & { match?: string })[]>;
   /** The account last used for each party, chosen again automatically. Key: direction + party id. */
@@ -38,18 +39,25 @@ export function InvoiceForm({
   today: string;
   canAddParty: boolean;
   scan: ScanLabels;
+  /** Set when changing an invoice that exists. `booked`: it is already in the accounts. */
+  edit?: { id: string; booked: boolean; date: string; due: string; account: string; amount: string; discount: string; taxRate: string; reference: string; description: string; lines: { d: string; q: number; p: number }[] };
   L: Record<string, string>;
 }) {
   const [dir, setDir] = useState<Dir>(initial.direction);
   const [year, setYear] = useState(initial.year);
   const [month, setMonth] = useState(initial.month);
   const [party, setParty] = useState(initial.party);
-  const [account, setAccount] = useState<string | null>(null);
-  const [postChoice, setPost] = useState<boolean | null>(null);
-  const [pickedDate, setDate] = useState<string | null>(null);
+  const [account, setAccount] = useState<string | null>(edit?.account || null);
+  const [postChoice, setPost] = useState<boolean | null>(edit ? edit.booked : null);
+  const [pickedDate, setDate] = useState<string | null>(edit?.date ?? null);
+  const [pickedDue, setDue] = useState<string | null>(edit?.due ?? null);
+  const [amount, setAmount] = useState(edit?.amount ?? "");
+  const [discount, setDiscount] = useState(edit?.discount ?? "");
+  const [taxRate, setTaxRate] = useState(edit?.taxRate ?? "");
+  const [extras, setExtras] = useState(!!(edit?.discount || edit?.taxRate));
   const [payNow, setPayNow] = useState(false);
-  const [useLines, setUseLines] = useState(false);
-  const [lines, setLines] = useState([{ k: 1, d: "", q: "1", p: "" }]);
+  const [useLines, setUseLines] = useState(!!edit?.lines.length);
+  const [lines, setLines] = useState(edit?.lines.length ? edit.lines.map((l, k) => ({ k, d: l.d, q: String(l.q), p: String(l.p) })) : [{ k: 1, d: "", q: "1", p: "" }]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -62,6 +70,14 @@ export function InvoiceForm({
   const partyName = parties.find((p) => p.value === party)?.label ?? "";
   const acc = account ?? lastAccount[dir + party] ?? accounts[dir].find((a) => a.match && a.match === partyName)?.value ?? "";
   const total = lines.reduce((s, l) => s + Math.round(parseNum(l.q) * parseNum(l.p) * 1000) / 1000, 0);
+  const base = useLines ? total : parseNum(amount);
+  const net = Math.max(0, base - parseNum(discount));
+  const tax = Math.round(net * parseNum(taxRate) * 10) / 1000;
+  const days = parties.find((p) => p.value === party)?.days;
+  const dueBy = new Date(`${date}T00:00:00Z`);
+  dueBy.setUTCDate(dueBy.getUTCDate() + (days ?? 0));
+  const due = pickedDue ?? (days != null ? dueBy.toISOString().slice(0, 10) : "");
+  const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 3 });
   const setLine = (k: number, p: Partial<(typeof lines)[number]>) => setLines((all) => all.map((l) => (l.k === k ? { ...l, ...p } : l)));
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -69,7 +85,7 @@ export function InvoiceForm({
     const fd = new FormData(e.currentTarget);
     setError("");
     start(async () => {
-      const r = await createInvoice(fd);
+      const r = await saveInvoice(fd);
       if (r?.error) {
         setError(r.error);
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -96,10 +112,17 @@ export function InvoiceForm({
         </div>
       )}
       <section className="card mb-6 p-5 md:p-6">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-          {choice("purchase", L.purchase, L.purchaseHint, "dn")}
-          {choice("sales", L.sales, L.salesHint, "up")}
-        </div>
+        {edit ? (
+          <>
+            <input type="hidden" name="id" value={edit.id} />
+            <input type="hidden" name="direction" value={dir} />
+          </>
+        ) : (
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+            {choice("purchase", L.purchase, L.purchaseHint, "dn")}
+            {choice("sales", L.sales, L.salesHint, "up")}
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <F label={dir === "sales" ? L.customer : L.supplier} className="col-span-2">
             <select name="party_id" required value={party} onChange={(e) => { setParty(e.target.value); setAccount(null); }} className={cls}>
@@ -127,13 +150,13 @@ export function InvoiceForm({
           )}
           {!useLines && (
             <F label={L.amount} className="col-span-2">
-              <input name="amount" required inputMode="decimal" placeholder="0.000" className={`${cls} num text-lg font-semibold`} />
+              <input name="amount" required inputMode="decimal" placeholder="0.000" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${cls} num text-lg font-semibold`} />
             </F>
           )}
-          <F label={L.reference}><input name="reference" dir="ltr" className={cls} /></F>
+          <F label={L.reference}><input name="reference" dir="ltr" defaultValue={edit?.reference} className={cls} /></F>
           <F label={L.date}><input type="date" name="invoice_date" required value={date} onChange={(e) => setDate(e.target.value || null)} className={cls} /></F>
-          <F label={L.description} className="col-span-2"><input name="description" className={cls} /></F>
-          <F label={L.due}><input type="date" name="due_date" className={cls} /></F>
+          <F label={L.description} className="col-span-2"><input name="description" defaultValue={edit?.description} className={cls} /></F>
+          <F label={L.due}><input type="date" name="due_date" value={due} onChange={(e) => setDue(e.target.value)} className={cls} /></F>
         </div>
 
         <label className="mt-5 flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
@@ -155,7 +178,20 @@ export function InvoiceForm({
               <button type="button" onClick={() => setLines((a) => [...a, { k: Math.max(...a.map((x) => x.k)) + 1, d: "", q: "1", p: "" }])} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-brand hover:bg-brand-50">
                 <Icon name="plus" className="h-4 w-4" /> {L.addLine}
               </button>
-              <div className="num text-lg font-bold text-slate-900">{L.total}: {total.toLocaleString("en-US", { maximumFractionDigits: 3 })}</div>
+              <div className="num text-lg font-bold text-slate-900">{L.total}: {fmt(total)}</div>
+            </div>
+          </div>
+        )}
+        <label className="mt-4 flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" checked={extras} onChange={(e) => { setExtras(e.target.checked); setDiscount(""); setTaxRate(""); }} className="h-4 w-4" /> {L.extras}
+        </label>
+        {extras && (
+          <div className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-4 md:items-end">
+            <F label={L.discount}><input name="discount" inputMode="decimal" placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value)} className={`${cls} num`} /></F>
+            <F label={L.taxRate}><input name="tax_rate" inputMode="decimal" placeholder="0" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} className={`${cls} num`} /></F>
+            <div className="col-span-2 rounded-xl bg-slate-50 px-4 py-2.5 text-sm text-slate-600">
+              {L.tax}: <span className="num">{fmt(tax)}</span>
+              <span className="num ms-4 text-base font-bold text-slate-900">{L.due_total}: {fmt(net + tax)}</span>
             </div>
           </div>
         )}
@@ -167,7 +203,7 @@ export function InvoiceForm({
       </section>
 
       <section className="card mb-6 p-5 md:p-6">
-        <label className="flex cursor-pointer items-start gap-3">
+        <label className={`cursor-pointer items-start gap-3 ${edit?.booked ? "hidden" : "flex"}`}>
           <input type="checkbox" name="post" value="1" checked={post} onChange={(e) => setPost(e.target.checked)} className="mt-1 h-5 w-5" />
           <span>
             <span className="block text-sm font-bold text-slate-900">{L.post}</span>
@@ -182,7 +218,7 @@ export function InvoiceForm({
             </select>
           </F>
         )}
-        {post && canPay[dir] && (
+        {post && !edit && canPay[dir] && (
           <div className="mt-5 border-t border-slate-100 pt-5">
             <div className="flex gap-2">
               {[false, true].map((v) => (

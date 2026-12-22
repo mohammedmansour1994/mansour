@@ -50,11 +50,13 @@ export const SOURCE_LABELS: Record<string, string> = {
   payment_voucher: "سند صرف",
   receipt_voucher: "سند قبض",
   employee: "حركة على حساب موظف",
+  note: "إشعار خصم / إضافة",
+  closing: "قيد إقفال السنة",
 };
 
 /** Accounts the system itself posts to, found by code: their names can change, but they stay active and are never deleted. */
 export const SYSTEM_ACCOUNTS = new Set([
-  "1110", "1120", "1131", "1132", "1139", "1140", "1145", "1146", "1147", "1148", "1160", "2110", "2120", "2130", "2170", "4100", "4200", "4800", "5103", "5930", "5999",
+  "1110", "1120", "1131", "1132", "1139", "1140", "1145", "1146", "1147", "1148", "1160", "1180", "2110", "2120", "2130", "2170", "2180", "3200", "4100", "4200", "4800", "5103", "5930", "5999",
 ]);
 
 export const accLabel = (a: Pick<GlAccount, "name_ar" | "name_en"> | undefined, lang: "ar" | "en") =>
@@ -73,6 +75,21 @@ export async function loadGl(supabase: SupabaseClient) {
 /** Natural-sign balance: assets & expenses are debit-normal, the rest credit-normal. */
 export function naturalBalance(type: AccType, debit: number, credit: number) {
   return type === "asset" || type === "expense" ? debit - credit : credit - debit;
+}
+
+/** Every row of a report function: the API returns at most 1000 per call. */
+export async function rpcAll<R>(supabase: SupabaseClient, fn: string, args: Record<string, unknown>, order: string[] = [], max = 10000): Promise<R[]> {
+  const PAGE = 1000;
+  const out: R[] = [];
+  for (let at = 0; at < max; at += PAGE) {
+    let q = supabase.rpc(fn, args);
+    for (const c of order) q = q.order(c);
+    const { data, error } = await q.range(at, at + PAGE - 1);
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as R[]));
+    if ((data ?? []).length < PAGE) break;
+  }
+  return out;
 }
 
 export type Totals = Map<string, { debit: number; credit: number }>;

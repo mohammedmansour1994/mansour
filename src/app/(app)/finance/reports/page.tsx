@@ -17,14 +17,26 @@ export default async function ReportsHub() {
         { href: "/finance/income-statement", icon: "income", title: t("قائمة الدخل (الأرباح والخسائر)"), desc: t("الإيرادات والمصروفات وصافي الربح مع مقارنة بالفترة السابقة"), show: ctx.can("finance", "view") },
         { href: "/finance/balance-sheet", icon: "balance", title: t("المركز المالي (الميزانية)"), desc: t("الأصول والخصوم وحقوق الملكية في تاريخ محدد"), show: ctx.can("finance", "view") },
         { href: "/finance/reports/cash-flow", icon: "cashflow", title: t("قائمة التدفقات النقدية"), desc: t("النقد الداخل والخارج من التشغيل والاستثمار والتمويل"), show: ctx.has("reports.view") },
+        { href: "/finance/reports/ledger", icon: "ledger", title: t("الأستاذ العام"), desc: t("كل حركة على أي حساب، والرصيد بعد كل حركة"), show: ctx.can("finance", "view") },
+        { href: "/finance/reports/monthly", icon: "trend", title: t("الإيرادات والمصروفات شهر بشهر"), desc: t("كل بند على مدار السنة في جدول واحد"), show: ctx.can("finance", "view") },
         { href: "/finance/trial-balance", icon: "trial", title: t("ميزان المراجعة"), desc: t("أرصدة كل الحسابات والتحقق من التوازن"), show: ctx.can("finance", "view") },
       ],
     },
     {
       title: t("الذمم وكشوف الحساب"),
       items: [
+        { href: "/finance/reports/aging", icon: "clock", title: t("تقرير أعمار الديون"), desc: t("مين متأخر، وبقاله كام يوم، وبكام"), show: ctx.can("finance", "view") },
+        { href: "/finance/reports/aging?dir=purchase", icon: "payable", title: t("أعمار مستحقات الموردين"), desc: t("المستحق علينا وموعد كل مبلغ"), show: ctx.can("finance", "view") },
         { href: "/finance/ledgers", icon: "employees", title: t("كشوف حساب السائقين والموظفين"), desc: t("السلف والقروض والعهد والغرامات والخصومات لكل شخص"), show: ctx.has("ledger.view") },
         { href: "/finance/ledgers?kind=party", icon: "party", title: t("تقرير الذمم المدينة والدائنة"), desc: t("أرصدة المنصات والموردين والعملاء"), show: ctx.has("ledger.view") },
+      ],
+    },
+    {
+      title: t("الفواتير والخزينة"),
+      items: [
+        { href: "/finance/reports/sales", icon: "reports", title: t("تقرير المبيعات والمشتريات"), desc: t("حسب الشهر وحسب العميل أو المورد"), show: ctx.can("finance", "view") },
+        { href: "/finance/reports/tax", icon: "calc", title: t("تقرير الضرائب"), desc: t("ضريبة المبيعات والمشتريات والصافي"), show: ctx.can("finance", "view") },
+        { href: "/finance/treasury", icon: "bank", title: t("حركة الصندوق والبنوك"), desc: t("الداخل والخارج والرصيد لكل صندوق وبنك"), show: ctx.can("finance", "view") },
       ],
     },
     {

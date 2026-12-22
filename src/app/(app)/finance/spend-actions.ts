@@ -275,22 +275,19 @@ export async function saveParty(fd: FormData) {
   await requireCap("coa.manage");
   const supabase = await createClient();
   const from = s(fd, "back");
-  const page = from === "customers" || from === "suppliers" ? `/finance/${from}` : "/finance/parties";
-  const row = {
-    company_id: s(fd, "company_id"),
-    kind: s(fd, "kind") ?? "supplier",
-    name: s(fd, "name"),
-    name_en: s(fd, "name_en"),
-    phone: s(fd, "phone"),
-    email: s(fd, "email"),
-    cr_number: s(fd, "cr_number"),
-    iban: s(fd, "iban"),
-    notes: s(fd, "notes"),
-  };
-  if (!row.name) back(page, "اكتب اسم الجهة");
   const id = s(fd, "id");
-  const { error } = id ? await supabase.from("parties").update(row).eq("id", id) : await supabase.from("parties").insert(row);
-  if (error) back(page, error.message);
+  const page = id && from === "party" ? `/finance/parties/${id}` : from === "customers" || from === "suppliers" ? `/finance/${from}` : "/finance/parties";
+  // only the fields the form has are written, so a short form never empties the rest of the file
+  const text = ["company_id", "name", "name_en", "phone", "email", "address", "contact_name", "civil_id", "tax_number", "cr_number", "iban", "notes"];
+  const row: Record<string, string | number | boolean | null> = { kind: s(fd, "kind") ?? "supplier" };
+  for (const k of text) if (fd.has(k)) row[k] = s(fd, k);
+  for (const k of ["credit_limit", "payment_days"]) if (fd.has(k)) row[k] = s(fd, k) == null ? null : k === "payment_days" ? Math.round(n(fd, k)) : n(fd, k);
+  if (id) row.is_active = fd.get("is_active") === "1";
+  if (!row.name) back(page, "اكتب اسم الجهة");
+  const { data, error } = id
+    ? await supabase.from("parties").update(row).eq("id", id).select("id")
+    : await supabase.from("parties").insert(row).select("id");
+  if (error || !data?.length) back(page, error ? (error.code === "23514" ? "راجع حد الائتمان ومدة السداد (من 0 إلى 365 يوم)" : error.message) : "لم يتم الحفظ");
   revalidatePath("/finance", "layout");
   back(page, "تم الحفظ", "ok");
 }

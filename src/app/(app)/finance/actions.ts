@@ -153,7 +153,7 @@ export async function createManualEntry(fd: FormData) {
 
 /** submit | approve | reject | post | reverse | delete */
 export async function entryAction(fd: FormData) {
-  await getCtx();
+  const ctx = await getCtx();
   const supabase = await createClient();
   const id = String(fd.get("id"));
   const action = String(fd.get("action"));
@@ -167,6 +167,8 @@ export async function entryAction(fd: FormData) {
     res = await supabase.rpc("je_reverse", { p_entry: id, p_date: s(fd, "date") ?? undefined, p_reason: s(fd, "comment") });
   else if (action === "approve_post") {
     res = await supabase.rpc("je_approve", { p_entry: id, p_comment: s(fd, "comment") });
+    // the general manager's approval covers every level
+    for (let k = 0; k < 5 && !res.error && res.data === "partially_approved" && ctx.profile.role === "gm"; k++) res = await supabase.rpc("je_approve", { p_entry: id, p_comment: null });
     if (!res.error && res.data === "approved") res = await supabase.rpc("je_post", { p_entry: id });
   } else if (action === "delete") {
     res = await supabase.from("journal_entries").delete().eq("id", id);
@@ -233,7 +235,7 @@ export async function renameAccount(fd: FormData) {
   if (!name) back("/finance/accounts", "اكتب الاسم");
   const { data, error } = await supabase
     .from("gl_accounts")
-    .update({ name_ar: name, name_en: s(fd, "name_en") })
+    .update({ name_ar: name, name_en: s(fd, "name_en"), ...(fd.has("cash_shown") ? { is_cash: fd.get("is_cash") === "1" } : {}) })
     .eq("id", String(fd.get("id")))
     .select("id");
   if (error || !data?.length) back("/finance/accounts", error?.message ?? "لم يتم التعديل");

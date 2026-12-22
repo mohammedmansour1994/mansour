@@ -8,7 +8,7 @@ language sql stable set search_path = public as $$
   select to_char(e.entry_date, 'YYYY-MM'), l.account_id, sum(l.debit), sum(l.credit)
   from public.journal_lines l
   join public.journal_entries e on e.id = l.entry_id
-  where e.status in ('posted','reversed')
+  where e.status in ('posted','reversed') and e.source <> 'closing'
     and (p_company is null or e.company_id = p_company)
     and e.entry_date between p_from and p_to
   group by 1, 2

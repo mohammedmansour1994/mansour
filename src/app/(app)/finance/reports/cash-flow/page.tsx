@@ -5,7 +5,6 @@ import { accLabel, accountTotals, isoDate, loadGl, monthBounds, naturalBalance, 
 import { Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { Statement, type StRow } from "@/components/Statement";
-import { PrintButton } from "@/components/PrintButton";
 
 const CATS: [string, string][] = [
   ["operating", "التدفقات النقدية من الأنشطة التشغيلية"],
@@ -67,7 +66,6 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/finance
         icon="cashflow"
         title={t("قائمة التدفقات النقدية")}
         subtitle={`${date(from)} — ${date(to)} · ${t("الطريقة المباشرة من القيود المرحّلة")}`}
-        actions={<PrintButton label={t("طباعة")} />}
       />
       <FinanceFilters t={t} companies={ctx.companies} company={company} mode="range" values={{ from, to }} />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -76,7 +74,7 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/finance
         <Kpi module="finance" icon="cashflow" label={t("صافي التغير")} value={money(net)} negative={net < 0} />
         <Kpi module="finance" icon="balance" label={t("نقدية آخر الفترة")} value={money(close)} />
       </div>
-      <Statement columns={[t("المبلغ")]} rows={rows} fmt={money} />
+      <Statement name="cash-flow" columns={[t("المبلغ")]} rows={rows} fmt={money} />
       <p className={`mt-3 text-sm ${diff < 0.01 ? "text-emerald-700" : "text-coral"}`}>
         {diff < 0.01
           ? t("✓ القائمة مطابقة لرصيد حسابات النقدية والبنوك في الأستاذ العام.")

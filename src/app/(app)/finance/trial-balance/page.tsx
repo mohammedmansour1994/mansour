@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { TYPE_LABELS, accLabel, accountTotals, loadGl, monthBounds, pickCompany, sp1 } from "@/lib/gl";
+import { dayBefore } from "@/lib/account-lines";
+import { PrintButton } from "@/components/PrintButton";
 import { Badge, Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { DataTable } from "@/components/DataTable";
@@ -16,19 +18,19 @@ export default async function TrialBalance({ searchParams }: PageProps<"/finance
   const from = sp1(sp, "from") || `${mb.year}-01-01`;
   const to = sp1(sp, "to") || mb.to;
 
-  const [gl, period, closing] = await Promise.all([
+  const [gl, period, opening] = await Promise.all([
     loadGl(supabase),
     accountTotals(supabase, company, from, to),
-    accountTotals(supabase, company, null, to),
+    accountTotals(supabase, company, null, dayBefore(from)),
   ]);
 
   const rows = gl.all
-    .filter((a) => a.is_postable && (period.has(a.id) || closing.has(a.id)))
+    .filter((a) => a.is_postable && (period.has(a.id) || opening.has(a.id)))
     .map((a) => {
       const p = period.get(a.id) ?? { debit: 0, credit: 0 };
-      const c = closing.get(a.id) ?? { debit: 0, credit: 0 };
-      const net = c.debit - c.credit;
-      const openNet = net - (p.debit - p.credit);
+      const o = opening.get(a.id) ?? { debit: 0, credit: 0 };
+      const openNet = o.debit - o.credit;
+      const net = Math.round((openNet + p.debit - p.credit) * 1000) / 1000;
       return {
         id: a.id,
         code: a.code,
@@ -51,7 +53,7 @@ export default async function TrialBalance({ searchParams }: PageProps<"/finance
 
   return (
     <div>
-      <PageHeader module="finance" icon="trial" title={t("ميزان المراجعة")} subtitle={t("أرصدة افتتاحية وحركة الفترة وأرصدة ختامية لكل حساب")} />
+      <PageHeader module="finance" icon="trial" title={t("ميزان المراجعة")} subtitle={t("أرصدة افتتاحية وحركة الفترة وأرصدة ختامية لكل حساب")} actions={<PrintButton label={t("طباعة / PDF")} />} />
       <FinanceFilters t={t} companies={ctx.companies} company={company} mode="range" values={{ from, to }} />
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Kpi module="finance" icon="up" label={t("إجمالي المدين (الفترة)")} value={money(td)} />
@@ -71,7 +73,7 @@ export default async function TrialBalance({ searchParams }: PageProps<"/finance
         rows={rows}
         columns={[
           { key: "code", label: t("الرمز"), type: "ltr" },
-          { key: "name", label: t("الحساب"), bold: true },
+          { key: "name", label: t("الحساب"), bold: true, href: `/finance/reports/ledger?account={id}&from=${from}&to=${to}` },
           { key: "type", label: t("النوع"), type: "badge", badges: typeBadges },
           { key: "open_dr", label: t("افتتاحي مدين"), type: "money" },
           { key: "open_cr", label: t("افتتاحي دائن"), type: "money" },

@@ -3,17 +3,19 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { STATUS_BADGES, accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
-import { DIRECTIONS, scanLabels, settlement, type InvoiceLine } from "@/lib/invoices";
+import { DIRECTIONS, NOTE_KINDS, scanLabels, settlement, type InvoiceLine, type NoteRow } from "@/lib/invoices";
 import { PAY_METHODS } from "@/lib/spend";
 import { signedUrls } from "@/lib/storage";
-import { Badge, Card, Field, Flash, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { Badge, ButtonLink, Card, Field, Flash, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { BrandMark } from "@/components/BrandMark";
 import { Icon } from "@/components/Icon";
 import { PrintButton } from "@/components/PrintButton";
 import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { ScanUpload } from "@/components/ScanUpload";
 import { SubmitButton } from "@/components/SubmitButton";
-import { addScans, cancelInvoice, settleInvoice } from "../actions";
+import { NoteForm } from "@/components/NoteForm";
+import { RecordHistory } from "@/components/RecordHistory";
+import { addScans, approveEntry, cancelInvoice, cancelNote, settleInvoice } from "../actions";
 
 export default async function InvoicePage({ params, searchParams }: PageProps<"/finance/invoices/[id]">) {
   const ctx = await requirePerm("finance", "view");
@@ -21,37 +23,57 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const { t, lang, locale, money, date } = await getI18n();
   const supabase = await createClient();
-  const { data: v } = await supabase.from("invoices").select("*, parties(id, name, name_en, phone, cr_number)").eq("id", id).maybeSingle();
+  const { data: v } = await supabase.from("invoices").select("*, parties(id, name, name_en, phone, cr_number, address, tax_number)").eq("id", id).maybeSingle();
   if (!v) return <RecordElsewhere table="invoices" id={id} back={`/finance/invoices/${id}`} />;
-  const [gl, { data: files }, { data: vouchers }, { data: entry }] = await Promise.all([
+  const [gl, { data: files }, { data: vouchers }, { data: entry }, { data: noteRows }] = await Promise.all([
     loadGl(supabase),
     supabase.from("attachments").select("id, file_path, file_name, mime_type").eq("entity_type", "invoice").eq("entity_id", id).order("uploaded_at"),
     supabase.from("vouchers").select("id, voucher_no, voucher_date, amount, status").eq("invoice_id", id).order("issued_at"),
-    v.entry_id ? supabase.from("journal_entries").select("id, entry_no, status").eq("id", v.entry_id).maybeSingle() : Promise.resolve({ data: null }),
+    v.entry_id ? supabase.from("journal_entries").select("id, entry_no, status, created_by").eq("id", v.entry_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("invoice_notes").select("id, serial, kind, note_date, amount, reason, status, entry_id, journal_entries(status)").eq("invoice_id", id).order("created_at"),
   ]);
+  const notes = (noteRows ?? []) as unknown as (NoteRow & { id: string; serial: string; note_date: string; reason: string; entry_id: string | null })[];
   const urls = await signedUrls(supabase, (files ?? []).map((f) => f.file_path));
-  const p = v.parties as { id: string; name: string; name_en: string | null; phone: string | null; cr_number: string | null };
+  const p = v.parties as { id: string; name: string; name_en: string | null; phone: string | null; cr_number: string | null; address: string | null; tax_number: string | null };
   const sales = v.direction === "sales";
   const cancelled = v.status === "cancelled";
   const lines = (v.lines ?? []) as InvoiceLine[];
-  const { paid, left } = settlement(v.amount, (vouchers ?? []).filter((x) => x.status === "issued"));
+  const { paid, adjust, left } = settlement(v.amount, vouchers ?? [], notes);
   const company = ctx.company;
   const [y, m] = v.period.split("-").map(Number);
   const periodName = new Date(y, m - 1, 1).toLocaleDateString(locale, { month: "long", year: "numeric" });
   const posted = entry?.status === "posted";
   const canSettle = posted && !cancelled && left > 0 && (sales ? ctx.has("voucher.issue") : ctx.profile.role === "gm");
+  const waiting = !cancelled && ["submitted", "approved"].includes(entry?.status ?? "");
+  const canApprove = ctx.profile.role === "gm" || ctx.has("je.approve");
+  const canCancel = ctx.has("voucher.cancel");
   const cash = gl.postable.filter((a) => a.is_cash);
 
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={`/finance/invoices?year=${y}&month=${m}`} className="text-sm font-medium text-brand hover:underline">← {t("فواتير")} {periodName}</Link>
-        <PrintButton label={t("طباعة / PDF")} />
+        <div className="flex gap-2">
+          {!cancelled && ctx.can("finance", "edit") && <ButtonLink href={`/finance/invoices/${v.id}/edit`} variant="secondary" icon="journal">{t("تعديل")}</ButtonLink>}
+          <PrintButton label={t("طباعة / PDF")} />
+        </div>
       </div>
       <div className="print:hidden">
         <Flash ok={sp.ok ? t("تم بنجاح") : undefined} error={sp1(sp, "error") || undefined} />
       </div>
 
+      {waiting && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
+          <span>{t("الفاتورة بانتظار الاعتماد. أول ما تتعتمد ينزل قيدها في الحسابات لوحده.")}</span>
+          {canApprove && (ctx.profile.role === "gm" || entry?.created_by !== ctx.profile.id) && (
+            <form action={approveEntry}>
+              <input type="hidden" name="entry" value={v.entry_id} />
+              <input type="hidden" name="invoice" value={v.id} />
+              <SubmitButton className={btnCls}>{t("اعتماد الفاتورة")}</SubmitButton>
+            </form>
+          )}
+        </div>
+      )}
       <article className="card rise relative mb-6 overflow-hidden p-6 md:p-10">
         <div className={`absolute inset-x-0 top-0 h-1.5 ${sales ? "bg-brand" : "bg-coral"}`} />
         {cancelled && (
@@ -75,8 +97,8 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
         <div className="my-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-50 p-5">
           <div>
             <div className="text-sm text-slate-500">{sales ? t("إلى") : t("من")}</div>
-            <div className="text-xl font-bold text-slate-900">{lang === "en" ? p.name_en || p.name : p.name}</div>
-            <div className="num text-xs text-slate-500">{[p.cr_number, p.phone].filter(Boolean).join(" · ")}</div>
+            <Link href={`/finance/parties/${p.id}`} className="text-xl font-bold text-slate-900 hover:underline">{lang === "en" ? p.name_en || p.name : p.name}</Link>
+            <div className="num text-xs text-slate-500">{[p.address, p.cr_number, p.tax_number && `${t("الرقم الضريبي")} ${p.tax_number}`, p.phone].filter(Boolean).join(" · ")}</div>
           </div>
           <div className="text-end">
             <div className="text-sm text-slate-500">{t("المبلغ")}</div>
@@ -115,6 +137,10 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
             ...(v.description ? [[t("البيان"), v.description]] : []),
             ...(v.due_date ? [[t("تاريخ الاستحقاق"), date(v.due_date)]] : []),
             ...(sales && v.reference ? [[t("المرجع"), v.reference]] : []),
+            ...(Number(v.discount) || Number(v.tax_amount) ? [[t("المبلغ قبل الخصم والضريبة"), money(v.subtotal)]] : []),
+            ...(Number(v.discount) ? [[t("الخصم"), money(v.discount)]] : []),
+            ...(Number(v.tax_amount) ? [[`${t("الضريبة")} ${Number(v.tax_rate)}%`, money(v.tax_amount)]] : []),
+            ...(adjust ? [[t("إشعارات الخصم والإضافة"), money(adjust)]] : []),
             ...(entry && !cancelled ? [[sales ? t("المحصّل") : t("المدفوع"), money(paid)], [t("المتبقي"), money(left)]] : []),
           ] as [string, string][]).map(([k, val]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-dashed border-slate-200 pb-2">
@@ -183,6 +209,50 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
           </Card>
         )}
 
+        {(notes.length > 0 || (posted && !cancelled && ctx.can("finance", "create"))) && (
+          <Card title={t("إشعارات الخصم والإضافة")} subtitle={t("خصم أو مرتجع يقلل المطلوب، وإضافة تزوده، من غير ما تعدّل الفاتورة")}>
+            {notes.map((n) => {
+              const st = n.journal_entries?.status;
+              return (
+                <div key={n.id} className="mb-2 rounded-xl border border-slate-200 p-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span><b>{t(NOTE_KINDS[n.kind])}</b> <bdi className="num text-slate-500">{n.serial}</bdi> · {date(n.note_date)} · {n.reason}</span>
+                    {n.status === "cancelled" ? <Badge tone="slate">{t("ملغى")}</Badge> : (
+                      <span className="flex items-center gap-2">
+                        {st !== "posted" && <Badge tone={STATUS_BADGES[st ?? "draft"].tone}>{t(STATUS_BADGES[st ?? "draft"].label)}</Badge>}
+                        <span className="num font-bold text-slate-900">{n.kind === "add" ? "+" : "−"} {money(n.amount)}</span>
+                      </span>
+                    )}
+                  </div>
+                  {n.status === "active" && (
+                    <div className="mt-2 flex flex-wrap items-start gap-2">
+                      {canApprove && ["submitted", "approved"].includes(st ?? "") && (
+                        <form action={approveEntry}>
+                          <input type="hidden" name="entry" value={n.entry_id ?? ""} />
+                          <input type="hidden" name="invoice" value={v.id} />
+                          <SubmitButton className={btnCls}>{t("اعتماد")}</SubmitButton>
+                        </form>
+                      )}
+                      {(canCancel || (st !== "posted" && ctx.can("finance", "edit"))) && (
+                        <details>
+                          <summary className="cursor-pointer list-none px-2 py-2 text-xs font-bold text-rose-700">{t("إلغاء الإشعار")}</summary>
+                          <form action={cancelNote} className="flex flex-wrap gap-2">
+                            <input type="hidden" name="id" value={n.id} />
+                            <input type="hidden" name="invoice" value={v.id} />
+                            <input name="reason" required aria-label={t("سبب الإلغاء")} placeholder={t("سبب الإلغاء")} className={`${inputCls} max-w-xs`} />
+                            <button className={btnDangerCls}>{t("تأكيد الإلغاء")}</button>
+                          </form>
+                        </details>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {posted && !cancelled && ctx.can("finance", "create") && <NoteForm invoice={v.id} taxRate={Number(v.tax_rate)} />}
+          </Card>
+        )}
+
         {!cancelled && (ctx.has("voucher.cancel") || (!posted && ctx.can("finance", "edit"))) && (
           <Card title={t("إلغاء الفاتورة")} subtitle={t("تبقى الفاتورة وصورتها في الأرشيف وعليها علامة ملغاة، ويُعكس قيدها إن وُجد.")}>
             <form action={cancelInvoice} className="flex flex-wrap gap-2">
@@ -200,6 +270,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
             </Link>
           ) : <span>{t("محفوظة في الأرشيف فقط، غير مسجلة في الحسابات")}</span>}
         </div>
+        <RecordHistory id={v.id} />
       </div>
     </div>
   );

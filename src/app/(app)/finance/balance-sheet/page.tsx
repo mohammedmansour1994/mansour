@@ -51,7 +51,7 @@ export default async function BalanceSheet({ searchParams }: PageProps<"/finance
           value={balanced ? <Badge tone="green">{t("متوازن")}</Badge> : <Badge tone="red">{t("غير متوازن")}</Badge>}
         />
       </div>
-      <Statement columns={[t("الرصيد")]} rows={rows} fmt={money} />
+      <Statement name="balance-sheet" columns={[t("الرصيد")]} rows={rows} fmt={money} />
     </div>
   );
 }

@@ -63,7 +63,7 @@ export default async function IncomeStatement({ searchParams }: PageProps<"/fina
           negative={net[0] < 0}
         />
       </div>
-      <Statement columns={[t("الفترة الحالية"), t("الفترة السابقة")]} rows={rows} fmt={money} showChange={t("التغير")} />
+      <Statement name="income-statement" columns={[t("الفترة الحالية"), t("الفترة السابقة")]} rows={rows} fmt={money} showChange={t("التغير")} />
     </div>
   );
 }

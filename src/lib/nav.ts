@@ -52,6 +52,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             ...when(fin, [
               { href: "/finance/customers", label: t("العملاء"), icon: "receivable" },
               { href: "/finance/suppliers", label: t("الموردون"), icon: "payable" },
+              { href: "/finance/treasury", label: t("الخزينة والبنوك"), icon: "bank" },
               { href: "/finance/invoices", label: t("أرشيف الفواتير"), icon: "documents" },
               { href: "/finance/accounts", label: t("دليل الحسابات والبنوك"), icon: "accounts" },
             ]),
@@ -74,8 +75,9 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
               { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },
               { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },
               { href: "/finance/budget/analysis", label: t("الموازنة المتوقعة والانحراف"), icon: "costcenter" },
-              { href: "/finance/periods", label: t("الفترات المالية"), icon: "periods" },
+              { href: "/finance/periods", label: t("إقفال الشهور والسنة"), icon: "periods" },
             ]),
+            ...when(ctx.can("finance", "edit"), [{ href: "/finance/audit", label: t("سجل العمليات المالية"), icon: "permissions" }]),
           ],
         },
         {
@@ -87,6 +89,8 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
               { href: "/finance/income-statement", label: t("قائمة الدخل"), icon: "income" },
               { href: "/finance/balance-sheet", label: t("المركز المالي"), icon: "balance" },
               { href: "/finance/trial-balance", label: t("ميزان المراجعة"), icon: "trial" },
+              { href: "/finance/reports/ledger", label: t("الأستاذ العام"), icon: "ledger" },
+              { href: "/finance/reports/aging", label: t("أعمار الديون"), icon: "clock" },
               { href: "/finance/profitability", label: t("ربحية السائقين والسيارات"), icon: "costcenter" },
             ]),
             ...when(ctx.has("reports.view"), [{ href: "/finance/reports/cash-flow", label: t("التدفقات النقدية"), icon: "cashflow" }]),

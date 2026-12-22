@@ -55,9 +55,10 @@ async function attach(companyId: string, invoiceId: string, scans: Scan[]) {
   return error?.message ?? null;
 }
 
-/** Add an invoice with its scans. Returns an error to show in the form, so nothing typed is lost. */
-export async function createInvoice(fd: FormData): Promise<{ error: string }> {
-  const ctx = await requirePerm("finance", "create");
+/** Add or edit an invoice with its scans. Returns an error to show in the form, so nothing typed is lost. */
+export async function saveInvoice(fd: FormData): Promise<{ error: string }> {
+  const editing = s(fd, "id");
+  const ctx = await requirePerm("finance", editing ? "edit" : "create");
   const company = ctx.company;
   if (!company) return { error: "اختر الشركة أولاً" };
   const supabase = await createClient();
@@ -75,7 +76,7 @@ export async function createInvoice(fd: FormData): Promise<{ error: string }> {
   if (amount <= 0) return { error: "اكتب مبلغ الفاتورة" };
   const post = fd.get("post") === "1";
   if (post && !s(fd, "account_id")) return { error: "اختر بند الفاتورة" };
-  const payNow = post && fd.get("pay_now") === "1";
+  const payNow = !editing && post && fd.get("pay_now") === "1";
   if (payNow && !s(fd, "cash_account_id")) return { error: "اختر الصندوق أو البنك" };
 
   let party = s(fd, "party_id");
@@ -97,8 +98,9 @@ export async function createInvoice(fd: FormData): Promise<{ error: string }> {
   }
   if (!party) return { error: "اختر العميل أو المورد" };
 
-  const { data: id, error } = await supabase.rpc("invoice_create", {
-    p_company: company.id, p_direction: direction, p_party: party, p_period: period, p_date: date, p_amount: amount,
+  const { data: id, error } = await supabase.rpc("invoice_save", {
+    p_id: editing, p_company: company.id, p_direction: direction, p_party: party, p_period: period, p_date: date, p_subtotal: amount,
+    p_discount: parseNum(fd.get("discount")), p_tax_rate: parseNum(fd.get("tax_rate")),
     p_due: isDate(due) ? due : null, p_reference: s(fd, "reference", 100), p_description: s(fd, "description"),
     p_lines: lines, p_account: post ? s(fd, "account_id") : null, p_post: post,
   });
@@ -107,8 +109,9 @@ export async function createInvoice(fd: FormData): Promise<{ error: string }> {
   let problem = attachError;
   if (payNow) {
     // the invoice is saved by now: if the payment fails, the invoice page says why and offers to pay again
+    const { data: saved } = await supabase.from("invoices").select("amount").eq("id", id).single();
     const { error: pe } = await supabase.rpc("invoice_settle", {
-      p_invoice: id, p_date: todayIso(), p_amount: amount, p_method: s(fd, "method") ?? "cash", p_cash_account: s(fd, "cash_account_id"), p_reference: null,
+      p_invoice: id, p_date: todayIso(), p_amount: saved?.amount, p_method: s(fd, "method") ?? "cash", p_cash_account: s(fd, "cash_account_id"), p_reference: null,
     });
     if (pe) problem = `الفاتورة اتحفظت، لكن الدفع لم يتم: ${pe.message}`;
   }
@@ -150,4 +153,54 @@ export async function cancelInvoice(fd: FormData) {
   if (error) fail(`/finance/invoices/${id}`, error.message);
   revalidatePath("/finance", "layout");
   redirect(`/finance/invoices/${id}?ok=1`);
+}
+
+/** Approve an invoice or a note that waits for approval; its entry is posted as soon as the last approval is given. */
+export async function approveEntry(fd: FormData) {
+  const ctx = await requirePerm("finance", "view");
+  const supabase = await createClient();
+  const path = `/finance/invoices/${s(fd, "invoice")}`;
+  const entry = s(fd, "entry");
+  const { data: e } = await supabase.from("journal_entries").select("status, required_levels").eq("id", entry).maybeSingle();
+  if (e?.status === "submitted")
+    // the general manager's approval covers every level
+    for (let k = 0; k < (ctx.profile.role === "gm" ? e.required_levels : 1); k++) {
+      const { data, error } = await supabase.rpc("je_approve", { p_entry: entry, p_comment: null });
+      if (error) fail(path, error.message);
+      if (data === "approved") break;
+    }
+  const { data: now } = await supabase.from("journal_entries").select("status").eq("id", entry).maybeSingle();
+  if (now?.status === "approved") {
+    const { error } = await supabase.rpc("je_post", { p_entry: entry });
+    if (error) fail(path, error.message);
+  }
+  revalidatePath("/finance", "layout");
+  redirect(`${path}?ok=1`);
+}
+
+/** Credit or debit note, on an invoice or on the party's account. */
+export async function saveNote(fd: FormData) {
+  const ctx = await requirePerm("finance", "create");
+  const supabase = await createClient();
+  const invoice = s(fd, "invoice");
+  const party = s(fd, "party");
+  const path = invoice ? `/finance/invoices/${invoice}` : `/finance/parties/${party}`;
+  const { error } = await supabase.rpc("note_save", {
+    p_company: ctx.company?.id, p_direction: s(fd, "direction"), p_kind: s(fd, "kind"), p_party: party, p_invoice: invoice,
+    p_date: s(fd, "note_date"), p_amount: parseNum(fd.get("amount")), p_tax_rate: parseNum(fd.get("tax_rate")),
+    p_account: s(fd, "account_id"), p_reason: s(fd, "reason"),
+  });
+  if (error) fail(path, error.message);
+  revalidatePath("/finance", "layout");
+  redirect(`${path}?ok=1`);
+}
+
+export async function cancelNote(fd: FormData) {
+  await requirePerm("finance", "view");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("note_cancel", { p_note: s(fd, "id"), p_reason: s(fd, "reason") });
+  const path = s(fd, "invoice") ? `/finance/invoices/${s(fd, "invoice")}` : `/finance/parties/${s(fd, "party")}`;
+  if (error) fail(path, error.message);
+  revalidatePath("/finance", "layout");
+  redirect(`${path}?ok=1`);
 }

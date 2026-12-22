@@ -25,7 +25,13 @@ export default async function AccountsPage({ searchParams }: PageProps<"/finance
           <input type="hidden" name="id" value={a.id} />
           <input name="name_ar" required defaultValue={a.name_ar} aria-label={t("الاسم بالعربية")} className={inputCls} />
           <input name="name_en" dir="ltr" defaultValue={a.name_en ?? ""} aria-label={t("الاسم بالإنجليزية")} placeholder="English" className={inputCls} />
-          <SubmitButton className={btnCls}>{t("حفظ الاسم")}</SubmitButton>
+          {a.type === "asset" && a.is_postable && !a.subledger && !SYSTEM_ACCOUNTS.has(a.code) && (
+            <label className="flex items-center gap-2 text-xs text-slate-600">
+              <input type="hidden" name="cash_shown" value="1" />
+              <input type="checkbox" name="is_cash" value="1" defaultChecked={a.is_cash} className="h-4 w-4" /> {t("بنك أو صندوق (أدفع منه وأقبض فيه)")}
+            </label>
+          )}
+          <SubmitButton className={btnCls}>{t("حفظ")}</SubmitButton>
         </form>
         {!SYSTEM_ACCOUNTS.has(a.code) && (
           <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
