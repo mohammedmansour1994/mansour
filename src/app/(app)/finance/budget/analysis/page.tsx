@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
-import { accLabel, accountTotals, isoDate, loadGl, naturalBalance, sp1, type GlAccount, type Totals } from "@/lib/gl";
+import { accLabel, monthlyTotals, isoDate, loadGl, naturalBalance, sp1, type GlAccount, type Totals } from "@/lib/gl";
 import { Card, Flash, Kpi, PageHeader, btnSecondaryCls } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { ForecastChart } from "@/components/Charts";
@@ -31,8 +31,11 @@ export default async function BudgetAnalysisPage({ searchParams }: PageProps<"/f
   const [gl, { data: budgets }, monthly, run] = await Promise.all([
     loadGl(supabase),
     supabase.from("budgets").select("account_id, month, amount").eq("company_id", company).eq("year", year),
-    Promise.all(Array.from({ length: 12 }, (_, i) => (i + 1 <= Math.max(nowIdx, 0) || nowIdx === 13 ? accountTotals(supabase, company ?? null, monthRange(year, i + 1).from, monthRange(year, i + 1).to) : Promise.resolve(new Map() as Totals)))),
-    Promise.all(runMonths.map((d) => accountTotals(supabase, company ?? null, monthRange(d.getFullYear(), d.getMonth() + 1).from, monthRange(d.getFullYear(), d.getMonth() + 1).to))),
+    // months after the current one have no actuals yet: they stay empty
+    monthlyTotals(supabase, company ?? null, Array.from({ length: Math.min(12, nowIdx) }, (_, i) => monthRange(year, i + 1))).then((done) =>
+      Array.from({ length: 12 }, (_, i) => done[i] ?? (new Map() as Totals)),
+    ),
+    monthlyTotals(supabase, company ?? null, runMonths.map((d) => monthRange(d.getFullYear(), d.getMonth() + 1))),
   ]);
 
   const accts = gl.postable.filter((a) => a.type === "expense" || a.type === "revenue");

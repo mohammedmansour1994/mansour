@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { upcomingExpiries } from "@/lib/expiries";
-import { accLabel, accountTotals, lastMonths, loadGl, naturalBalance, rolledBalance, sumType, todayIso } from "@/lib/gl";
+import { accLabel, accountTotals, lastMonths, loadGl, monthlyTotals, naturalBalance, rolledBalance, sumType, todayIso } from "@/lib/gl";
 import { EMP_STATUS_LABELS, VEHICLE_STATUS_LABELS } from "@/lib/labels";
 import { CHART_COLORS } from "@/lib/theme";
 import { Card, Flash, Kpi } from "@/components/ui";
@@ -45,7 +45,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   const agingP = canFin
     ? supabase.from("payment_requests").select("amount, request_date").in("status", ["submitted", "reviewed", "approved"]).limit(5000)
     : null;
-  const [branding, emps, vehs, groups, expiries, finData, platGroups, position] = await Promise.all([
+  const [branding, emps, vehs, expiries, finData, platGroups, position] = await Promise.all([
     getBranding(),
     canHr
       ? supabase.from("employees").select("job_type, status, group_id, talabat_account, keeta_account").limit(20000).returns<Emp[]>()
@@ -53,11 +53,10 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
     canFleet
       ? supabase.from("vehicles").select("status, current_driver_id").limit(20000)
       : Promise.resolve({ data: [] as { status: string; current_driver_id: string | null }[] }),
-    canOps ? supabase.from("driver_groups").select("id", { count: "exact", head: true }) : Promise.resolve({ count: 0 }),
     upcomingExpiries(ctx, 30),
     canFin
       ? (async () => {
-          const [gl, ...tots] = await Promise.all([glP!, ...months.map((m) => accountTotals(supabase, null, m.from, m.to))]);
+          const [gl, tots] = await Promise.all([glP!, monthlyTotals(supabase, null, months)]);
           // the account directly under the top of the tree: used to group expenses and revenue
           const group = (id: string) => {
             let a = gl.byId.get(id);
@@ -538,7 +537,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {canHr && <Kpi module="hr" icon="employees" label={t("سائقون نشطون")} value={activeDrivers} href="/employees?type=driver" />}
         {canHr && <Kpi module="hr" icon="users" label={t("مشرفون وإداريون")} value={staff} href="/employees" />}
-        {canOps && <Kpi module="operations" icon="groups" label={t("مجموعات")} value={groups.count ?? 0} href="/groups" />}
+        {canOps && <Kpi module="operations" icon="groups" label={t("مجموعات")} value={platGroups.data?.length ?? 0} href="/groups" />}
         {canFleet && <Kpi module="fleet" icon="vehicles" label={t("سيارات تعمل")} value={activeV.length} href="/vehicles" />}
         {canFleet && <Kpi module="fleet" icon="bad" label={t("سيارات بدون سائق")} value={noDriver} negative={noDriver > 0} href="/vehicles" />}
         <Kpi module="documents" icon="bell" label={t("تنبيهات الانتهاء")} value={expiries.length} negative={expired > 0} href="/documents?expiring=1" />

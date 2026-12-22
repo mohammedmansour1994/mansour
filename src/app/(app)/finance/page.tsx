@@ -4,7 +4,7 @@ import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { CHART_COLORS } from "@/lib/theme";
 import {
-  STATUS_BADGES, accLabel, accountTotals, byGroup, lastMonths, loadGl, monthBounds, naturalBalance, pickCompany, sp1, sumType, topGroup,
+  STATUS_BADGES, accLabel, accountTotals, monthlyTotals, byGroup, lastMonths, loadGl, monthBounds, naturalBalance, pickCompany, sp1, sumType, topGroup,
 } from "@/lib/gl";
 import { Badge, ButtonLink, Card, Flash, Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
@@ -21,7 +21,7 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
 
   const [gl, trendTotals, asOf, pending, budgetRows] = await Promise.all([
     loadGl(supabase),
-    Promise.all(months.map((m) => accountTotals(supabase, company, m.from, m.to))),
+    monthlyTotals(supabase, company, months),
     accountTotals(supabase, company, null, mb.to),
     (() => {
       let q = supabase

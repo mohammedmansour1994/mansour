@@ -4,11 +4,13 @@
 /**
  * The welcome-banner artwork: glass panels of a live dashboard (revenue trend that draws itself,
  * growth figure, expense ring, delivery route with a moving parcel), tilted in 3D by CSS
- * (.hx-stage) and floating at different speeds. Drawn for a dark blue banner.
+ * (.hx-stage). The whole picture floats as one layer the graphics card moves, and the line and the
+ * parcel move once on opening then rest: repainting the shadows on every frame kept the computer busy. Drawn for a dark blue banner.
  */
 export function Hero3D({ className = "" }: { className?: string }) {
   return (
     <div className={`hx-stage ${className}`} aria-hidden>
+      <div className="hx-float">
       <svg viewBox="0 0 560 420" className="hx-tilt block h-auto w-full" fill="none" direction="ltr">
         <defs>
           <linearGradient id="hx-panel" x1="0" y1="0" x2="0" y2="1">
@@ -58,7 +60,7 @@ export function Hero3D({ className = "" }: { className?: string }) {
         </g>
 
         {/* growth card */}
-        <g className="hx-float-a" filter="url(#hx-shadow)">
+        <g filter="url(#hx-shadow)">
           <g transform="translate(18 34)">
             <rect width="150" height="84" rx="16" fill="url(#hx-card)" />
             <rect x="14" y="14" width="30" height="30" rx="9" fill="#dcfce7" />
@@ -72,7 +74,7 @@ export function Hero3D({ className = "" }: { className?: string }) {
         </g>
 
         {/* expense ring */}
-        <g className="hx-float-b" filter="url(#hx-shadow)">
+        <g filter="url(#hx-shadow)">
           <g transform="translate(30 286)">
             <rect width="132" height="104" rx="16" fill="url(#hx-card)" />
             <g transform="translate(40 52) rotate(-90)">
@@ -88,7 +90,7 @@ export function Hero3D({ className = "" }: { className?: string }) {
         </g>
 
         {/* delivery route card with a moving parcel */}
-        <g className="hx-float-a" filter="url(#hx-shadow)">
+        <g filter="url(#hx-shadow)">
           <g transform="translate(392 238)">
             <rect width="150" height="120" rx="16" fill="url(#hx-card)" />
             <rect x="10" y="10" width="130" height="74" rx="10" fill="#eff6ff" />
@@ -100,7 +102,7 @@ export function Hero3D({ className = "" }: { className?: string }) {
             <circle cx="122" cy="19" r="3" fill="#ffffff" />
             <g className="hx-move">
               <rect x="-6" y="-6" width="12" height="12" rx="3" fill="#f59e0b" stroke="#ffffff" strokeWidth="2" />
-              <animateMotion dur="5s" repeatCount="indefinite" path="M28 70 C 50 64, 52 34, 80 38 S 110 24, 122 26" />
+              <animateMotion dur="5s" repeatCount="2" fill="freeze" path="M28 70 C 50 64, 52 34, 80 38 S 110 24, 122 26" />
             </g>
             <rect x="14" y="96" width="62" height="7" rx="3.5" fill="#cbd5e1" />
             <rect x="104" y="92" width="34" height="16" rx="8" fill="#dcfce7" />
@@ -109,7 +111,7 @@ export function Hero3D({ className = "" }: { className?: string }) {
         </g>
 
         {/* notification pill */}
-        <g className="hx-float-b" filter="url(#hx-shadow)">
+        <g filter="url(#hx-shadow)">
           <g transform="translate(372 30)">
             <rect width="168" height="44" rx="22" fill="url(#hx-card)" />
             <circle cx="24" cy="22" r="13" fill="#e0e7ff" />
@@ -119,6 +121,7 @@ export function Hero3D({ className = "" }: { className?: string }) {
           </g>
         </g>
       </svg>
+      </div>
     </div>
   );
 }

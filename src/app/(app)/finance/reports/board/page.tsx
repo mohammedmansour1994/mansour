@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { CHART_COLORS } from "@/lib/theme";
-import { accLabel, accountTotals, byGroup, lastMonths, loadGl, monthBounds, naturalBalance, pickCompany, sp1, sumType } from "@/lib/gl";
+import { accLabel, accountTotals, monthlyTotals, byGroup, lastMonths, loadGl, monthBounds, naturalBalance, pickCompany, sp1, sumType } from "@/lib/gl";
 import { Card, Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { Donut, TrendChart } from "@/components/Charts";
@@ -24,7 +24,7 @@ export default async function BoardReport({ searchParams }: PageProps<"/finance/
 
   const [gl, trendTotals, ytd, asOf, emp, party, reqs, vouchers] = await Promise.all([
     loadGl(supabase),
-    Promise.all(months.map((m) => accountTotals(supabase, company, m.from, m.to))),
+    monthlyTotals(supabase, company, months),
     accountTotals(supabase, company, ytdFrom, mb.to),
     accountTotals(supabase, company, null, mb.to),
     supabase.rpc("subledger_totals", { p_kind: "employee", p_company: company, p_from: ytdFrom, p_to: mb.to }),

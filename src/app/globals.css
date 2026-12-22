@@ -478,12 +478,11 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
 [dir="rtl"] .hx-tilt { transform: rotateY(14deg) rotateX(8deg); }
 .hx-stage:hover .hx-tilt { transform: rotateY(0) rotateX(0); }
 @keyframes hx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-.hx-float-a { animation: hx-float 6s ease-in-out infinite; }
-.hx-float-b { animation: hx-float 7.5s ease-in-out -2s infinite; }
-@keyframes hx-draw { 0% { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
-.hx-draw { stroke-dasharray: 1; animation: hx-draw 7s ease-out infinite; }
+.hx-float { animation: hx-float 6s ease-in-out infinite; will-change: transform; }
+@keyframes hx-draw { 0% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+.hx-draw { stroke-dasharray: 1; animation: hx-draw 3s ease-out both; }
 @keyframes hx-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
-.hx-pulse { animation: hx-pulse 2.2s ease-in-out infinite; }
+.hx-pulse { animation: hx-pulse 2.2s ease-in-out 4; }
 .hero-photo {
   background: url(/kuwait-skyline.jpg) center bottom / cover no-repeat;
   opacity: 0.22; mix-blend-mode: luminosity;
@@ -491,6 +490,6 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
   mask-image: linear-gradient(to top, #000 0%, transparent 80%);
 }
 @media (prefers-reduced-motion: reduce), (hover: none) {
-  .hx-float-a, .hx-float-b, .hx-draw, .hx-pulse { animation: none; }
+  .hx-float, .hx-draw, .hx-pulse { animation: none; }
   .hx-draw { stroke-dasharray: none; }
 }

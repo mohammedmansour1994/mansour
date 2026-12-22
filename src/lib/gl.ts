@@ -86,6 +86,38 @@ export async function accountTotals(
   return m;
 }
 
+/** Totals of several whole months, in the order given. One database call instead of one per month. */
+export async function monthlyTotals(
+  supabase: SupabaseClient,
+  company: string | null,
+  months: { from: string; to: string }[],
+): Promise<Totals[]> {
+  if (!months.length) return [];
+  const from = months.reduce((a, m) => (m.from < a ? m.from : a), months[0].from);
+  const to = months.reduce((a, m) => (m.to > a ? m.to : a), months[0].to);
+  const byMonth = new Map<string, Totals>();
+  const PAGE = 1000; // the API returns at most 1000 rows per call
+  for (let at = 0; ; at += PAGE) {
+    const { data, error } = await supabase
+      .rpc("gl_monthly_totals", { p_company: company, p_from: from, p_to: to })
+      .order("month")
+      .order("account_id")
+      .range(at, at + PAGE - 1);
+    if (error) {
+      // the database update 0012 is not applied yet: ask month by month as before
+      if (error.code === "PGRST202") return Promise.all(months.map((m) => accountTotals(supabase, company, m.from, m.to)));
+      throw new Error(error.message);
+    }
+    const rows = (data ?? []) as { month: string; account_id: string; debit: number; credit: number }[];
+    for (const r of rows) {
+      const m = byMonth.get(r.month) ?? byMonth.set(r.month, new Map()).get(r.month)!;
+      m.set(r.account_id, { debit: Number(r.debit), credit: Number(r.credit) });
+    }
+    if (rows.length < PAGE) break;
+  }
+  return months.map((m) => byMonth.get(m.from.slice(0, 7)) ?? new Map());
+}
+
 /** Natural balance of an account including all its descendants. */
 export function rolledBalance(gl: Awaited<ReturnType<typeof loadGl>>, totals: Totals, acc: GlAccount): number {
   const own = totals.get(acc.id);
