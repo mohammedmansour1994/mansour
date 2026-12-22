@@ -50,10 +50,9 @@ export default async function FinanceDashboard({ searchParams }: PageProps<"/fin
   const pct = (a: number, b: number) => (b ? Math.round(((a - b) / Math.abs(b)) * 100) : 0);
 
   let cash = 0;
-  for (const code of ["1110", "1120"]) {
-    const a = gl.byCode.get(code);
-    const x = a && asOf.get(a.id);
-    if (a && x) cash += naturalBalance("asset", x.debit, x.credit);
+  for (const a of gl.all.filter((x) => x.is_cash)) {
+    const x = asOf.get(a.id);
+    if (x) cash += naturalBalance("asset", x.debit, x.credit);
   }
   let receivable = 0;
   for (const code of ["1131", "1132", "1139"]) {
