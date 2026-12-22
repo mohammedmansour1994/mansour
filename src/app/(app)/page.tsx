@@ -234,7 +234,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
   );
   const head = (icon: string, title: string, extra?: ReactNode) => (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold text-[#0b1b3f]">
+      <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold text-[var(--navy)]">
         <Icon name={icon} className="h-6 w-6 text-[#1a73e8]" strokeWidth={2.2} /> {title}
       </h2>
       {extra}
@@ -289,8 +289,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                 <div className="flex items-center gap-4">
                   <Icon3D name={x.icon} c1={x.c1} c2={x.c2} size={62} />
                   <div className="min-w-0">
-                    <div className="text-[15px] font-semibold text-[#0b1b3f]">{x.label}</div>
-                    <div className={`num mt-0.5 whitespace-nowrap text-[28px] font-black leading-tight tracking-tight ${x.value < 0 ? "text-coral" : "text-[#0b1b3f]"}`}>
+                    <div className="text-[15px] font-semibold text-[var(--navy)]">{x.label}</div>
+                    <div className={`num mt-0.5 whitespace-nowrap text-[28px] font-black leading-tight tracking-tight ${x.value < 0 ? "text-coral" : "text-[var(--navy)]"}`}>
                       {compact(x.value)} <span className="text-[17px] font-extrabold">{kd}</span>
                     </div>
                   </div>
@@ -318,7 +318,7 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           </section>
           <section className="ref-card p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-[17px] font-extrabold text-[#0b1b3f]">{t("المصروفات حسب البند")}</h2>
+              <h2 className="text-[17px] font-extrabold text-[var(--navy)]">{t("المصروفات حسب البند")}</h2>
               {pill(t("هذه السنة"))}
             </div>
             {expData.length ? (
@@ -327,17 +327,17 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
           </section>
           <section className="ref-card p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-[17px] font-extrabold text-[#0b1b3f]">{t("أكبر وحدات الأعمال")}</h2>
+              <h2 className="text-[17px] font-extrabold text-[var(--navy)]">{t("أكبر وحدات الأعمال")}</h2>
               {pill(t("هذه السنة"))}
             </div>
             {finData.revUnits.length ? (
               <ul className="space-y-5 pt-4">
                 {finData.revUnits.slice(0, 4).map((u, i) => (
                   <li key={u.name} className="grid grid-cols-[minmax(0,110px)_1fr] items-center gap-3">
-                    <span className="truncate text-[14px] text-[#0b1b3f]">{u.name}</span>
+                    <span className="truncate text-[14px] text-[var(--navy)]">{u.name}</span>
                     <span className="flex items-center gap-2 border-s border-slate-200 ps-0">
                       <span className="h-6" style={{ width: `${Math.max(8, (u.value / finData.revUnits[0].value) * 72)}%`, background: ["#1660d6", "#1a6ae0", "#1f7aef", "#56a6f5"][i] }} />
-                      <span className="num whitespace-nowrap text-[14px] font-bold text-[#0b1b3f]">{compact(u.value)}</span>
+                      <span className="num whitespace-nowrap text-[14px] font-bold text-[var(--navy)]">{compact(u.value)}</span>
                     </span>
                   </li>
                 ))}
@@ -359,32 +359,32 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                   { l: t("الحسابات الدائنة"), v: `${compact(position.liabilities)} ${kd}`, icon: "payable", c: "#8b5cf6" },
                   { l: t("رصيد البنوك"), v: `${compact(position.cashTotal)} ${kd}`, icon: "bank", c: "#0d4fb8" },
                 ].map((x) => (
-                  <div key={x.l} className="rounded-xl border border-[#e6ecf6] bg-white p-3 shadow-[0_2px_8px_-4px_rgb(15_53_118/0.15)]">
-                    <div className="flex items-center gap-2 text-[13px] font-semibold leading-tight text-[#0b1b3f]">
+                  <div key={x.l} className="rounded-xl border border-[var(--hair)] bg-white p-3 shadow-[0_2px_8px_-4px_rgb(15_53_118/0.15)]">
+                    <div className="flex items-center gap-2 text-[13px] font-semibold leading-tight text-[var(--navy)]">
                       <Icon3D name={x.icon} c1={x.c + "aa"} c2={x.c} size={34} />
-                      <span style={{ color: "#0b1b3f" }}>{x.l}</span>
+                      <span style={{ color: "var(--navy)" }}>{x.l}</span>
                     </div>
-                    <div className="num mt-2.5 whitespace-nowrap text-[17px] font-black text-[#0b1b3f]">{x.v}</div>
+                    <div className="num mt-2.5 whitespace-nowrap text-[17px] font-black text-[var(--navy)]">{x.v}</div>
                   </div>
                 ))}
-                <div className="rounded-xl border border-[#e6ecf6] bg-white p-3 shadow-[0_2px_8px_-4px_rgb(15_53_118/0.15)]">
-                  <div className="text-[13px] font-semibold leading-tight text-[#0b1b3f]">{t("طلبات صرف مفتوحة")}</div>
+                <div className="rounded-xl border border-[var(--hair)] bg-white p-3 shadow-[0_2px_8px_-4px_rgb(15_53_118/0.15)]">
+                  <div className="text-[13px] font-semibold leading-tight text-[var(--navy)]">{t("طلبات صرف مفتوحة")}</div>
                   <div className="mt-1.5 flex items-center gap-2">
                     <span className="grid h-7 w-7 place-items-center rounded-full bg-[#f5a524] text-white"><Icon name="clock" className="h-4 w-4" strokeWidth={2.4} /></span>
-                    <span className="num text-[22px] font-black text-[#0b1b3f]">{openReqs.length}</span>
+                    <span className="num text-[22px] font-black text-[var(--navy)]">{openReqs.length}</span>
                   </div>
                   <div className="num mt-0.5 text-[12px] font-semibold text-slate-600">{compact(agingTotal)} {kd}</div>
                 </div>
               </div>
-              <h3 className="mb-2 mt-4 text-[15px] font-extrabold text-[#0b1b3f]">{t("ملخص الأعمار")}</h3>
+              <h3 className="mb-2 mt-4 text-[15px] font-extrabold text-[var(--navy)]">{t("ملخص الأعمار")}</h3>
               <ul className="space-y-2.5 text-[14px]">
                 {aging.map((a, i) => (
                   <li key={a.l} className="grid grid-cols-[100px_1fr_44px] items-center gap-3">
-                    <span className="text-[#0b1b3f]">{a.l}</span>
-                    <span className="h-3 rounded-full bg-[#e8eef8]">
+                    <span className="text-[var(--navy)]">{a.l}</span>
+                    <span className="h-3 rounded-full bg-[var(--track)]">
                       <span className="block h-3 rounded-full" style={{ width: `${agingTotal ? (a.v / agingTotal) * 100 : 0}%`, background: ["#1a73e8", "#4ea1f5", "#f5a524"][i] }} />
                     </span>
-                    <span className="num text-end font-semibold text-[#0b1b3f]">{agingTotal ? Math.round((a.v / agingTotal) * 100) : 0}%</span>
+                    <span className="num text-end font-semibold text-[var(--navy)]">{agingTotal ? Math.round((a.v / agingTotal) * 100) : 0}%</span>
                   </li>
                 ))}
               </ul>
@@ -395,8 +395,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
               {head("trend", t("اتجاه التدفق النقدي"), pill(t("هذه السنة")))}
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="num text-[26px] font-black leading-tight text-[#0b1b3f]">{compact(cash6)} {kd}</div>
-                  <div className="text-[14px] text-[#0b1b3f]">{t("صافي التدفق النقدي")}</div>
+                  <div className="num text-[26px] font-black leading-tight text-[var(--navy)]">{compact(cash6)} {kd}</div>
+                  <div className="text-[14px] text-[var(--navy)]">{t("صافي التدفق النقدي")}</div>
                 </div>
                 {cashTrend !== undefined && Number.isFinite(cashTrend) && (
                   <span className={`num pt-1 text-[20px] font-black ${cashTrend >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
@@ -419,11 +419,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
                       <Link href={`/finance/requests/${r.id}`} className="flex items-center gap-3 py-3 hover:opacity-80">
                         <Icon3D name={["cart", "documents", "employees"][i % 3]} c1={["#a78bfa", "#4ade80", "#fbbf24"][i % 3]} c2={["#7c3aed", "#16a34a", "#d97706"][i % 3]} size={46} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[14px] font-bold text-[#0b1b3f]">{t("طلب صرف")} #{r.req_no ?? ""}</span>
-                          <span className="num block truncate text-[13px] text-[#0b1b3f]/80">{money(Number(r.amount))} - {dt(r.created_at)}</span>
+                          <span className="block truncate text-[14px] font-bold text-[var(--navy)]">{t("طلب صرف")} #{r.req_no ?? ""}</span>
+                          <span className="num block truncate text-[13px] text-[var(--navy)]/80">{money(Number(r.amount))} - {dt(r.created_at)}</span>
                         </span>
                         <span className="rounded-full bg-[#e3f0ff] px-3.5 py-1.5 text-[13px] font-bold text-[#1a73e8]">{t("بانتظار")}</span>
-                        <Icon name={lang === "ar" ? "left" : "right"} className="h-5 w-5 shrink-0 text-[#0b1b3f]" strokeWidth={2.2} />
+                        <Icon name={lang === "ar" ? "left" : "right"} className="h-5 w-5 shrink-0 text-[var(--navy)]" strokeWidth={2.2} />
                       </Link>
                     </li>
                   ))}

@@ -99,7 +99,7 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
           setOpen((o) => !o);
           if (!open) load();
         }}
-        className="relative grid h-11 w-11 place-items-center rounded-full text-[#0a2350] hover:bg-white/50"
+        className="relative grid h-11 w-11 place-items-center rounded-full text-[var(--navy2)] hover:bg-white/50"
         aria-label={label}
         title={label}
         aria-expanded={open}

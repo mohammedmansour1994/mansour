@@ -189,11 +189,11 @@ export function PerfChart({
   const items = [
     { l: labels.revenue, el: <span className="h-3 w-3 rounded-full bg-[#1a73e8]" /> },
     { l: labels.expense, el: <span className="h-3 w-3 rounded-full bg-[#9ccaf7]" /> },
-    { l: labels.profit, el: <span className="h-2.5 w-2.5 rotate-45 bg-[#1e3a8a]" /> },
+    { l: labels.profit, el: <span className="h-2.5 w-2.5 rotate-45 bg-[var(--deep)]" /> },
   ];
   return (
     <div>
-      <div className="mb-1 flex items-center justify-center gap-5 text-[13.5px] text-[#0b1b3f]">
+      <div className="mb-1 flex items-center justify-center gap-5 text-[13.5px] text-[var(--navy)]">
         {items.map((x) => (
           <span key={x.l} className="inline-flex items-center gap-1.5">{x.el}{x.l}</span>
         ))}
@@ -201,13 +201,13 @@ export function PerfChart({
       <div className="h-[220px] w-full" dir="ltr">
         <ResponsiveContainer>
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={0} barCategoryGap="22%">
-            <CartesianGrid vertical={false} stroke="#e8eef8" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12.5, fill: "#0b1b3f" }} />
-            <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 12, fill: "#0b1b3f" }} tickFormatter={(v) => c.format(Number(v))} />
+            <CartesianGrid vertical={false} stroke="var(--track)" />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12.5, fill: "var(--navy)" }} />
+            <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 12, fill: "var(--navy)" }} tickFormatter={(v) => c.format(Number(v))} />
             <Tooltip formatter={(v) => f(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
             <Bar dataKey="revenue" name={labels.revenue} fill="#1a73e8" radius={[3, 3, 0, 0]} maxBarSize={22} />
             <Bar dataKey="expense" name={labels.expense} fill="#9ccaf7" radius={[3, 3, 0, 0]} maxBarSize={22} />
-            <Line dataKey="profit" name={labels.profit} stroke="#1e3a8a" strokeWidth={2.5} dot={{ r: 5, fill: "#1e3a8a", stroke: "#1e3a8a" }} />
+            <Line dataKey="profit" name={labels.profit} stroke="var(--deep)" strokeWidth={2.5} dot={{ r: 5, fill: "var(--deep)", stroke: "var(--deep)" }} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -234,19 +234,19 @@ export function RefDonut({ data, locale, colors, unit }: { data: { name: string;
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
-            <div className="num text-[24px] font-black leading-none text-[#0b1b3f]">{c.format(total)}</div>
-            <div className="mt-1 text-[14px] font-extrabold text-[#0b1b3f]">{unit}</div>
+            <div className="num text-[24px] font-black leading-none text-[var(--navy)]">{c.format(total)}</div>
+            <div className="mt-1 text-[14px] font-extrabold text-[var(--navy)]">{unit}</div>
           </div>
         </div>
       </div>
       <ul className="w-full space-y-3.5 text-[14.5px]">
         {data.map((d, i) => (
           <li key={d.name} className="flex items-center justify-between gap-3">
-            <span className="flex min-w-0 items-center gap-2.5 text-[#0b1b3f]">
+            <span className="flex min-w-0 items-center gap-2.5 text-[var(--navy)]">
               <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: colors[i % colors.length] }} />
               <span className="truncate">{d.name}</span>
             </span>
-            <span className="num font-bold text-[#0b1b3f]">{total ? Math.round((d.value / total) * 100) : 0}%</span>
+            <span className="num font-bold text-[var(--navy)]">{total ? Math.round((d.value / total) * 100) : 0}%</span>
           </li>
         ))}
       </ul>
@@ -267,9 +267,9 @@ export function CashFlowChart({ data, locale }: { data: { label: string; value: 
               <stop offset="100%" stopColor="#1a73e8" stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          <CartesianGrid vertical={false} stroke="#e8eef8" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12.5, fill: "#0b1b3f" }} />
-          <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 12, fill: "#0b1b3f" }} tickFormatter={(v) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(Number(v))} />
+          <CartesianGrid vertical={false} stroke="var(--track)" />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12.5, fill: "var(--navy)" }} />
+          <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 12, fill: "var(--navy)" }} tickFormatter={(v) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(Number(v))} />
           <Tooltip formatter={(v) => f(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
           <Area dataKey="value" stroke="#1a6ae0" strokeWidth={3} fill="url(#gCash)" dot={{ r: 4.5, fill: "#1a6ae0", stroke: "#1a6ae0" }} />
         </AreaChart>

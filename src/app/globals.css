@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark text and hairlines of the home page, header and charts (the dark mode values are below) */
+:root { --navy: #0b1b3f; --navy2: #0a2350; --deep: #1e3a8a; --hair: #e6ecf6; --track: #e8eef8; }
+
 @theme inline {
   --font-sans: var(--font-cairo), system-ui, sans-serif;
   --color-ink: #0d1033;
@@ -67,6 +70,7 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
   .dark {
     color-scheme: dark;
     --surface: #13173a;
+    --navy: #eef2ff; --navy2: #dbe6ff; --deep: #a5b4fc; --hair: #2c3468; --track: #262d5c;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px rgb(0 0 0 / 0.25);
     --color-slate-50: #0e1230;
     --color-slate-100: #171c42;
@@ -80,6 +84,10 @@ input[type="date"], input[type="month"] { direction: ltr; text-align: start; }
     --color-slate-900: #eff0f8;
     --color-slate-950: #f8f8fc;
   }
+  .dark .search-pill, .dark .search-pill:focus { background-color: var(--surface); border-color: var(--hair); }
+  .dark .tab-strip { background-color: rgb(19 23 58 / 0.85); border-color: var(--hair); }
+  .dark .foot-bar { background-color: #0e1230; border-color: var(--hair); }
+  .dark .pill-select { background: #1b2150; border-color: var(--hair); color: var(--navy2); }
   .dark body, .dark .bg-canvas { background-color: #090b22; }
   .dark .bg-canvas {
     background-image:

@@ -171,35 +171,35 @@ export function Shell({
           {/* the curved end of the side menu's brand plate */}
           <div aria-hidden className="hidden" />
           <form action="/search" className="relative mx-auto hidden w-full max-w-[640px] flex-1 md:block">
-            <span className="pointer-events-none absolute inset-y-0 start-4 grid place-items-center text-[#0a2350]">
+            <span className="pointer-events-none absolute inset-y-0 start-4 grid place-items-center text-[var(--navy2)]">
               <Icon name="search" className="h-5 w-5" strokeWidth={2.2} />
             </span>
             <input
               name="q"
               placeholder={labels.search}
-              className="h-12 w-full rounded-full border border-white/70 bg-white/90 ps-12 pe-12 text-[15px] text-slate-800 shadow-[0_4px_16px_-6px_rgb(15_53_118/0.25)] outline-none transition placeholder:text-slate-600 focus:bg-white focus:ring-4 focus:ring-[#1a73e8]/15"
+              className="h-12 w-full rounded-full search-pill border border-white/70 bg-white/90 ps-12 pe-12 text-[15px] text-slate-800 shadow-[0_4px_16px_-6px_rgb(15_53_118/0.25)] outline-none transition placeholder:text-slate-600 focus:bg-white focus:ring-4 focus:ring-[#1a73e8]/15"
             />
-            <span className="pointer-events-none absolute inset-y-0 end-4 grid place-items-center text-[#0a2350]">
+            <span className="pointer-events-none absolute inset-y-0 end-4 grid place-items-center text-[var(--navy2)]">
               <Icon name="search" className="h-[18px] w-[18px]" strokeWidth={2.2} />
             </span>
           </form>
           <div className="ms-auto flex items-center gap-1 md:ms-4 md:gap-2">
-            <Link href="/search" className="grid h-10 w-10 place-items-center rounded-full text-[#0a2350] hover:bg-white/50 md:hidden" aria-label={labels.search}>
+            <Link href="/search" className="grid h-10 w-10 place-items-center rounded-full text-[var(--navy2)] hover:bg-white/50 md:hidden" aria-label={labels.search}>
               <Icon name="search" className="h-[22px] w-[22px]" />
             </Link>
             <NotificationBell initial={alerts} label={labels.alerts} lang={lang} />
-            <Link href="/finance/requests" className="hidden h-11 w-11 place-items-center rounded-full text-[#0a2350] hover:bg-white/50 sm:grid" aria-label={labels.chat} title={labels.chat}>
+            <Link href="/finance/requests" className="hidden h-11 w-11 place-items-center rounded-full text-[var(--navy2)] hover:bg-white/50 sm:grid" aria-label={labels.chat} title={labels.chat}>
               <Icon name="chat" className="h-[25px] w-[25px]" />
             </Link>
-            <Link href="/settings" className="hidden h-11 w-11 place-items-center rounded-full text-[#0a2350] hover:bg-white/50 sm:grid" aria-label={labels.help} title={labels.help}>
+            <Link href="/settings" className="hidden h-11 w-11 place-items-center rounded-full text-[var(--navy2)] hover:bg-white/50 sm:grid" aria-label={labels.help} title={labels.help}>
               <Icon name="helpc" className="h-[25px] w-[25px]" />
             </Link>
             <details className="relative ms-1">
               <summary className="flex cursor-pointer list-none items-center gap-2.5 rounded-full py-1 ps-1 pe-2 hover:bg-white/40 [&::-webkit-details-marker]:hidden">
                 <Avatar name={user.name} size={44} className="!bg-none !bg-[#0a2350] !font-bold !ring-2 !ring-white/70" />
                 <span className="hidden leading-tight xl:block">
-                  <span className="block text-[15px] font-extrabold text-[#0a2350]">{user.name}</span>
-                  <span className="flex items-center gap-1 text-[12.5px] font-medium text-[#0a2350]/80">
+                  <span className="block text-[15px] font-extrabold text-[var(--navy2)]">{user.name}</span>
+                  <span className="flex items-center gap-1 text-[12.5px] font-medium text-[var(--navy2)]/80">
                     {user.role} <Icon name="down" className="h-3.5 w-3.5" />
                   </span>
                 </span>
@@ -233,7 +233,7 @@ export function Shell({
           </div>
         </div>
         {inModule && items.length > 1 && (
-          <nav className="mx-3 rounded-[20px] border border-white/80 bg-white/70 shadow-[0_18px_40px_-26px_rgb(30_41_120/0.45)] backdrop-blur-xl md:mx-6">
+          <nav className="tab-strip mx-3 rounded-[20px] border border-white/80 bg-white/70 shadow-[0_18px_40px_-26px_rgb(30_41_120/0.45)] backdrop-blur-xl md:mx-6">
             <div className="thin-scroll flex gap-1 overflow-x-auto px-2 py-2">
               {items.map((i) => {
                 const active = i.href === activeHref;
@@ -280,7 +280,7 @@ export function Shell({
         </span>
       </div>
       <footer className="relative z-10 mt-4 border-t border-[#e1e8f3] bg-white print:hidden">
-        <div className="border-b border-[#eef2f8] bg-[#f7faff]">
+        <div className="border-b border-[#eef2f8] foot-bar bg-[#f7faff]">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-4 py-2 text-[12px] text-slate-600 md:px-8">
             <span className="inline-flex items-center gap-1.5">
               <span className="grid h-4 w-4 place-items-center rounded-full bg-emerald-500 text-[9px] font-bold text-white">✓</span>
