@@ -24,69 +24,76 @@ export default async function SelectCompanyPage() {
   const first = ctx.profile.full_name?.split(" ")[0];
 
   return (
-    <div className="sky-page relative min-h-screen">
-      <header className="relative overflow-hidden bg-[linear-gradient(160deg,#0c2a5f_0%,#0a2252_45%,#071735_100%)] px-4 pb-28 pt-5 text-white md:px-10 md:pb-32">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[url(/kuwait-skyline.jpg)] bg-cover bg-bottom opacity-10 mix-blend-luminosity" />
-        <div aria-hidden className="pointer-events-none absolute -top-32 end-0 h-80 w-80 rounded-full bg-[#1a73e8]/40 blur-[100px]" />
-        <div className="relative mx-auto flex max-w-[1180px] items-center justify-between gap-3">
+    <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
+      {/* welcome */}
+      <header className="relative flex flex-col overflow-hidden bg-[linear-gradient(165deg,#0f2d63_0%,#0a2049_55%,#071531_100%)] px-5 pb-9 pt-5 text-white md:px-10 lg:w-[44%] lg:px-14 lg:py-10">
+        <div aria-hidden className="hero-photo pointer-events-none absolute inset-0" />
+        <div className="relative flex items-center justify-between gap-3">
           <BrandLockup name={t("شركة منصور")} size="sm" />
           <form action="/auth/signout" method="post">
-            <button className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/20">
+            <button className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-[#d5e2f7] transition hover:bg-white/10 hover:text-white">
               <Icon name="logout" className="h-4 w-4" /> {t("تسجيل الخروج")}
             </button>
           </form>
         </div>
-        <div className="relative mx-auto mt-10 max-w-[1180px] text-center">
-          <p className="text-[15px] font-semibold text-[#bfe0ff] md:text-[17px]">{t("أهلاً")}{first ? `، ${first}` : ""} 👋</p>
-          <h1 className="mx-auto mt-2 max-w-3xl text-balance text-[25px] font-black leading-[1.4] md:text-[40px]">
-            {t("مرحبًا بكم في")} <span className="block text-[27px] leading-[1.35] text-[#ffd77a] md:text-[46px]">
+        <div className="relative mt-8 lg:my-auto lg:py-10">
+          <h1>
+            <span className="block text-[17px] font-semibold text-[#d5e2f7] lg:text-[22px]">{t("مرحبًا بكم في")}</span>
+            <span className="mt-1 block text-[27px] font-extrabold leading-[1.35] lg:text-[30px] xl:text-[36px] 2xl:text-[44px]">
               {lang === "en" ? <>{GROUP_NAME} Group</> : <>مجموعة <bdi dir="ltr">{GROUP_NAME}</bdi></>}
             </span>
-            <span className="block text-[19px] font-bold text-white md:text-[28px]">{t("للخدمات اللوجستية")}</span>
+            <span className="block text-[18px] font-bold text-[#e3c27a] lg:text-[24px]">{t("للخدمات اللوجستية")}</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-balance text-[14.5px] font-medium leading-relaxed text-[#e6efff] md:text-[17px]">{t("يسعدنا وجودكم معنا. يوم موفق وإنجاز جديد مع كل طلب نوصله.")}</p>
-          <p className="mt-4 text-[14px] font-bold text-white md:text-[15px]">{t("اختر الشركة للبدء")}</p>
+          <p className="mt-4 max-w-md text-balance text-[14.5px] leading-[1.9] text-[#d5e2f7] lg:mt-6 lg:text-[16.5px]">{t("يسعدنا وجودكم معنا. يوم موفق وإنجاز جديد مع كل طلب نوصله.")}</p>
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto -mt-20 max-w-[1180px] px-4 pb-12 md:px-10">
-        <div className="flex flex-wrap justify-center gap-3 md:gap-5">
-          {main.map((c) => {
-            const [name, activity] = label(c);
-            const color = builtInColor(c.id) ?? "#1a73e8";
-            const open = c.id === ctx.company?.id;
-            // the cards stay white in dark mode too, so their text uses fixed colours
-            return (
-              <form key={c.id} action={openCompany} className="w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.875rem)]">
-                <input type="hidden" name="company" value={c.id} />
-                <button
-                  style={{ "--c": color } as CSSProperties}
-                  className="ref-card group relative !border-white !bg-none !bg-[#ffffff] flex h-full w-full items-center gap-4 overflow-hidden p-4 text-start transition duration-200 hover:-translate-y-1 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--c)] sm:flex-col sm:gap-0 sm:px-6 sm:pb-6 sm:pt-8 sm:text-center"
-                >
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-[var(--c)]" />
-                  <CompanyLogo id={c.id} className="h-[68px] w-[68px] shrink-0 transition duration-200 group-hover:scale-105 sm:h-28 sm:w-28" />
-                  <span className="min-w-0 flex-1 sm:mt-5 sm:flex-none">
-                    <span className="block text-[19px] font-black leading-snug text-[#0b1b3f] sm:text-[23px]">{name}</span>
-                    {activity && <span className="mt-1 block text-[13px] font-semibold text-[#475569] sm:text-[14.5px]">{activity}</span>}
-                    {open && <span className="mt-1.5 inline-block rounded-full bg-[#dcfce7] px-2.5 py-0.5 text-[11.5px] font-bold text-[#166534]">{t("مفتوحة الآن")}</span>}
-                  </span>
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--c)] text-white sm:mt-5 sm:flex sm:h-11 sm:w-full sm:items-center sm:justify-center sm:gap-2 sm:text-[15px] sm:font-bold">
-                    <span className="hidden sm:inline">{t("دخول")}</span> <Icon name={arrow} className="h-4 w-4" strokeWidth={2.4} />
-                  </span>
-                </button>
-              </form>
-            );
-          })}
-        </div>
+      {/* companies */}
+      <main className="flex flex-1 flex-col px-4 py-7 md:px-10 lg:justify-center lg:px-14 lg:py-10">
+        <div className="mx-auto w-full max-w-[640px]">
+          <h2 className="text-[20px] font-extrabold text-[var(--navy)] lg:text-[26px]">
+            {t("أهلاً")}{first ? `، ${first}` : ""}
+          </h2>
+          <p className="mt-1 text-[14.5px] text-slate-600">{t("اختر الشركة للبدء")}</p>
 
-        {parents.map((c) => (
-          <form key={c.id} action={openCompany} className="mt-8 text-center">
-            <input type="hidden" name="company" value={c.id} />
-            <button className="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[13.5px] font-semibold text-slate-600 hover:bg-white/60 hover:text-slate-900">
-              {t("الشركة الأم")}: {label(c)[0]} <Icon name={arrow} className="h-3.5 w-3.5" />
-            </button>
-          </form>
-        ))}
+          <ul className="mt-5 divide-y divide-[var(--hair)] overflow-hidden rounded-2xl border border-[var(--hair)] bg-white shadow-[0_18px_40px_-30px_rgb(11_27_63/0.5)] lg:mt-6">
+            {main.map((c) => {
+              const [name, activity] = label(c);
+              const open = c.id === ctx.company?.id;
+              return (
+                <li key={c.id}>
+                  <form action={openCompany}>
+                    <input type="hidden" name="company" value={c.id} />
+                    <button
+                      style={{ "--c": builtInColor(c.id) ?? "#1a73e8" } as CSSProperties}
+                      className="group relative flex w-full items-center gap-4 px-4 py-4 text-start transition-colors hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1a73e8] lg:px-6 lg:py-[18px]"
+                    >
+                      <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-[var(--c)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                      <span className="grid h-[58px] w-[58px] shrink-0 place-items-center rounded-xl border border-[var(--hair)] bg-[#ffffff] lg:h-16 lg:w-16">
+                        <CompanyLogo id={c.id} className="h-11 w-11 !rounded-none lg:h-[52px] lg:w-[52px]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17.5px] font-extrabold leading-snug text-[var(--navy)] lg:text-[20px]">{name}</span>
+                        {activity && <span className="mt-0.5 block text-[13px] text-slate-600 lg:text-[14px]">{activity}</span>}
+                      </span>
+                      {open && <span className="hidden shrink-0 text-[12.5px] font-semibold text-emerald-700 sm:block">{t("مفتوحة الآن")}</span>}
+                      <Icon name={arrow} className="h-5 w-5 shrink-0 text-slate-400 transition-colors group-hover:text-[var(--navy)]" strokeWidth={2} />
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+
+          {parents.map((c) => (
+            <form key={c.id} action={openCompany} className="mt-5">
+              <input type="hidden" name="company" value={c.id} />
+              <button className="inline-flex items-center gap-2 rounded-lg py-2 text-[13.5px] font-semibold text-slate-600 hover:text-[var(--navy)]">
+                {t("الشركة الأم")}: {label(c)[0]} <Icon name={arrow} className="h-3.5 w-3.5" />
+              </button>
+            </form>
+          ))}
+        </div>
       </main>
     </div>
   );
