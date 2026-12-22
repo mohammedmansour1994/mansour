@@ -8,6 +8,9 @@ import { CompanyLogo } from "@/components/CompanyLogo";
 import { Icon } from "@/components/Icon";
 import { openCompany } from "./actions";
 
+/** The group that owns the companies, as shown in the welcome message. */
+const GROUP_NAME = "مجموعة ريفرندوم للخدمات اللوجستية";
+
 /** First screen after signing in: which company to work in. */
 export default async function SelectCompanyPage() {
   const ctx = await getUserCtx();
@@ -34,9 +37,12 @@ export default async function SelectCompanyPage() {
           </form>
         </div>
         <div className="relative mx-auto mt-10 max-w-[1180px] text-center">
-          <p className="text-[15px] font-semibold text-[#bfe0ff]">{t("أهلاً")}{first ? `، ${first}` : ""}</p>
-          <h1 className="mt-1.5 text-[30px] font-black md:text-[42px]">{t("اختر الشركة")}</h1>
-          <p className="mt-2 text-[14.5px] font-medium text-[#e6efff] md:text-[16px]">{t("كل شركة لها بياناتها وتقاريرها المنفصلة")}</p>
+          <p className="text-[15px] font-semibold text-[#bfe0ff] md:text-[17px]">{t("أهلاً")}{first ? `، ${first}` : ""} 👋</p>
+          <h1 className="mx-auto mt-2 max-w-3xl text-balance text-[25px] font-black leading-[1.4] md:text-[40px]">
+            {t("مرحبًا بكم في")} <span className="block text-[20px] text-[#ffd77a] md:text-[40px]">{GROUP_NAME}</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-balance text-[14.5px] font-medium leading-relaxed text-[#e6efff] md:text-[17px]">{t("يسعدنا وجودكم معنا. يوم موفق وإنجاز جديد مع كل طلب نوصله.")}</p>
+          <p className="mt-4 text-[14px] font-bold text-white md:text-[15px]">{t("اختر الشركة للبدء")}</p>
         </div>
       </header>
 
