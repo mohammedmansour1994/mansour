@@ -1,6 +1,9 @@
 export type PolicyVehicle = "car" | "motorbike";
 export type PolicyMethod = "per_order" | "target" | "share";
-/** From this many counted orders: a fixed amount plus a price for every counted order. */
+/**
+ * Target: from this many counted orders, a fixed amount plus a price for every counted order.
+ * Price per order: one entry at most, the monthly minimum. `rate` is taken off for every order under `from`.
+ */
 export type Tier = { from: number; fixed: number; rate: number };
 
 export type PayPolicy = {
@@ -92,6 +95,8 @@ export function calcPay(p: PayPolicy, m: { orders: number; stacked: number | nul
   let charges = 0;
   if (p.method === "per_order") {
     gross = normal * n(p.order_rate) + stacked * n(p.stacked_rate);
+    const min = p.tiers[0];
+    if (min) charges = Math.max(0, min.from - m.orders) * min.rate;
   } else if (p.method === "target") {
     const tier = [...p.tiers].sort((a, b) => b.from - a.from).find((x) => counted >= x.from);
     if (!tier) return null;

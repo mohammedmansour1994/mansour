@@ -34,6 +34,7 @@ export async function DriverPolicy({ supabase, emp, canCreate, canEdit }: {
         pad={false}
         actions={<Link href="/payroll/policy?tab=saved" className="text-sm font-semibold text-brand hover:underline">{t("كل السياسات")}</Link>}
       >
+        {mine?.notes && <p className="mx-5 mb-4 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 md:mx-6">{mine.notes}</p>}
         {canEdit && (
           <form action={setDriverPolicy} className="mx-5 mb-4 flex flex-wrap items-end gap-3 md:mx-6 print:hidden">
             <input type="hidden" name="employee_id" value={emp.id} />

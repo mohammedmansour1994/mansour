@@ -40,6 +40,10 @@ export async function savePolicy(fd: FormData) {
       if (!text(fd.get(`tier_rate_${i}`), 20) && !text(fd.get(`tier_fixed_${i}`), 20)) continue;
       tiers.push({ from: num(`tier_from_${i}`), fixed: num(`tier_fixed_${i}`), rate: num(`tier_rate_${i}`) });
     }
+  if (method === "per_order") {
+    const min = { from: num("min_orders"), fixed: 0, rate: num("short_rate") };
+    if (min.from && min.rate) tiers.push(min);
+  }
   const contract = text(fd.get("contract_type"), 120) || null;
   const row = {
     name: text(fd.get("name"), 120) || `${contract ?? POLICY_METHOD_LABELS[method]} · ${POLICY_VEHICLE_LABELS[vehicle]}`.slice(0, 120),

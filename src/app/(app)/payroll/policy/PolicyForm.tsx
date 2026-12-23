@@ -31,13 +31,15 @@ export function PolicyForm({ policy, contracts, dict }: { policy?: PayPolicy; co
     order_rate: policy ? fix(policy.order_rate) : "0.600",
     stacked_rate: policy ? fix(policy.stacked_rate) : "0.150",
     stacked_weight: String(policy?.stacked_weight ?? "0.5"),
+    min_orders: policy?.method === "per_order" && policy.tiers[0] ? String(policy.tiers[0].from) : "",
+    short_rate: policy?.method === "per_order" && policy.tiers[0] ? fix(policy.tiers[0].rate) : "",
     company_charge: policy ? fix(policy.company_charge) : "",
     vehicle_rent: policy ? fix(policy.vehicle_rent) : "",
     per_order_charge: policy ? fix(policy.per_order_charge) : "",
     residency_deduction: policy ? fix(policy.residency_deduction) : "11.250",
     housing_deduction: policy ? fix(policy.housing_deduction) : "25.000",
   }));
-  const [tiers, setTiers] = useState(() => (policy?.tiers.length ? policy.tiers.map((x) => ({ from: String(x.from), fixed: String(x.fixed), rate: fix(x.rate) })) : NEW_TIERS));
+  const [tiers, setTiers] = useState(() => (policy?.method === "target" && policy.tiers.length ? policy.tiers.map((x) => ({ from: String(x.from), fixed: String(x.fixed), rate: fix(x.rate) })) : NEW_TIERS));
   const [orders, setOrders] = useState("450");
   const [stacked, setStacked] = useState("10");
   const [housing, setHousing] = useState(false);
@@ -49,7 +51,7 @@ export function PolicyForm({ policy, contracts, dict }: { policy?: PayPolicy; co
       id: "", name: "", contract_type: null, notes: null, vehicle_type: vehicle, method,
       client_order_rate: a(client[vehicle].order), client_stacked_rate: a(client[vehicle].stacked),
       order_rate: a(v.order_rate), stacked_rate: a(v.stacked_rate),
-      tiers: tiers.map((x) => ({ from: a(x.from), fixed: a(x.fixed), rate: a(x.rate) })), stacked_weight: a(v.stacked_weight),
+      tiers: method === "per_order" ? [{ from: a(v.min_orders), fixed: 0, rate: a(v.short_rate) }] : tiers.map((x) => ({ from: a(x.from), fixed: a(x.fixed), rate: a(x.rate) })), stacked_weight: a(v.stacked_weight),
       company_charge: a(v.company_charge), vehicle_rent: a(v.vehicle_rent), per_order_charge: a(v.per_order_charge),
       residency_deduction: a(v.residency_deduction), housing_deduction: a(v.housing_deduction),
     },
@@ -145,6 +147,8 @@ export function PolicyForm({ policy, contracts, dict }: { policy?: PayPolicy; co
           <div className={`${box} grid gap-4 sm:grid-cols-2`}>
             {field("order_rate", "للسائق عن الطلب العادي", "د.ك / طلب")}
             {field("stacked_rate", "للسائق عن طلب الستاك", "د.ك / طلب")}
+            {field("min_orders", "الحد الأدنى للطلبات في الشهر (اختياري)", "طلب")}
+            {field("short_rate", "خصم كل طلب ناقص عن الحد الأدنى", "د.ك / طلب")}
           </div>
         )}
         {method === "share" && (
@@ -206,7 +210,7 @@ export function PolicyForm({ policy, contracts, dict }: { policy?: PayPolicy; co
             {pay ? (
               <>
                 {row(method === "share" ? "قيمة الفاتورة (تقديرية)" : "أجر الطلبات", pay.gross)}
-                {pay.charges > 0 && row("رسوم الشركة والإيجار", -pay.charges)}
+                {pay.charges > 0 && row(method === "per_order" ? "خصم النقص عن الحد الأدنى" : "رسوم الشركة والإيجار", -pay.charges)}
                 {pay.deductions > 0 && row("الإقامة والسكن", -pay.deductions)}
                 {row("الراتب المحسوب", pay.net, true)}
               </>
