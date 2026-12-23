@@ -303,7 +303,7 @@ export function systemStatus() {
     ai_key: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
     email_sender_configured: Boolean(process.env.RESEND_API_KEY?.trim()),
     email_from: process.env.ALERT_FROM?.trim() || "(default Resend test sender: only delivers to the Resend account owner)",
-    admin_key: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()),
+    admin_key: Boolean(process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()),
     daily_jobs: "expiry alerts 08:00 and AI employees review 08:30 Kuwait time, every day",
     employee_emails_enabled: process.env.AI_EMAIL_EMPLOYEES === "1",
   };

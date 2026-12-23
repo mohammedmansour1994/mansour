@@ -32,7 +32,7 @@ export async function removeAlertEmail(fd: FormData) {
 export async function sendTestAlert() {
   const ctx = await requirePerm("admin", "edit");
   if (!ctx.profile.email) back(`error=${encodeURIComponent("لا يوجد بريد إلكتروني في حسابك")}`);
-  if (!hasAdminKey()) back(`error=${encodeURIComponent("مفتاح SUPABASE_SERVICE_ROLE_KEY غير مضاف في Vercel")}`);
+  if (!hasAdminKey()) back(`error=${encodeURIComponent("مفتاح SUPABASE_SECRET_KEY غير مضاف في Vercel")}`);
   if (!ctx.company) back(`error=${encodeURIComponent("اختر الشركة أولاً")}`);
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;

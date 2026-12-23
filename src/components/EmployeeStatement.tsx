@@ -27,19 +27,20 @@ export async function StatementTotals({ st }: { st: EmployeeStatement }) {
 
 /** What the reader should know before relying on the numbers. */
 export async function StatementNotes({ st, limited }: { st: EmployeeStatement; limited: boolean }) {
-  const { t } = await getI18n();
+  const { t, money } = await getI18n();
   const box = "mb-4 rounded-2xl px-4 py-3 text-sm ring-1";
   return (
     <>
       {st.errors.length > 0 && <p className={`${box} bg-rose-50 text-rose-800 ring-rose-200`}>{t("تعذّر تحميل جزء من الحركات، فالرصيد غير مكتمل.")} {st.errors[0]}</p>}
       {st.handoversMissing && <p className={`${box} bg-amber-50 text-amber-800 ring-amber-200`}>{t("تسليم الكاش يحتاج تحديث قاعدة البيانات 0007 أولاً.")}</p>}
+      {!st.moves.length && st.stickers > 0 && <p className={`${box} bg-sky-50 text-sky-800 ring-sky-200`}>{t("لا توجد عليه مخالفات أو خصومات. المسجل له ملصقات فقط:")} {money(st.stickers)}</p>}
       {limited && <p className={`${box} bg-slate-50 text-slate-600 ring-slate-200`}>{t("صلاحياتك لا تعرض كل الحركات، فقد يكون الرصيد الكامل مختلفاً.")}</p>}
     </>
   );
 }
 
 /** The movements, oldest first. The running balance is shown only when nothing is filtered or cut. */
-export async function StatementTable({ moves, balance = true, totals = true }: { moves: (Move & { balance: number })[]; balance?: boolean; totals?: boolean }) {
+export async function StatementTable({ moves, balance = true, totals = true, opening }: { moves: (Move & { balance: number })[]; balance?: boolean; totals?: boolean; opening?: number }) {
   const { t, locale, date } = await getI18n();
   const num = (n: number) => n.toLocaleString(locale, { maximumFractionDigits: 3 });
   const when = (m: Move) =>
@@ -60,6 +61,13 @@ export async function StatementTable({ moves, balance = true, totals = true }: {
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
+          {opening != null && (
+            <tr className="bg-slate-50/60 font-semibold">
+              <td className="hidden sm:table-cell" />
+              <td className="px-3 py-2.5 sm:px-4" colSpan={3}>{t("الرصيد الافتتاحي")}</td>
+              <td className={cell}><bdi dir="ltr">{num(opening)}</bdi></td>
+            </tr>
+          )}
           {moves.map((m) => (
             <tr key={m.key} className="hover:bg-indigo-50/40">
               <td className="hidden whitespace-nowrap px-4 py-2.5 text-slate-600 sm:table-cell">{when(m)}</td>

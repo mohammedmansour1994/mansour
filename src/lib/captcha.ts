@@ -21,7 +21,7 @@ const COLORS = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2"
 const TTL_MS = 10 * 60 * 1000;
 
 function key() {
-  const secret = process.env.CAPTCHA_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.CAPTCHA_BUILD_SECRET || "mansour-captcha";
+  const secret = process.env.CAPTCHA_SECRET || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.CAPTCHA_BUILD_SECRET || "mansour-captcha";
   return createHash("sha256").update(secret).digest();
 }
 

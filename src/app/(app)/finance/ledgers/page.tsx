@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireCap } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { pickCompany, sp1, todayIso } from "@/lib/gl";
+import { allEmployeeTotals } from "@/lib/statement";
 import { ButtonLink, Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { DataTable } from "@/components/DataTable";
@@ -16,8 +17,17 @@ export default async function LedgersPage({ searchParams }: PageProps<"/finance/
   const company = pickCompany(sp, ctx.companies);
   const from = sp1(sp, "from") || `${new Date().getFullYear()}-01-01`;
   const to = sp1(sp, "to") || todayIso();
-  const { data, error } = await supabase.rpc("subledger_totals", { p_kind: kind, p_company: company, p_from: from, p_to: to });
-  const tot = (data ?? []) as { holder_id: string; opening: number; debit: number; credit: number }[];
+  let tot: { holder_id: string; opening: number; debit: number; credit: number }[] = [];
+  let error = "";
+  if (kind === "employee") {
+    const all = await allEmployeeTotals(supabase, company, from, to);
+    tot = all.rows.map(({ id, ...r }) => ({ holder_id: id, ...r }));
+    error = all.errors[0] ?? "";
+  } else {
+    const r = await supabase.rpc("subledger_totals", { p_kind: kind, p_company: company, p_from: from, p_to: to });
+    tot = r.data ?? [];
+    error = r.error?.message ?? "";
+  }
   const ids = tot.map((r) => r.holder_id);
 
   const info = new Map<string, { name: string; sub: string; group?: string }>();
@@ -25,7 +35,7 @@ export default async function LedgersPage({ searchParams }: PageProps<"/finance/
     const { data: e } = await supabase
       .from("employees")
       .select("id, full_name_ar, full_name_en, employee_no, job_type, driver_groups!employees_group_fk(name)")
-      .in("id", ids);
+      .limit(10000);
     for (const x of e ?? [])
       info.set(x.id, {
         name: lang === "en" ? x.full_name_en || x.full_name_ar : x.full_name_ar,
@@ -78,7 +88,7 @@ export default async function LedgersPage({ searchParams }: PageProps<"/finance/
         ))}
       </div>
       <FinanceFilters t={t} companies={ctx.companies} company={company} mode="range" values={{ from, to }} extra={<input type="hidden" name="kind" value={kind} />} />
-      {error && <p className="mb-4 text-sm text-coral">{error.message}</p>}
+      {error && <p className="mb-4 text-sm text-coral">{error}</p>}
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Kpi module="finance" icon="up" label={kind === "employee" ? t("مستحق للشركة على السائقين والموظفين") : t("ذمم مدينة (لنا)")} value={money(owed)} />
         <Kpi module="finance" icon="dn" label={kind === "employee" ? t("مستحق للسائقين والموظفين") : t("ذمم دائنة (علينا)")} value={money(owing)} negative={owing > 0} />
@@ -90,7 +100,7 @@ export default async function LedgersPage({ searchParams }: PageProps<"/finance/
         exportName={`subledger-${kind}`}
         rows={rows}
         columns={[
-          { key: "name", label: t("الاسم"), href: `/finance/ledgers/${kind}/{id}?from=${from}&to=${to}`, bold: true },
+          { key: "name", label: t("الاسم"), href: kind === "party" ? `/finance/ledgers/party/{id}?from=${from}&to=${to}` : `/finance/ledgers/employee/{id}${sp1(sp, "from") || sp1(sp, "to") ? `?from=${from}&to=${to}` : ""}`, bold: true },
           { key: "no", label: kind === "employee" ? t("الرقم الوظيفي") : t("النوع"), type: "ltr" },
           ...(kind === "employee" ? [{ key: "group", label: t("المجموعة") }] : []),
           { key: "opening", label: t("الرصيد الافتتاحي"), type: "money" as const },

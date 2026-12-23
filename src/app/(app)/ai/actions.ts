@@ -13,7 +13,7 @@ export async function runReviewNow(fd: FormData) {
   const ctx = await getCtx();
   if (ctx.profile.role !== "gm" && ctx.profile.role !== "sys_admin") redirect("/ai?error=" + encodeURIComponent("للمدير العام ومدير النظام فقط"));
   if (!hasAiKey()) redirect("/ai?error=" + encodeURIComponent("مفتاح ANTHROPIC_API_KEY غير مضاف في Vercel"));
-  if (!hasAdminKey()) redirect("/ai?error=" + encodeURIComponent("مفتاح SUPABASE_SERVICE_ROLE_KEY غير مضاف في Vercel"));
+  if (!hasAdminKey()) redirect("/ai?error=" + encodeURIComponent("مفتاح SUPABASE_SECRET_KEY غير مضاف في Vercel"));
   if (!ctx.company) redirect("/select-company");
   const one = agentById(String(fd.get("agent") ?? ""));
   const h = await headers();

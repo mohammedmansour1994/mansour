@@ -62,6 +62,46 @@ type Line = {
 export type Due = { id: string; month: string; total_due: number; fines_included: number | null; signed_amount: number | null; remarks: string | null };
 type Salary = { month: string; deductions: number; deduction_reason: string | null };
 
+/** Movements kept outside the ledger: fines and their deductions, the dues sheet (latest month first), and cash. */
+function recordedMoves(fines: FineAccount[], dues: Due[], daily: Daily[], handovers: Handover[]) {
+  const PLATFORM: Record<string, string> = { talabat: "طلبات", keeta: "كيتا" };
+  const moves: Move[] = [];
+  let stickers = 0;
+  for (const a of fines)
+    for (const e of a.traffic_fine_entries) {
+      const amount = Number(e.amount);
+      if (e.kind === "sticker") {
+        stickers += amount;
+        continue;
+      }
+      const fine = e.kind === "fine";
+      moves.push({
+        key: e.id, type: fine ? "fine" : "deduction", date: e.month ?? "", monthOnly: true,
+        label: fine ? "مخالفات مرورية" : "خصم مخالفات من السائق", detail: a.plate_no, href: `/fines/${a.id}`,
+        debit: fine ? amount : 0, credit: fine ? 0 : amount,
+      });
+    }
+  // Each sheet row is a balance, not a charge, so only the latest one counts, without the fines listed above.
+  const due = dues.find((d) => d.fines_included != null);
+  const rest = due ? round(Number(due.total_due) - Number(due.fines_included)) : 0;
+  if (due && rest > 0)
+    moves.push({
+      key: due.id, type: "talabat", date: due.month, monthOnly: true, label: "خصومات طلبات",
+      detail: "رصيد الشيت بدون المخالفات", href: null, debit: rest, credit: 0,
+    });
+  for (const d of daily)
+    moves.push({
+      key: d.id, type: "cash", date: d.work_date, monthOnly: false, label: "مبيعات كاش حصّلها السائق",
+      detail: PLATFORM[d.platform] ?? null, href: null, debit: Number(d.cash_collected), credit: 0,
+    });
+  for (const h of handovers)
+    moves.push({
+      key: h.id, type: "cash", date: h.handover_date, monthOnly: false, label: "تسليم كاش للشركة",
+      detail: [h.received_by, h.reference].filter(Boolean).join(" · ") || null, href: null, debit: 0, credit: Number(h.amount),
+    });
+  return { moves, stickers };
+}
+
 /**
  * Everything recorded on one person, in one list: traffic fines and what was deducted for them, cash
  * collected and handed over, and the movements on their own accounts in the ledger. The database
@@ -91,41 +131,7 @@ export async function employeeStatement(supabase: SupabaseClient, id: string, co
       supabase.from("driver_dues").select("id, month, total_due, fines_included, signed_amount, remarks").eq("employee_id", id).order("month", { ascending: false }).range(a, b)),
   ]);
 
-  const PLATFORM: Record<string, string> = { talabat: "طلبات", keeta: "كيتا" };
-  const moves: Move[] = [];
-  let stickers = 0;
-  for (const a of fines.rows)
-    for (const e of a.traffic_fine_entries) {
-      const amount = Number(e.amount);
-      if (e.kind === "sticker") {
-        stickers += amount;
-        continue;
-      }
-      const fine = e.kind === "fine";
-      moves.push({
-        key: e.id, type: fine ? "fine" : "deduction", date: e.month ?? "", monthOnly: true,
-        label: fine ? "مخالفات مرورية" : "خصم مخالفات من السائق", detail: a.plate_no, href: `/fines/${a.id}`,
-        debit: fine ? amount : 0, credit: fine ? 0 : amount,
-      });
-    }
-  // Each sheet row is a balance, not a charge, so only the latest one counts, without the fines listed above.
-  const due = dues.rows.find((d) => d.fines_included != null);
-  const rest = due ? round(Number(due.total_due) - Number(due.fines_included)) : 0;
-  if (due && rest > 0)
-    moves.push({
-      key: due.id, type: "talabat", date: due.month, monthOnly: true, label: "خصومات طلبات",
-      detail: "رصيد الشيت بدون المخالفات", href: null, debit: rest, credit: 0,
-    });
-  for (const d of daily.rows)
-    moves.push({
-      key: d.id, type: "cash", date: d.work_date, monthOnly: false, label: "مبيعات كاش حصّلها السائق",
-      detail: PLATFORM[d.platform] ?? null, href: null, debit: Number(d.cash_collected), credit: 0,
-    });
-  for (const h of handovers.rows)
-    moves.push({
-      key: h.id, type: "cash", date: h.handover_date, monthOnly: false, label: "تسليم كاش للشركة",
-      detail: [h.received_by, h.reference].filter(Boolean).join(" · ") || null, href: null, debit: 0, credit: Number(h.amount),
-    });
+  const { moves, stickers } = recordedMoves(fines.rows, dues.rows, daily.rows, handovers.rows);
   for (const l of lines.rows) {
     const e = l.journal_entries;
     const debit = Number(l.debit), credit = Number(l.credit);
@@ -158,5 +164,51 @@ export async function employeeStatement(supabase: SupabaseClient, id: string, co
     salaryDeductions: salaries.rows.map((s) => ({ month: s.month, amount: Number(s.deductions), reason: s.deduction_reason })),
     handoversMissing: missing(handovers.error) && daily.rows.length > 0,
     errors: [fines.error, daily.error, handovers.error, lines.error, salaries.error, dues.error].flatMap((e) => (e && !missing(e) ? [e.message] : [])),
+  };
+}
+
+export type PersonTotals = { id: string; opening: number; debit: number; credit: number };
+
+/**
+ * The same balances for everyone in the open company: what was owed before the period, and what was
+ * added and taken away in it. Undated fines count as before the period.
+ */
+export async function allEmployeeTotals(supabase: SupabaseClient, companyId: string | null, from: string, to: string): Promise<{ rows: PersonTotals[]; errors: string[] }> {
+  type Of<X> = X & { employee_id: string };
+  const [fines, dues, daily, handovers, ledger] = await Promise.all([
+    readAll<Of<FineAccount>>((a, b) =>
+      supabase.from("traffic_fine_accounts").select("id, employee_id, plate_no, traffic_fine_entries(id, kind, month, amount)").not("employee_id", "is", null).order("id").range(a, b)),
+    readAll<Of<Due>>((a, b) =>
+      supabase.from("driver_dues").select("id, employee_id, month, total_due, fines_included, signed_amount, remarks").order("month", { ascending: false }).order("id").range(a, b)),
+    readAll<Of<Daily>>((a, b) =>
+      supabase.from("driver_daily").select("id, employee_id, work_date, platform, cash_collected").gt("cash_collected", 0).order("work_date").order("id").range(a, b)),
+    readAll<Of<Handover>>((a, b) =>
+      supabase.from("cash_handovers").select("id, employee_id, handover_date, amount, received_by, reference").order("handover_date").order("id").range(a, b)),
+    readAll<{ holder_id: string; opening: number; debit: number; credit: number }>((a, b) =>
+      supabase.rpc("subledger_totals", { p_kind: "employee", p_company: companyId, p_from: from, p_to: to }).order("holder_id").range(a, b)),
+  ]);
+  const out = new Map<string, PersonTotals>();
+  const of = (id: string) => out.get(id) ?? out.set(id, { id, opening: 0, debit: 0, credit: 0 }).get(id)!;
+  for (const r of ledger.rows) Object.assign(of(r.holder_id), { opening: Number(r.opening), debit: Number(r.debit), credit: Number(r.credit) });
+
+  const group = <X extends { employee_id: string }>(rows: X[]) => {
+    const m = new Map<string, X[]>();
+    for (const r of rows) (m.get(r.employee_id) ?? m.set(r.employee_id, []).get(r.employee_id)!).push(r);
+    return m;
+  };
+  const [F, D, C, H] = [group(fines.rows), group(dues.rows), group(daily.rows), group(handovers.rows)];
+  for (const id of new Set([...F.keys(), ...D.keys(), ...C.keys(), ...H.keys()]))
+    for (const m of recordedMoves(F.get(id) ?? [], D.get(id) ?? [], C.get(id) ?? [], H.get(id) ?? []).moves) {
+      if (m.date > to) continue;
+      const p = of(id);
+      if (m.date < from) p.opening += m.debit - m.credit;
+      else {
+        p.debit += m.debit;
+        p.credit += m.credit;
+      }
+    }
+  return {
+    rows: [...out.values()].map((p) => ({ id: p.id, opening: round(p.opening), debit: round(p.debit), credit: round(p.credit) })),
+    errors: [fines.error, dues.error, daily.error, handovers.error, ledger.error].flatMap((e) => (e && !missing(e) ? [e.message] : [])),
   };
 }

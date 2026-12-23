@@ -1,6 +1,10 @@
 -- =====================================================================
 -- 0011 — Security hardening (results of the internal penetration test)
 --
+-- Safe to run more than once, and after 0016-0019: it only replaces the
+-- trigger functions and policies listed below (checked against the live
+-- database on 2026-12-23) and never re-grants a function that is server-only.
+--
 --  1. Files bucket: a user could read / list EVERY file of a company
 --     (salary slips, invoices, other drivers' documents) just by having
 --     that company. Access now follows the same rules as the tables.
@@ -276,17 +280,20 @@ do $$
 declare f record;
 begin
   for f in
-    select p.oid::regprocedure as sig, p.proname, p.prorettype = 'trigger'::regtype or p.prorettype = 'event_trigger'::regtype as is_trigger
+    select p.oid::regprocedure as sig, p.proname,
+           p.prorettype in ('trigger'::regtype, 'event_trigger'::regtype) as is_trigger,
+           has_function_privilege('authenticated', p.oid, 'execute') as had_auth
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public'
        and p.proname not in ('login_email','login_hint')   -- sign-in page (anon); see 0009_login_username
   loop
-    -- nobody logged out may call anything (except the login-page branding below)
+    -- note whether signed-in users could call it BEFORE revoking PUBLIC, so later
+    -- migrations that deliberately keep a function server-only stay that way
     execute format('revoke execute on function %s from public, anon', f.sig);
     if f.is_trigger or f.proname in ('next_doc_no','handle_new_user','rls_auto_enable',
                                       'notify_cap','notify_user','pr_log','v_post_entry','je_reverse_internal') then
       execute format('revoke execute on function %s from authenticated', f.sig);
-    else
+    elsif f.had_auth then
       execute format('grant execute on function %s to authenticated', f.sig);
     end if;
     execute format('grant execute on function %s to service_role', f.sig);
