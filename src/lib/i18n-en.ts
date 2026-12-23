@@ -1617,4 +1617,6 @@ export const EN: Record<string, string> = {
   "لما تدفع، أكّد الدفع وأرفق صورة التحويل. القيد يتسجل لوحده": "When you pay, confirm it and attach the transfer scan. The entry is recorded by itself",
   "مصروف أو إيراد من غير فاتورة": "An expense or income without an invoice",
   "مين عمل إيه وإمتى": "Who did what, and when",
+  "طلبات صرف بانتظار اعتمادك": "Payment requests waiting for your approval",
+  "عرض واعتماد": "Review and approve",
 };

@@ -59,22 +59,31 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
   const cc = r.cost_centers as { code: string; name_ar: string; name_en: string | null } | null;
   const company = ctx.companies.find((c) => c.id === r.company_id);
 
-  const canReview = r.status === "submitted" && !mine && ctx.has("pr.review");
+  // the general manager approves any request in one step, their own included
+  const gm = ctx.profile.role === "gm";
+  const gmApproves = gm && ["submitted", "reviewed"].includes(r.status);
+  const canReview = !gm && r.status === "submitted" && !mine && ctx.has("pr.review");
   const canApprove =
-    r.status === "reviewed" && !mine && r.reviewed_by !== me &&
-    ((r.approvals_done === 0 && ctx.has("pr.approve")) || (r.approvals_done >= 1 && ctx.profile.role === "gm" && r.approved_by !== me));
-  const canPay = r.status === "approved" && !mine && ctx.has("voucher.issue");
+    !gm && r.status === "reviewed" && !mine && r.reviewed_by !== me &&
+    r.approvals_done === 0 && ctx.has("pr.approve");
+  const canPay = r.status === "approved" && (gm || !mine) && ctx.has("voucher.issue");
   const step = st.step;
 
-  const decision = (prefix: string, title: string) => (
+  // sending back goes through the step the request is at
+  const back = r.status === "submitted" ? "review_" : "";
+  const decision = (prefix: "" | "review_" | "gm_", title: string, canSendBack = true) => (
     <Card title={title}>
       <form action={requestAction} className="space-y-3">
         <input type="hidden" name="id" value={r.id} />
-        <textarea name="comment" rows={2} placeholder={t("ملاحظة (مطلوبة عند الإرجاع أو الرفض)")} className={`${inputCls} h-auto py-2.5`} />
+        <textarea name="comment" rows={2} placeholder={canSendBack ? t("ملاحظة (مطلوبة عند الإرجاع أو الرفض)") : t("ملاحظة (اختياري)")} className={`${inputCls} h-auto py-2.5`} />
         <div className="flex flex-wrap gap-2">
-          <button name="action" value={`${prefix}approve`} className={btnCls}><Icon name="ok" className="h-4 w-4" /> {prefix ? t("موافقة وإحالة للاعتماد") : t("اعتماد")}</button>
-          <button name="action" value={`${prefix}return`} className={btnSecondaryCls}><Icon name="undo" className="h-4 w-4" /> {t("إعادة للتعديل")}</button>
-          <button name="action" value={`${prefix}reject`} className={btnDangerCls}><Icon name="bad" className="h-4 w-4" /> {t("رفض")}</button>
+          <button name="action" value={`${prefix}approve`} className={btnCls}><Icon name="ok" className="h-4 w-4" /> {prefix === "review_" ? t("موافقة وإحالة للاعتماد") : t("اعتماد")}</button>
+          {canSendBack && (
+            <>
+              <button name="action" value={`${back}return`} className={btnSecondaryCls}><Icon name="undo" className="h-4 w-4" /> {t("إعادة للتعديل")}</button>
+              <button name="action" value={`${back}reject`} className={btnDangerCls}><Icon name="bad" className="h-4 w-4" /> {t("رفض")}</button>
+            </>
+          )}
         </div>
       </form>
     </Card>
@@ -188,8 +197,9 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
               <button name="action" value="cancel" className={btnDangerCls}>{t("سحب الطلب وإلغاؤه")}</button>
             </form>
           )}
+          {gmApproves && decision("gm_", t("اعتماد الطلب"), !mine)}
           {canReview && decision("review_", t("مراجعة الإدارة المالية"))}
-          {canApprove && decision("", r.approvals_done >= 1 ? t("الاعتماد النهائي (المدير العام)") : t("اعتماد الطلب"))}
+          {canApprove && decision("", t("اعتماد الطلب"))}
           {canPay && o && (
             <Card title={t("إصدار سند الصرف")} subtitle={t("يُنشأ القيد المحاسبي ويُرحَّل تلقائياً عند إصدار السند")}>
               <form action={issuePaymentVoucher} className="grid grid-cols-1 gap-4 md:grid-cols-2">
