@@ -22,30 +22,6 @@ export async function transferCash(fd: FormData) {
   go("/finance/treasury", "ok");
 }
 
-/** Match the ticked book lines to a bank statement. Returns an error to show in the form, so the ticks are not lost. */
-export async function reconcileBank(input: { account: string; date: string; balance: string; lines: string[]; note: string }): Promise<{ error: string }> {
-  const ctx = await requirePerm("finance", "edit");
-  const supabase = await createClient();
-  const minus = /^\s*[-−(]/.test(input.balance);
-  const balance = parseNum(input.balance.replace(/[-−()]/g, "")) * (minus ? -1 : 1);
-  const { error } = await supabase.rpc("bank_reconcile", {
-    p_company: ctx.company?.id, p_account: input.account, p_date: input.date, p_balance: balance, p_lines: input.lines, p_note: input.note || null,
-  });
-  if (error) return { error: error.message };
-  revalidatePath("/finance", "layout");
-  return go(`/finance/treasury/reconcile?account=${input.account}`, "ok");
-}
-
-export async function undoReconcile(fd: FormData) {
-  await requirePerm("finance", "edit");
-  const supabase = await createClient();
-  const path = `/finance/treasury/reconcile?account=${s(fd, "account")}`;
-  const { error } = await supabase.rpc("bank_reconcile_undo", { p_id: s(fd, "id") });
-  if (error) go(path, "error", error.message);
-  revalidatePath("/finance", "layout");
-  go(path, "ok");
-}
-
 /** Close a finished year, or open it again (general manager only; the database checks it). */
 export async function setYear(fd: FormData) {
   const ctx = await requirePerm("finance", "view");

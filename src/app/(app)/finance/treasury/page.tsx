@@ -62,7 +62,7 @@ export default async function TreasuryPage({ searchParams }: PageProps<"/finance
               <span className="flex items-center gap-2 text-sm font-semibold text-slate-700"><Icon name={a.code.startsWith("1110") ? "cash" : "bank"} className="h-4 w-4 text-slate-400" /> <bdi>{accLabel(a, lang)}</bdi></span>
               <span className={`num mt-1 block text-2xl font-extrabold ${net(a.id) < 0 ? "text-coral" : "text-slate-900"}`}>{money(net(a.id))}</span>
             </Link>
-            <Link href={`/finance/treasury/reconcile?account=${a.id}`} className="mt-1 inline-block py-1 text-xs font-bold text-brand hover:underline">{t("مطابقة كشف البنك")}</Link>
+            {a.code.startsWith("112") && <Link href={`/finance/reconcile?account=${a.id}`} className="mt-1 inline-block py-1 text-xs font-bold text-brand hover:underline">{t("التسوية البنكية")}</Link>}
           </div>
         ))}
       </div>

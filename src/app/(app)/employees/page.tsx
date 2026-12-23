@@ -5,6 +5,7 @@ import { EMP_STATUS_LABELS, JOB_TYPE_LABELS } from "@/lib/labels";
 import { ButtonLink, Kpi, PageHeader } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
 import { signedUrls } from "@/lib/storage";
+import { dateInDays } from "@/lib/expiries";
 
 export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
   const ctx = await requirePerm("hr", "view");
@@ -39,14 +40,32 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
     Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { label: t(v), tone: tones[k] ?? "slate" }]));
   const opts = (m: Record<string, string>) => Object.entries(m).map(([value, l]) => ({ value, label: t(l) }));
   const initialType = typeof sp.type === "string" ? sp.type : "";
+  // The same list opened for one job: renewing residencies, or each person's leave
+  const view = sp.view === "residency" || sp.view === "leave" ? sp.view : "";
+  const soon = dateInDays(60);
+  const listed =
+    view === "residency"
+      ? rows.filter((r) => r.status !== "terminated" && r.residency && r.residency <= soon).sort((a, b) => String(a.residency).localeCompare(String(b.residency)))
+      : view === "leave"
+        ? rows.filter((r) => r.status !== "terminated")
+        : initialType
+          ? rows.filter((r) => r.job === initialType)
+          : rows;
+  const title = view === "residency" ? t("تجديد الإقامات") : view === "leave" ? t("الإجازات") : initialType === "driver" ? t("السائقون") : t("الموظفون والسائقون");
+  const subtitle =
+    view === "residency"
+      ? t("الإقامات المنتهية أو التي تنتهي خلال 60 يوماً، الأقرب أولاً")
+      : view === "leave"
+        ? t("اضغط على اسم الموظف لتسجيل إجازة أو معرفة رصيده")
+        : t("الملف الكامل لكل موظف وسائق مع المستندات وتواريخ الانتهاء");
 
   return (
     <div>
       <PageHeader
         module="hr"
         icon="employees"
-        title={t("الموظفون والسائقون")}
-        subtitle={t("الملف الكامل لكل موظف وسائق مع المستندات وتواريخ الانتهاء")}
+        title={title}
+        subtitle={subtitle}
         actions={ctx.can("hr", "create") && <ButtonLink href="/employees/new" icon="plus">{t("إضافة موظف / سائق")}</ButtonLink>}
       />
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -56,12 +75,12 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
         <Kpi module="hr" icon="clock" label={t("في إجازة أو موقوف")} value={count((r) => r.status === "on_leave" || r.status === "suspended")} />
       </div>
       <DataTable
-        key={initialType}
+        key={`${view}${initialType}`}
         lang={lang}
         exportName="employees"
-        rows={initialType ? rows.filter((r) => r.job === initialType) : rows}
+        rows={listed}
         columns={[
-          { key: "name", label: t("الاسم"), href: "/employees/{id}", bold: true, avatar: "photo" },
+          { key: "name", label: t("الاسم"), href: view === "leave" ? "/employees/{id}/payroll#leave" : "/employees/{id}", bold: true, avatar: "photo" },
           { key: "no", label: t("الرقم الوظيفي"), type: "ltr" },
           { key: "job", label: t("الوظيفة"), type: "badge", badges: badge(JOB_TYPE_LABELS, { driver: "blue", supervisor: "violet", admin: "slate" }) },
           { key: "group", label: t("المجموعة") },

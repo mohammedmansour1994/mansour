@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 import type { NavModule } from "@/lib/nav";
 import { Icon } from "./Icon";
@@ -18,6 +18,15 @@ function matches(path: string, href: string) {
   const h = href.split("?")[0];
   if (h === "/") return path === "/";
   return path === h || path.startsWith(h + "/");
+}
+
+/** How well a menu entry fits the open page: the longest path wins, then the entry whose ?options are the open ones. */
+function fit(path: string, params: { get(name: string): string | null }, href: string) {
+  if (!matches(path, href)) return -1;
+  const [h, query] = href.split("?");
+  if (!query) return h.length * 10;
+  const same = path === h && [...new URLSearchParams(query)].every(([k, v]) => params.get(k) === v);
+  return h.length * 10 + (same ? 1 : -1);
 }
 
 /**
@@ -50,6 +59,7 @@ export function Shell({
   labels: { print: string; printedOn: string; brand: string; tagline: string; switchCompany: string; designer: string; designerRole: string; rights: string; by: string; search: string; signout: string; password: string; alerts: string; menu: string; theme: string; modules: string; status: string; home: string; slogan1: string; slogan2: string; brandShort: string; chat: string; help: string; lang: string; brandTag: string };
 }) {
   const path = usePathname() ?? "/";
+  const params = useSearchParams();
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const toggle = () => {
@@ -59,13 +69,15 @@ export function Shell({
 
   // most specific matching menu item decides the active workspace (for the tab strip)
   const { activeHref, activeKey } = useMemo(() => {
-    let best: { href: string; key: string } | null = null;
+    let best: { href: string; key: string; score: number } | null = null;
     for (const m of modules)
       for (const s of m.sections)
-        for (const i of s.items)
-          if (matches(path, i.href) && (!best || i.href.split("?")[0].length > best.href.split("?")[0].length)) best = { href: i.href, key: m.key };
+        for (const i of s.items) {
+          const score = fit(path, params, i.href);
+          if (score >= 0 && (!best || score > best.score)) best = { href: i.href, key: m.key, score };
+        }
     return { activeHref: best?.href, activeKey: best?.key ?? modules[0]?.key };
-  }, [modules, path]);
+  }, [modules, path, params]);
 
   // Red counts (e.g. approvals waiting) shown on the department that holds that page
   const moduleBadge = useMemo(() => {
@@ -137,8 +149,10 @@ export function Shell({
                 </button>
                 {open && (
                   <div className="mx-[10px] mb-2 mt-1 border-s border-white/15 ps-2">
-                    {m.sections.map((sec) => {
-                      const links = sec.items.map((it) => {
+                    {m.sections.map((sec) => (
+                      <div key={sec.title} className="py-0.5">
+                        {multi && <div className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-blue-200/60">{sec.title}</div>}
+                        {sec.items.map((it) => {
                           const on = it.href === activeHref;
                           return (
                             <Link
@@ -148,25 +162,12 @@ export function Shell({
                               className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] transition ${on ? "bg-white font-bold text-[#0b1b3f] shadow-[0_6px_16px_-8px_rgb(0_0_0/0.5)]" : "text-blue-50/80 hover:bg-white/10 hover:text-white"}`}
                             >
                               <Icon name={it.icon} className={`h-4 w-4 shrink-0 ${on ? "text-[#2563eb]" : "opacity-80"}`} />
-                              <span className="truncate">{it.label}</span>
+                              <span className="min-w-0 leading-snug">{it.label}</span>
                             </Link>
                           );
-                        });
-                      return sec.more ? (
-                        <details key={sec.title} open={sec.items.some((it) => it.href === activeHref) || undefined} className="group/more py-0.5">
-                          <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-3 py-2 text-[12.5px] font-bold text-blue-200/80 hover:bg-white/10 [&::-webkit-details-marker]:hidden">
-                            {sec.title}
-                            <Icon name="down" className="h-3.5 w-3.5 opacity-70 transition-transform group-open/more:rotate-180" />
-                          </summary>
-                          {links}
-                        </details>
-                      ) : (
-                        <div key={sec.title} className="py-0.5">
-                          {multi && <div className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wide text-blue-200/60">{sec.title}</div>}
-                          {links}
-                        </div>
-                      );
-                    })}
+                        })}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

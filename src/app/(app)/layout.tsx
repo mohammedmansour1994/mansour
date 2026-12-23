@@ -46,7 +46,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     ]),
     ...when(ctx.can("fleet", "view"), [{ href: "/vehicles", label: t("محاسبة الأصول"), icon: "assets", match: ["/vehicles"] }]),
     ...when(ctx.has("reports.view"), [{ href: "/finance/reports/cash-flow", label: t("إدارة النقد"), icon: "cash", match: ["/finance/reports/cash-flow"] }]),
-    ...when(ctx.can("hr", "view") || ctx.can("documents", "view"), [{ href: ctx.can("hr", "view") ? "/employees" : "/documents", label: t("الموارد البشرية"), icon: "employees", match: ["/employees", "/payroll", "/company-file", "/documents"] }]),
+    ...when(ctx.can("hr", "view") || ctx.can("documents", "view"), [{ href: ctx.can("hr", "view") ? "/employees" : "/documents", label: t("الموارد البشرية"), icon: "employees", match: ["/employees", "/payroll", "/fines", "/company-file", "/documents"] }]),
     ...when(anyPr, [{ href: "/finance/requests", label: t("المشتريات"), icon: "cart", match: ["/finance/requests/new"] }]),
     ...when(ctx.can("operations", "view"), [{ href: "/operations/daily", label: t("المبيعات والتوزيع"), icon: "truck", match: ["/operations", "/groups"] }]),
     ...when(reports, [{ href: "/finance/reports", label: t("التقارير والتحليلات"), icon: "reports", match: ["/finance/reports"] }]),

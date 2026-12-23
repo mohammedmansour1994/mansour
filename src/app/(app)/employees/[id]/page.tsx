@@ -13,6 +13,8 @@ import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icon";
 import { signedUrls } from "@/lib/storage";
 import { getT } from "@/lib/i18n";
+import { employeeStatement } from "@/lib/statement";
+import { StatementNotes, StatementTable, StatementTotals } from "@/components/EmployeeStatement";
 
 const EXPIRIES: [string, string][] = [
   ["residency_expiry", "الإقامة"],
@@ -38,7 +40,7 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
   if (!emp) return <RecordElsewhere table="employees" id={id} back={`/employees/${id}`} />;
 
   const group = emp.driver_groups as { id: string; name: string; supervisor_id: string | null } | null;
-  const [{ data: supervisor }, { data: vehicle }, { data: history }, opts] = await Promise.all([
+  const [{ data: supervisor }, { data: vehicle }, { data: history }, opts, st] = await Promise.all([
     group?.supervisor_id
       ? supabase.from("employees").select("id, full_name_ar, phone").eq("id", group.supervisor_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -50,7 +52,9 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
       .order("moved_at", { ascending: false })
       .limit(10),
     formOptions(),
+    employeeStatement(supabase, id, emp.company_id),
   ]);
+  const LATEST = 8;
 
   const canEdit = ctx.can("hr", "edit");
   const photo = emp.photo_path ? (await signedUrls(supabase, [emp.photo_path])).get(emp.photo_path) : null;
@@ -64,6 +68,9 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
         actions={
           <>
             <Badge tone={emp.status === "active" ? "green" : "amber"}>{t(EMP_STATUS_LABELS[emp.status])}</Badge>
+            <Link href={`/employees/${emp.id}/statement`} className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-fuchsia-700 ring-1 ring-fuchsia-200">
+              <Icon name="wallet" className="h-4 w-4" /> {t("كشف الحساب")}
+            </Link>
             <Link href={`/employees/${emp.id}/file`} className="bg-brand inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white">
               <Icon name="documents" className="h-4 w-4" /> {emp.job_type === "driver" ? t("ملف السائق الكامل") : t("ملف الموظف الكامل")}
             </Link>
@@ -116,6 +123,22 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
           </div>
         )}
       </div>
+
+      {(emp.job_type === "driver" || st.moves.length > 0) && (
+        <section id="statement" className="scroll-mt-24">
+          <StatementNotes st={st} limited={!ctx.can("finance", "view") || !ctx.can("operations", "view")} />
+          <StatementTotals st={st} />
+          <Card
+            title={t("كشف الحساب")}
+            subtitle={st.moves.length > LATEST ? `${t("آخر الحركات")} (${LATEST} ${t("من")} ${st.moves.length})` : undefined}
+            pad={false}
+            className="overflow-hidden"
+            actions={<Link href={`/employees/${emp.id}/statement`} className="text-sm font-semibold text-brand hover:underline">{t("الكشف الكامل والطباعة")}</Link>}
+          >
+            <StatementTable moves={st.moves.slice(-LATEST)} totals={st.moves.length <= LATEST} />
+          </Card>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={t("التشغيل")}>
