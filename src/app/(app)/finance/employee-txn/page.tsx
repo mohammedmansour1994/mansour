@@ -29,7 +29,7 @@ export default async function EmployeeTxnPage({ searchParams }: PageProps<"/fina
       />
       <Flash error={sp1(sp, "error") || undefined} />
       <div className="grid gap-6 lg:grid-cols-3">
-        <form action={createEmployeeTxn} className="lg:col-span-2">
+        <form key={preType} action={createEmployeeTxn} className="lg:col-span-2">
           <Card title={t("بيانات الحركة")}>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label={t("نوع الحركة") + " *"} className="md:col-span-2">

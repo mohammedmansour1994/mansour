@@ -4,6 +4,7 @@ import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { Card, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/Icon";
+import { buildModules, findScreens } from "@/lib/nav";
 
 type Hit = { href: string; title: string; sub: string };
 
@@ -18,6 +19,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const like = (cols: string[]) => cols.map((c) => `${c}.ilike.*${q}*`).join(",");
 
   const groups: { title: string; icon: string; hits: Hit[] }[] = [];
+  // screens of the menu, so a page can be opened by typing its name
+  groups.push({ title: t("الشاشات"), icon: "apps", hits: findScreens(buildModules(ctx, t), raw).map((s) => ({ href: s.href, title: s.label, sub: s.module })) });
   if (q) {
     const [emps, vehs, grps, jes] = await Promise.all([
       ctx.can("hr", "view")
@@ -76,7 +79,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           name="q"
           defaultValue={raw}
           autoFocus
-          placeholder={t("ابحث عن موظف، سائق، سيارة…")}
+          placeholder={t("ابحث عن شاشة، موظف، سائق، سيارة…")}
           className="h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base shadow-sm outline-none focus:border-brand focus:ring-4 focus:ring-brand/10"
         />
       </form>

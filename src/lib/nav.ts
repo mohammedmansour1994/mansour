@@ -1,7 +1,8 @@
 import type { Ctx } from "@/lib/auth";
 import type { T } from "@/lib/i18n";
 
-export type NavItem = { href: string; label: string; icon: string };
+/** `keywords` are other names people search for; they are not shown. */
+export type NavItem = { href: string; label: string; icon: string; keywords?: string };
 export type NavSection = { title: string; items: NavItem[] };
 export type NavModule = { key: string; label: string; desc: string; icon: string; color: string; sections: NavSection[] };
 
@@ -12,6 +13,12 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
   const reports = fin || ctx.has("reports.view") || ctx.has("ledger.view");
   const brand = ctx.profile.role === "gm" || ctx.can("admin", "edit") || ctx.has("coa.manage");
   const when = <X,>(c: boolean, x: X[]) => (c ? x : []);
+
+  const hrView = ctx.can("hr", "view");
+  const opsView = ctx.can("operations", "view");
+  const docsView = ctx.can("documents", "view");
+  const hrImport = ctx.can("hr", "create") || ctx.can("hr", "edit");
+  const fleetImport = ctx.can("fleet", "create") || ctx.can("fleet", "edit");
 
   const modules: NavModule[] = [
     {
@@ -24,23 +31,108 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
         {
           title: t("الرئيسية"),
           items: [
-            { href: "/", label: t("لوحة التحكم"), icon: "dashboard" },
-            { href: "/notifications", label: t("الإشعارات"), icon: "bell" },
-            { href: "/ai", label: t("الموظفون الأذكياء"), icon: "ai" },
-            { href: "/ai/meeting", label: t("غرفة الاجتماعات"), icon: "groups" },
+            { href: "/", label: t("الصفحة الرئيسية"), icon: "dashboard", keywords: "لوحة التحكم dashboard" },
+            { href: "/ai", label: t("المحادثات"), icon: "chat", keywords: "الموظفون الأذكياء ذكاء شات ai chat" },
+            { href: "/ai/meeting", label: t("غرفة الاجتماعات"), icon: "groups", keywords: "الموظفون الأذكياء ai" },
+            ...when(docsView, [{ href: "/company-file", label: t("عقود ومستندات الشركة"), icon: "companies", keywords: "عقد رخصة عقود الشركة" }]),
+            { href: "/notifications", label: t("الإشعارات"), icon: "bell", keywords: "إشعارات السائقين" },
             { href: "/search", label: t("البحث"), icon: "search" },
-            { href: "/settings", label: t("الإعدادات"), icon: "settings" },
-            ...when(
-              ctx.can("hr", "create") || ctx.can("hr", "edit") || ctx.can("fleet", "create") || ctx.can("fleet", "edit"),
-              [{ href: "/import", label: t("استيراد Excel"), icon: "sheet" }],
-            ),
+          ],
+        },
+      ],
+    },
+    {
+      key: "hr",
+      label: t("الموارد البشرية"),
+      desc: t("الموظفون والرواتب والإجازات والخصومات"),
+      icon: "employees",
+      color: "#c026d3",
+      sections: [
+        {
+          title: t("الموظفون"),
+          items: when(hrView, [
+            { href: "/employees", label: t("الموظفون والسائقون"), icon: "employees" },
+            ...when(ctx.can("hr", "create"), [{ href: "/employees/new", label: t("إضافة موظف / سائق"), icon: "plus" }]),
+            ...when(hrImport, [
+              { href: "/import?kind=employees", label: t("استيراد من Excel"), icon: "sheet", keywords: "موظفين" },
+              { href: "/import?kind=manpower", label: t("كشف العمالة"), icon: "documents" },
+            ]),
+          ]),
+        },
+        {
+          title: t("المتابعة والرواتب"),
+          items: [
+            ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn?type=traffic_fine", label: t("المخالفات المرورية"), icon: "fine", keywords: "غرامات مخالفة" }]),
+            ...when(hrView && opsView, [{ href: "/operations/performance?from=hr", label: t("متابعة الأداء"), icon: "perf", keywords: "أداء السائقين" }]),
+            ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn?type=deduction", label: t("الخصومات"), icon: "money", keywords: "غرامات خصم سلفة" }]),
+            ...when(hrView, [
+              { href: "/employees?view=leave", label: t("الإجازات"), icon: "calendar", keywords: "إجازة رصيد" },
+              { href: "/payroll", label: t("الرواتب الشهرية"), icon: "wallet", keywords: "راتب معاشات" },
+            ]),
+          ],
+        },
+      ],
+    },
+    {
+      key: "gov",
+      label: t("العلاقات الحكومية"),
+      desc: t("الإقامات والمستندات الرسمية"),
+      icon: "balance",
+      color: "#0284c7",
+      sections: [
+        {
+          title: t("العلاقات الحكومية"),
+          items: [
+            ...when(hrView, [{ href: "/employees?view=residency", label: t("تجديد الإقامات"), icon: "periods", keywords: "إقامة انتهاء" }]),
+            ...when(docsView, [{ href: "/documents", label: t("المستندات وتواريخ الانتهاء"), icon: "documents" }]),
+          ],
+        },
+      ],
+    },
+    {
+      key: "operations",
+      label: t("العمليات"),
+      desc: t("السجل اليومي وتسليم الكاش والأداء"),
+      icon: "route",
+      color: "#ea580c",
+      sections: [
+        {
+          title: t("العمليات"),
+          items: [
+            ...when(opsView, [
+              { href: "/operations/daily", label: t("أوقات العمل والسجل اليومي"), icon: "clock", keywords: "ساعات التشغيل طلبات" },
+              { href: "/operations/performance", label: t("تقييم السائقين وأداء الفريق"), icon: "income", keywords: "أداء السائقين والراتب المتوقع" },
+              { href: "/operations/report", label: t("التقارير اليومية والمبيعات النقدية"), icon: "receipt", keywords: "تسليم الكاش التقرير اليومي" },
+              { href: "/groups", label: t("المجموعات والمشرفون"), icon: "groups", keywords: "فريق مشرف" },
+            ]),
+            ...when(docsView, [{ href: "/documents?expiring=1", label: t("تنبيهات الانتهاء"), icon: "bell", keywords: "التنبيهات مستندات منتهية" }]),
+          ],
+        },
+      ],
+    },
+    {
+      key: "fleet",
+      label: t("الأسطول"),
+      desc: t("السائقون والسيارات والتسليم والاستلام"),
+      icon: "vehicles",
+      color: "#0d9488",
+      sections: [
+        {
+          title: t("الأسطول"),
+          items: [
+            ...when(hrView, [{ href: "/employees?type=driver", label: t("السائقون"), icon: "employees", keywords: "سائق" }]),
+            ...when(ctx.can("fleet", "view"), [
+              { href: "/vehicles", label: t("المركبات"), icon: "vehicles", keywords: "السيارات سيارة" },
+              ...when(ctx.can("fleet", "create"), [{ href: "/vehicles/new", label: t("إضافة سيارة"), icon: "plus", keywords: "مركبة" }]),
+              ...when(fleetImport, [{ href: "/import?kind=vehicles", label: t("استيراد من Excel"), icon: "sheet", keywords: "سيارات مركبات" }]),
+            ]),
           ],
         },
       ],
     },
     {
       key: "finance",
-      label: t("الإدارة المالية"),
+      label: t("المحاسبة"),
       desc: t("دورة الصرف، المحاسبة، الذمم والتقارير"),
       icon: "finance",
       color: "#059669",
@@ -53,12 +145,11 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
               { href: "/finance/vouchers", label: t("سندات الصرف والقبض"), icon: "receipt" },
             ]),
             ...when(ctx.has("ledger.view"), [{ href: "/finance/ledgers", label: t("الذمم وكشوف الحساب"), icon: "wallet" }]),
-            ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn", label: t("غرامات وخصومات السائقين"), icon: "fine" }]),
             ...when(fin || ctx.has("pr.create"), [{ href: "/finance/parties", label: t("الموردون والمنصات"), icon: "party" }]),
           ],
         },
         {
-          title: t("المحاسبة"),
+          title: t("الحسابات"),
           items: when(fin, [
             { href: "/finance", label: t("لوحة المالية"), icon: "finance" },
             { href: "/finance/expense", label: t("تسجيل مصروف / إيراد"), icon: "money" },
@@ -77,7 +168,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
               { href: "/finance/income-statement", label: t("قائمة الدخل"), icon: "income" },
               { href: "/finance/balance-sheet", label: t("المركز المالي"), icon: "balance" },
               { href: "/finance/trial-balance", label: t("ميزان المراجعة"), icon: "trial" },
-              { href: "/finance/profitability", label: t("ربحية السائقين والسيارات"), icon: "costcenter" },
+              { href: "/finance/profitability", label: t("أرباح السائقين والسيارات"), icon: "costcenter", keywords: "ربحية" },
             ]),
             ...when(ctx.has("reports.view"), [{ href: "/finance/reports/cash-flow", label: t("التدفقات النقدية"), icon: "cashflow" }]),
             ...when(ctx.has("reports.board") || ctx.has("reports.view"), [{ href: "/finance/reports/board", label: t("تقرير مجلس الإدارة"), icon: "board" }]),
@@ -86,78 +177,16 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
       ],
     },
     {
-      key: "hr",
-      label: t("الموارد البشرية"),
-      desc: t("الموظفون والرواتب والإجازات والمستندات"),
-      icon: "employees",
-      color: "#c026d3",
-      sections: [
-        {
-          title: t("الموارد البشرية"),
-          items: when(ctx.can("hr", "view"), [
-            { href: "/employees", label: t("الموظفون والسائقون"), icon: "employees" },
-            { href: "/payroll", label: t("الرواتب الشهرية"), icon: "wallet" },
-            ...when(ctx.can("hr", "create"), [{ href: "/employees/new", label: t("إضافة موظف / سائق"), icon: "plus" }]),
-            ...when(ctx.can("hr", "create") || ctx.can("hr", "edit"), [
-              { href: "/import?kind=employees", label: t("استيراد من Excel"), icon: "sheet" },
-              { href: "/import?kind=manpower", label: t("كشف العمالة"), icon: "documents" },
-            ]),
-          ]),
-        },
-        {
-          title: t("المستندات"),
-          items: when(ctx.can("documents", "view"), [
-            { href: "/company-file", label: t("مستندات الشركة"), icon: "companies" },
-            { href: "/documents", label: t("المستندات وتواريخ الانتهاء"), icon: "documents" },
-          ]),
-        },
-      ],
-    },
-    {
-      key: "operations",
-      label: t("التشغيل"),
-      desc: t("السجل اليومي وتسليم الكاش والأداء"),
-      icon: "route",
-      color: "#ea580c",
-      sections: [
-        {
-          title: t("التشغيل"),
-          items: when(ctx.can("operations", "view"), [
-            { href: "/operations/daily", label: t("السجل اليومي"), icon: "route" },
-            { href: "/operations/report", label: t("التقرير اليومي وتسليم الكاش"), icon: "receipt" },
-            { href: "/operations/performance", label: t("أداء السائقين والراتب المتوقع"), icon: "income" },
-            { href: "/groups", label: t("المجموعات والمشرفون"), icon: "groups" },
-          ]),
-        },
-      ],
-    },
-    {
-      key: "fleet",
-      label: t("الأسطول"),
-      desc: t("السيارات والتسليم والاستلام"),
-      icon: "vehicles",
-      color: "#0d9488",
-      sections: [
-        {
-          title: t("الأسطول"),
-          items: when(ctx.can("fleet", "view"), [
-            { href: "/vehicles", label: t("السيارات"), icon: "vehicles" },
-            ...when(ctx.can("fleet", "create"), [{ href: "/vehicles/new", label: t("إضافة سيارة"), icon: "plus" }]),
-            ...when(ctx.can("fleet", "create") || ctx.can("fleet", "edit"), [{ href: "/import?kind=vehicles", label: t("استيراد من Excel"), icon: "sheet" }]),
-          ]),
-        },
-      ],
-    },
-    {
       key: "admin",
-      label: t("الإدارة والإعدادات"),
+      label: t("الإعدادات"),
       desc: t("الشركات والمستخدمون والصلاحيات والهوية"),
       icon: "permissions",
       color: "#d97706",
       sections: [
         {
-          title: t("الإدارة"),
+          title: t("الإعدادات"),
           items: [
+            { href: "/settings", label: t("كل الإعدادات"), icon: "settings", keywords: "اللغة المظهر" },
             ...when(ctx.can("admin", "view"), [
               { href: "/companies", label: t("الشركات"), icon: "companies" },
               { href: "/users", label: t("المستخدمون"), icon: "users" },
@@ -166,6 +195,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             ]),
             ...when(ctx.has("users.manage") || ctx.can("admin", "view"), [{ href: "/settings/capabilities", label: t("الصلاحيات المالية"), icon: "permissions" }]),
             ...when(brand, [{ href: "/settings/branding", label: t("الهوية والشعارات"), icon: "palette" }]),
+            ...when(hrImport || fleetImport, [{ href: "/import", label: t("استيراد Excel"), icon: "sheet" }]),
           ],
         },
       ],
@@ -174,4 +204,25 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
   return modules
     .map((m) => ({ ...m, sections: m.sections.filter((s) => s.items.length > 0) }))
     .filter((m) => m.sections.length > 0);
+}
+
+/** Arabic spelling variants (أ/ا, ة/ه, ى/ي), diacritics and letter case do not matter when searching. */
+function fold(s: string) {
+  return s.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
+}
+
+/** The screens of the menu whose name, section or other names contain every word of the search. */
+export function findScreens(modules: NavModule[], q: string) {
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return modules.flatMap((m) =>
+    m.sections.flatMap((s) =>
+      s.items
+        .filter((i) => {
+          const text = fold(`${i.label} ${i.keywords ?? ""} ${m.label}`);
+          return words.every((w) => text.includes(w));
+        })
+        .map((i) => ({ ...i, module: m.label })),
+    ),
+  );
 }
