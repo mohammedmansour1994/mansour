@@ -62,7 +62,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
         {
           title: t("المتابعة والرواتب"),
           items: [
-            ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn?type=traffic_fine", label: t("المخالفات المرورية"), icon: "fine", keywords: "غرامات مخالفة" }]),
+            ...when(hrView, [{ href: "/fines", label: t("المخالفات المرورية"), icon: "fine", keywords: "غرامات مخالفة" }]),
             ...when(hrView && opsView, [{ href: "/operations/performance?from=hr", label: t("متابعة الأداء"), icon: "perf", keywords: "أداء السائقين" }]),
             ...when(ctx.has("je.create"), [{ href: "/finance/employee-txn?type=deduction", label: t("الخصومات"), icon: "money", keywords: "غرامات خصم سلفة" }]),
             ...when(hrView, [
