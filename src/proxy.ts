@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/supabase/config";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/config";
 import { SIGNING_KEYS } from "@/lib/supabase/jwks";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/lang", "/theme", "/api/cron"];
@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
 
   const supabase = createServerClient(
     SUPABASE_URL,
-    SUPABASE_ANON_KEY,
+    SUPABASE_PUBLISHABLE_KEY,
     {
       cookies: {
         getAll() {

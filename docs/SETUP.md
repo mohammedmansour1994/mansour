@@ -34,8 +34,8 @@
 | الاسم | القيمة |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | service_role key (سري) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_...`) |
+| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`، سري) |
 | `NEXT_PUBLIC_SITE_URL` | رابط النظام بعد النشر، مثل `https://sumou.vercel.app` |
 
 4. اضغط **Deploy**. بعد النشر ادخل بالبريد وكلمة المرور من الخطوة 2.

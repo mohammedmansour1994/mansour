@@ -39,7 +39,7 @@ export default async function AlertSettingsPage({ searchParams }: PageProps<"/se
           <ul className="space-y-2.5 text-sm">
             {step(hasResend, hasResend ? t("خدمة الإيميل (Resend) مربوطة") : t("أضف RESEND_API_KEY في Vercel"))}
             {step(hasCron, hasCron ? t("الإرسال اليومي التلقائي مفعّل") : t("أضف CRON_SECRET في Vercel"))}
-            {step(!!admin, admin ? t("مفتاح الخادم موجود") : t("أضف SUPABASE_SERVICE_ROLE_KEY في Vercel"))}
+            {step(!!admin, admin ? t("مفتاح الخادم موجود") : t("أضف SUPABASE_SECRET_KEY في Vercel"))}
           </ul>
           <p className="mt-4 text-xs leading-6 text-slate-500">
             {t("يصل التنبيه قبل الانتهاء بـ 30 و14 و7 و3 أيام ويوم واحد، وفي يوم الانتهاء، ثم مرة كل أسبوع بعد الانتهاء حتى يُجدَّد. ويظهر أيضاً في الإشعارات داخل النظام.")}
