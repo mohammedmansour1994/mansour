@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireCap } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -15,6 +15,12 @@ export default async function StatementPage({ params, searchParams }: PageProps<
   const { kind: k, id } = await params;
   const kind = k === "party" ? "party" : "employee";
   const sp = await searchParams;
+  // A person has one statement, which also lists fines, deductions and cash. The ledger-only page
+  // below is for parties, and for people who may see the ledger but not the employee files.
+  if (kind === "employee" && ctx.can("hr", "view")) {
+    const q = new URLSearchParams({ ...(sp1(sp, "from") && { from: sp1(sp, "from") }), ...(sp1(sp, "to") && { to: sp1(sp, "to") }) }).toString();
+    redirect(`/employees/${id}/statement${q ? `?${q}` : ""}`);
+  }
   const { t, lang, money, date } = await getI18n();
   const supabase = await createClient();
   const from = sp1(sp, "from") || `${new Date().getFullYear()}-01-01`;

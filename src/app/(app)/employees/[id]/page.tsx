@@ -96,11 +96,6 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
           <div className="mt-1 text-sm text-slate-500">
             {emp.employee_no ? `#${emp.employee_no} · ` : ""}{t(JOB_TYPE_LABELS[emp.job_type])}{group ? ` · ${group.name}` : ""}
           </div>
-          {ctx.has("ledger.view") && (
-            <Link href={`/finance/ledgers/employee/${emp.id}`} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
-              <Icon name="wallet" className="h-4 w-4" /> {t("كشف الحساب المالي")}
-            </Link>
-          )}
         </div>
         {canEdit && (
           <div className="flex flex-col items-stretch gap-2 sm:items-end">

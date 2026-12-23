@@ -1417,4 +1417,5 @@ export const EN: Record<string, string> = {
   "شيت خصومات طلبات شهر بشهر": "Talabat deductions sheet, month by month",
   "إجمالي المتبقي عليه في آخر كل شهر كما في الشيت، شاملاً باقي المخالفات. الأرقام أرصدة ولا تُجمع.": "Total still owed at the end of each month as in the sheet, including unpaid fines. These are balances and are not added up.",
   "المبلغ الموقّع عليه": "Amount signed for",
+  "لا توجد عليه مخالفات أو خصومات. المسجل له ملصقات فقط:": "No fines or deductions on record. Only stickers are recorded:",
 };
