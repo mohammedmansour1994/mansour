@@ -1,3 +1,4 @@
+-- التسوية البنكية. تشغيله مرتين لا يضر.
 -- Bank reconciliation: match a bank statement with the entries recorded on that bank account.
 
 -- The bank accounts added by hand were not marked as cash accounts, so they could not be chosen
@@ -5,7 +6,7 @@
 update public.gl_accounts set is_cash = true
  where not is_cash and type = 'asset' and is_postable and code ~ '^1120[0-9]{6}$';
 
-create table public.bank_reconciliations (
+create table if not exists public.bank_reconciliations (
   id                uuid primary key default gen_random_uuid(),
   company_id        uuid not null references public.companies(id),
   account_id        uuid not null references public.gl_accounts(id),
@@ -18,25 +19,28 @@ create table public.bank_reconciliations (
   created_by        uuid references public.profiles(id) default auth.uid(),
   created_at        timestamptz not null default now()
 );
-create index bank_recon_idx on public.bank_reconciliations (company_id, account_id, statement_date);
-create index bank_recon_account_idx on public.bank_reconciliations (account_id);
+create index if not exists bank_recon_idx on public.bank_reconciliations (company_id, account_id, statement_date);
+create index if not exists bank_recon_account_idx on public.bank_reconciliations (account_id);
 
 -- The entry lines that appeared on a statement; a line is matched once.
-create table public.bank_cleared (
+create table if not exists public.bank_cleared (
   line_id  uuid primary key references public.journal_lines(id),
   recon_id uuid not null references public.bank_reconciliations(id) on delete cascade
 );
-create index bank_cleared_recon_idx on public.bank_cleared (recon_id);
+create index if not exists bank_cleared_recon_idx on public.bank_cleared (recon_id);
 
 -- Read by whoever may view finance; written only by the functions below.
 alter table public.bank_reconciliations enable row level security;
 alter table public.bank_cleared enable row level security;
+drop policy if exists bank_reconciliations_select on public.bank_reconciliations;
 create policy bank_reconciliations_select on public.bank_reconciliations for select to authenticated
   using (public.has_company(company_id) and (select public.can('finance','view')));
+drop policy if exists bank_cleared_select on public.bank_cleared;
 create policy bank_cleared_select on public.bank_cleared for select to authenticated
   using (exists (select 1 from public.bank_reconciliations r where r.id = recon_id));
 revoke all on public.bank_reconciliations, public.bank_cleared from anon, authenticated;
 grant select on public.bank_reconciliations, public.bank_cleared to authenticated;
+drop trigger if exists audit_bank_reconciliations on public.bank_reconciliations;
 create trigger audit_bank_reconciliations after insert or update or delete on public.bank_reconciliations
   for each row execute function public.audit();
 
