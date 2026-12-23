@@ -74,7 +74,7 @@ begin
       return not public.is_supervisor()
          and public.can('documents', case when p_write then 'create' else 'view' end);
 
-    when 'payment_request', 'voucher', 'journal_entry' then
+    when 'payment_request', 'voucher', 'journal_entry', 'invoice' then
       if eid is null then return false; end if;
       return case when p_write then public.att_can_add(kind, eid) else public.att_can_see(kind, eid) end;
 
