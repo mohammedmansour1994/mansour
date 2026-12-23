@@ -1,3 +1,5 @@
+import { PaySource } from "@/components/PaySource";
+import { paysDirectly } from "@/lib/spend";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
@@ -44,7 +46,7 @@ export default async function TreasuryPage({ searchParams }: PageProps<"/finance
         actions={
           <>
             {ctx.has("voucher.issue") && <ButtonLink href="/finance/vouchers/receipt" variant="secondary" icon="dn">{t("سند قبض")}</ButtonLink>}
-            {ctx.profile.role === "gm" && <ButtonLink href="/finance/vouchers/payment" variant="secondary" icon="up">{t("سند صرف")}</ButtonLink>}
+            {paysDirectly(ctx) && <ButtonLink href="/finance/vouchers/payment" variant="secondary" icon="up">{t("سند صرف")}</ButtonLink>}
           </>
         }
       />
@@ -68,13 +70,13 @@ export default async function TreasuryPage({ searchParams }: PageProps<"/finance
       </div>
 
       {ctx.has("voucher.issue") && ctx.can("finance", "create") && live.length > 1 && (
-        <Card title={t("تحويل بين الحسابات")} subtitle={t("من الصندوق للبنك، أو من بنك لبنك. القيد يتسجل لوحده")} className="print:hidden">
+        <Card title={t("تحويل بين الحسابات")} subtitle={t("من الصندوق للبنك، أو من بنك لبنك، أو شحن بطاقة من البنك. القيد يتسجل لوحده")} className="print:hidden">
           <form action={transferCash} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:items-end">
             <Field label={t("من حساب") + " *"}>
-              <select name="from" required defaultValue={live[0]?.id} className={inputCls}>{live.map((a) => <option key={a.id} value={a.id}>{accLabel(a, lang)}</option>)}</select>
+              <PaySource name="from" accounts={live} />
             </Field>
             <Field label={t("إلى حساب") + " *"}>
-              <select name="to" required defaultValue={live[1]?.id} className={inputCls}>{live.map((a) => <option key={a.id} value={a.id}>{accLabel(a, lang)}</option>)}</select>
+              <PaySource name="to" accounts={live} defaultValue={live[1]?.id} />
             </Field>
             <Field label={t("المبلغ (د.ك)") + " *"}><input name="amount" required inputMode="decimal" placeholder="0.000" className={`${inputCls} num font-semibold`} /></Field>
             <Field label={t("التاريخ") + " *"}><input type="date" name="date" required defaultValue={todayIso()} className={inputCls} /></Field>

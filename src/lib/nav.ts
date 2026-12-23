@@ -147,6 +147,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
               { href: "/finance/customers", label: t("العملاء"), icon: "receivable" },
               { href: "/finance/suppliers", label: t("الموردون"), icon: "payable" },
               { href: "/finance/invoices", label: t("الفواتير"), icon: "documents" },
+              ...when(ctx.can("finance", "create"), [{ href: "/finance/expense", label: t("تسجيل مصروف / إيراد"), icon: "money" }]),
               { href: "/finance/treasury", label: t("الخزينة والبنوك"), icon: "wallet", keywords: "تحويل بين الحسابات إيداع" },
               { href: "/finance/reconcile", label: t("التسوية البنكية"), icon: "bank", keywords: "كشف حساب البنك مطابقة" },
               { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },

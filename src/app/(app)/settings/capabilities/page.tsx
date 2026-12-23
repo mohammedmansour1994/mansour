@@ -95,9 +95,8 @@ export default async function CapabilitiesPage({ searchParams }: PageProps<"/set
       <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
         <div className="mb-1 flex items-center gap-2 font-semibold"><Icon name="permissions" className="h-4 w-4" /> {t("فصل المهام مفروض في قاعدة البيانات")}</div>
         <ul className="list-disc space-y-0.5 ps-5">
-          <li>{t("لا يستطيع أحد مراجعة أو اعتماد طلبه بنفسه.")}</li>
-          <li>{t("من راجع الطلب لا يستطيع اعتماده، ومن أنشأ الطلب لا يستطيع إصدار سند صرفه.")}</li>
-          <li>{t("الطلبات التي تبلغ حد الاعتماد الثاني تحتاج اعتماد المدير العام أيضاً.")}</li>
+          <li>{t("من له صلاحية إصدار السندات وإضافة المالية يصرف ويسجل على طول، من غير طلب ولا اعتماد.")}</li>
+          <li>{t("طلبات باقي المستخدمين لا يصرفها مقدّمها، بل من له صلاحية الصرف.")}</li>
           <li>{t("السندات والقيود المرحّلة لا تُحذف ولا تُعدّل، وتُلغى فقط بقيد عكسي مع ذكر السبب، وكل ذلك في سجل التدقيق.")}</li>
         </ul>
       </div>

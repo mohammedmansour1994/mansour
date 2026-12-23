@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { SOURCE_LABELS, STATUS_BADGES, accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
+import { cardLabel, getCards } from "@/lib/cards";
 import { signedUrls } from "@/lib/storage";
 import { Badge, Card, Dl, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { Icon } from "@/components/Icon";
@@ -28,7 +29,8 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
 
   const { data: e } = await supabase.from("journal_entries").select("*").eq("id", id).maybeSingle();
   if (!e) return <RecordElsewhere table="journal_entries" id={id} back={`/finance/journal/${id}`} />;
-  const [gl, { data: lines }, { data: hist }] = await Promise.all([
+  const [cards, gl, { data: lines }, { data: hist }] = await Promise.all([
+    getCards(),
     loadGl(supabase),
     supabase
       .from("journal_lines")
@@ -50,6 +52,8 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
   const C = (lines ?? []).reduce((s, l) => s + Number(l.credit), 0);
   const canAct = ctx.can("finance", "create") || ctx.can("finance", "edit");
   const finalLevel = e.approved_levels + 1 >= e.required_levels;
+
+  const card = (cid: string | null) => { const c = cid && cards.find((x) => x.id === cid); return c ? `${t("بطاقة")} ${cardLabel(c)}` : null; };
 
   const act = (action: string, label: string, cls: string, icon: string, extra?: React.ReactNode) => (
     <form action={entryAction} className="flex flex-wrap items-center gap-2">
@@ -78,7 +82,7 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
           <span className="text-sm font-semibold text-slate-600">{t("الإجراءات:")}</span>
           {e.status === "draft" && (
             <>
-              {act("submit", t("إرسال للاعتماد"), btnCls, "send")}
+              {act("submit", t("ترحيل القيد"), btnCls, "post")}
               {act("delete", t("حذف المسودة"), btnDangerCls, "close")}
             </>
           )}
@@ -137,6 +141,7 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
                       l.employees && (lang === "en" ? l.employees.full_name_en || l.employees.full_name_ar : l.employees.full_name_ar),
                       l.vehicles?.plate_no,
                       l.platform,
+                      card(l.card_id),
                     ].filter(Boolean);
                     return (
                       <tr key={l.id}>
@@ -207,7 +212,7 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
             canAdd={canAct && !voucher}
           />
 
-          <Card title={t("مسار الاعتماد والتدقيق")}>
+          <Card title={t("سجل القيد")}>
             <ol className="relative space-y-5 border-s-2 border-slate-100 ps-6">
               <li className="relative">
                 <span className="absolute -start-[33px] grid h-6 w-6 place-items-center rounded-full bg-slate-400 text-white ring-4 ring-white">

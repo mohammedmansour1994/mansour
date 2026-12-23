@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { lastMonths, pickCompany, sp1, todayIso } from "@/lib/gl";
-import { PAY_METHODS } from "@/lib/spend";
+import { METHOD_LABELS, paysDirectly } from "@/lib/spend";
 import { ButtonLink, Flash, Kpi, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { DataTable } from "@/components/DataTable";
@@ -28,10 +28,10 @@ export default async function VouchersPage({ searchParams }: PageProps<"/finance
     .limit(10000);
   if (company) q = q.eq("company_id", company);
   if (type) q = q.eq("type", type);
-  const gm = ctx.profile.role === "gm";
+  const direct = paysDirectly(ctx);
   const [{ data }, { count: waiting }] = await Promise.all([
     q,
-    gm ? supabase.from("payment_requests").select("id", { count: "exact", head: true }).in("status", ["submitted", "reviewed"]) : Promise.resolve({ count: 0 }),
+    direct ? supabase.from("payment_requests").select("id", { count: "exact", head: true }).in("status", ["submitted", "reviewed", "approved"]) : Promise.resolve({ count: 0 }),
   ]);
   const rows = (data ?? []).map((v) => ({
     id: v.id,
@@ -40,7 +40,7 @@ export default async function VouchersPage({ searchParams }: PageProps<"/finance
     date: v.voucher_date,
     payee: v.payee_name ?? "",
     description: v.description,
-    method: t(PAY_METHODS[v.method] ?? v.method),
+    method: t(METHOD_LABELS[v.method] ?? v.method),
     reference: v.reference ?? "",
     amount: Number(v.amount),
     status: v.status,
@@ -60,8 +60,8 @@ export default async function VouchersPage({ searchParams }: PageProps<"/finance
         actions={
           ctx.has("voucher.issue") && (
             <>
-              <ButtonLink href="/finance/requests?tab=pay" variant="secondary" icon="send">{t("سند صرف من طلب معتمد")}</ButtonLink>
-              {ctx.profile.role === "gm" && <ButtonLink href="/finance/vouchers/payment" icon="dn">{t("سند صرف جديد")}</ButtonLink>}
+              <ButtonLink href="/finance/requests?tab=pay" variant="secondary" icon="send">{t("سند صرف من طلب")}</ButtonLink>
+              {direct && <ButtonLink href="/finance/vouchers/payment" icon="dn">{t("سند صرف جديد")}</ButtonLink>}
               <ButtonLink href="/finance/vouchers/receipt" icon="plus">{t("سند قبض جديد")}</ButtonLink>
             </>
           )
@@ -69,9 +69,9 @@ export default async function VouchersPage({ searchParams }: PageProps<"/finance
       />
       <Flash ok={sp1(sp, "ok") || undefined} error={sp1(sp, "error") || undefined} />
       {!!waiting && (
-        <Link href="/finance/requests?tab=approve" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
-          <span>{t("طلبات صرف بانتظار اعتمادك")}: <span className="num">{waiting}</span></span>
-          <span className="text-brand">{t("عرض واعتماد")}</span>
+        <Link href="/finance/requests?tab=pay" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+          <span>{t("طلبات صرف جاهزة للدفع")}: <span className="num">{waiting}</span></span>
+          <span className="text-brand">{t("عرض وصرف")}</span>
         </Link>
       )}
       <div className="mb-5 flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">

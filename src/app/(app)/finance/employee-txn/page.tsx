@@ -25,7 +25,7 @@ export default async function EmployeeTxnPage({ searchParams }: PageProps<"/fina
         module="finance"
         icon="fine"
         title={t("حركة على حساب سائق / موظف")}
-        subtitle={t("غرامات، خصومات، تلفيات، تسوية عهد ومستحقات. تُسجَّل في كشف حساب الشخص بعد الاعتماد")}
+        subtitle={t("غرامات، خصومات، تلفيات، تسوية عهد ومستحقات. تُسجَّل في كشف حساب الشخص على طول")}
       />
       <Flash error={sp1(sp, "error") || undefined} />
       <div className="grid gap-6 lg:grid-cols-3">
@@ -78,7 +78,7 @@ export default async function EmployeeTxnPage({ searchParams }: PageProps<"/fina
             </div>
           </Card>
           <div className="flex justify-end">
-            <SubmitButton className={btnCls}>{t("حفظ وإرسال للاعتماد")}</SubmitButton>
+            <SubmitButton className={btnCls}>{t("حفظ وتسجيل")}</SubmitButton>
           </div>
         </form>
 

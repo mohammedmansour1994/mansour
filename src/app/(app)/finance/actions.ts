@@ -1,20 +1,19 @@
 "use server";
 
+import { parseNum } from "@/lib/num";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx, requirePerm } from "@/lib/auth";
 import { isFile, uploadFile } from "@/lib/storage";
+import { getCards } from "@/lib/cards";
 import { SYSTEM_ACCOUNTS, accountTotals, loadGl, naturalBalance } from "@/lib/gl";
 
 const s = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
   return v === "" ? null : v;
 };
-const n = (fd: FormData, k: string) => {
-  const v = Number(String(fd.get(k) ?? "").replace(/,/g, ""));
-  return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : 0;
-};
+const n = (fd: FormData, k: string) => parseNum(fd.get(k));
 const back = (path: string, msg: string, kind: "error" | "ok" = "error"): never =>
   redirect(`${path}${path.includes("?") ? "&" : "?"}${kind}=${encodeURIComponent(msg)}`);
 
@@ -28,6 +27,7 @@ type Line = {
   vehicle_id?: string | null;
   group_id?: string | null;
   platform?: string | null;
+  card_id?: string | null;
 };
 
 async function createEntry(
@@ -63,7 +63,7 @@ async function createEntry(
   return e.id as string;
 }
 
-/** Quick expense / revenue form → balanced journal entry, submitted for approval. */
+/** Quick expense / revenue form → balanced journal entry, posted at once. */
 export async function createQuickEntry(fd: FormData) {
   await requirePerm("finance", "create");
   const kind = s(fd, "kind") === "revenue" ? "revenue" : "expense";
@@ -82,11 +82,12 @@ export async function createQuickEntry(fd: FormData) {
     group_id: s(fd, "group_id"),
     platform: s(fd, "platform"),
   };
+  const card = kind === "expense" ? (await getCards()).find((c) => c.id === counter && c.is_active) : undefined;
   const lines: Line[] =
     kind === "expense"
       ? [
           { account_id: main!, debit: amount, credit: 0, description, ...dims },
-          { account_id: counter!, debit: 0, credit: amount, description, employee_id: dims.employee_id },
+          { account_id: card?.account_id ?? counter!, debit: 0, credit: amount, description, ...(card ? { employee_id: card.employee_id, card_id: card.id } : { employee_id: dims.employee_id }) },
         ]
       : [
           { account_id: counter!, debit: amount, credit: 0, description, platform: dims.platform },
@@ -182,6 +183,32 @@ export async function addSimpleAccount(fd: FormData) {
   if (error) back("/finance/accounts", error.message);
   revalidatePath("/finance", "layout");
   back("/finance/accounts", `تمت إضافة «${name}»`, "ok");
+}
+
+/** Add a payment card. Only its last four digits are kept, even if the whole number is typed. */
+export async function addCard(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const name = s(fd, "name");
+  const last4 = (s(fd, "last4") ?? "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "").slice(-4);
+  if (!name || last4.length !== 4) back("/finance/accounts", "اكتب اسم البطاقة وآخر 4 أرقام منها");
+  const { data: custody } = await supabase.from("gl_accounts").select("id").eq("code", "1146").maybeSingle();
+  if (!custody) return back("/finance/accounts", "دليل الحسابات غير مكتمل");
+  const { error } = await supabase.from("payment_cards").insert({
+    name, last4, bank: s(fd, "bank") ?? "", employee_id: s(fd, "employee_id"), account_id: custody.id, funded_from: s(fd, "funded_from"),
+  });
+  if (error) back("/finance/accounts", error.code === "23505" ? "البطاقة دي موجودة بالفعل" : error.message);
+  revalidatePath("/finance", "layout");
+  back("/finance/accounts", `تمت إضافة «${name}»`, "ok");
+}
+
+export async function toggleCard(fd: FormData) {
+  await requirePerm("finance", "edit");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("payment_cards").update({ is_active: fd.get("active") === "1" }).eq("id", String(fd.get("id"))).select("id");
+  if (error || !data?.length) back("/finance/accounts", error?.message ?? "لم يتم التعديل");
+  revalidatePath("/finance", "layout");
+  back("/finance/accounts", "تم الحفظ", "ok");
 }
 
 export async function renameAccount(fd: FormData) {

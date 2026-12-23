@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx, requireCap } from "@/lib/auth";
 import { isFile, uploadFile } from "@/lib/storage";
-import { EMP_TXN } from "@/lib/spend";
+import { EMP_TXN, paysDirectly } from "@/lib/spend";
 import { parseNum } from "@/lib/num";
 
 const s = (fd: FormData, k: string) => {
@@ -186,10 +186,10 @@ export async function issueReceiptVoucher(fd: FormData) {
   redirect(`/finance/vouchers/${data}?ok=1`);
 }
 
-/** Payment voucher without a spend request (general manager only; the database checks it). */
+/** Payment voucher without a spend request (the general manager and finance users who issue vouchers; the database checks it). */
 export async function issueDirectPayment(fd: FormData) {
   const ctx = await getCtx();
-  if (ctx.profile.role !== "gm") back("/finance/requests/new", "سند الصرف المباشر للمدير العام فقط. قدّم طلب صرف");
+  if (!paysDirectly(ctx)) back("/finance/requests/new", "لا تملك صلاحية إصدار السندات. قدّم طلب صرف");
   const supabase = await createClient();
   const company = s(fd, "company_id");
   const { data, error } = await supabase.rpc("pv_direct", {

@@ -3,15 +3,16 @@ import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { finOptions } from "@/lib/fin-options";
 import { sp1, todayIso } from "@/lib/gl";
-import { PAY_METHODS } from "@/lib/spend";
+import { PAY_METHODS, paysDirectly } from "@/lib/spend";
+import { PaySource } from "@/components/PaySource";
 import { Card, Field, Flash, PageHeader, btnCls, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
 import { issueDirectPayment } from "../../spend-actions";
 
-/** Payment voucher without a spend request: general manager only (the database enforces it too). */
+/** Payment voucher without a spend request: the general manager and finance users who issue vouchers (the database enforces it too). */
 export default async function PaymentPage({ searchParams }: PageProps<"/finance/vouchers/payment">) {
   const ctx = await getCtx();
-  if (ctx.profile.role !== "gm") redirect("/finance/requests/new");
+  if (!paysDirectly(ctx)) redirect("/finance/requests/new");
   const sp = await searchParams;
   const { t, lang } = await getI18n();
   const o = await finOptions(lang);
@@ -43,9 +44,7 @@ export default async function PaymentPage({ searchParams }: PageProps<"/finance/
               <input name="amount" required inputMode="decimal" placeholder="0.000" className={`${inputCls} num text-lg font-semibold`} />
             </Field>
             <Field label={t("صُرف من") + " *"}>
-              <select name="cash_account_id" required className={inputCls}>
-                {o.cash.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
+              <PaySource name="cash_account_id" accounts={o.gl.postable.filter((a) => a.is_cash)} />
             </Field>
             <Field label={t("بند الصرف") + " *"} className="md:col-span-2">
               <select name="counter_account_id" required className={inputCls}>

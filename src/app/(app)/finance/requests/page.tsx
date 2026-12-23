@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
-import { REQ_STATUS, PRIORITY } from "@/lib/spend";
+import { REQ_STATUS, PRIORITY, paysDirectly } from "@/lib/spend";
 import { sp1 } from "@/lib/gl";
 import { ButtonLink, Flash, Kpi, PageHeader } from "@/components/ui";
 import { DataTable } from "@/components/DataTable";
@@ -14,7 +14,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/finance
   const { t, lang, money } = await getI18n();
   const supabase = await createClient();
   const me = ctx.profile.id;
-  const gm = ctx.profile.role === "gm"; // approves in one step, own requests included
+  const direct = paysDirectly(ctx); // pays without a review or an approval, own requests included
   const seesAll = ctx.has("pr.view_all") || ctx.has("pr.review") || ctx.has("pr.approve") || ctx.has("voucher.issue");
   if (!seesAll && !ctx.has("pr.create")) return <Flash error={t("لا تملك صلاحية لفتح تلك الصفحة.")} />;
 
@@ -29,14 +29,14 @@ export default async function RequestsPage({ searchParams }: PageProps<"/finance
 
   const tabs = [
     { key: "mine", label: t("طلباتي"), show: ctx.has("pr.create"), filter: (r: (typeof all)[number]) => r.requested_by === me },
-    { key: "review", label: t("بانتظار مراجعتي"), show: !gm && ctx.has("pr.review"), filter: (r: (typeof all)[number]) => r.status === "submitted" && r.requested_by !== me },
+    { key: "review", label: t("بانتظار مراجعتي"), show: !direct && ctx.has("pr.review"), filter: (r: (typeof all)[number]) => r.status === "submitted" && r.requested_by !== me },
     {
       key: "approve",
       label: t("بانتظار اعتمادي"),
-      show: ctx.has("pr.approve"),
-      filter: (r: (typeof all)[number]) => (gm ? ["submitted", "reviewed"].includes(r.status) : r.status === "reviewed" && r.requested_by !== me && r.approvals_done === 0),
+      show: !direct && ctx.has("pr.approve"),
+      filter: (r: (typeof all)[number]) => r.status === "reviewed" && r.requested_by !== me && r.approvals_done === 0,
     },
-    { key: "pay", label: t("جاهزة للصرف"), show: ctx.has("voucher.issue"), filter: (r: (typeof all)[number]) => r.status === "approved" && (gm || r.requested_by !== me) },
+    { key: "pay", label: t("جاهزة للصرف"), show: ctx.has("voucher.issue"), filter: (r: (typeof all)[number]) => (direct ? ["submitted", "reviewed", "approved"].includes(r.status) : r.status === "approved" && r.requested_by !== me) },
     { key: "all", label: t("كل الطلبات"), show: seesAll, filter: () => true },
   ].filter((x) => x.show);
   const tab = tabs.find((x) => x.key === sp1(sp, "tab")) ?? tabs[0];
@@ -57,7 +57,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/finance
   });
   const count = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).length;
   const sum = (f: (r: (typeof all)[number]) => boolean) => all.filter(f).reduce((s, r) => s + Number(r.amount), 0);
-  const badges = Object.fromEntries(Object.entries(REQ_STATUS).map(([k, v]) => [k, { label: t(v.label), tone: v.tone }]));
+  const badges = Object.fromEntries(Object.entries(REQ_STATUS).map(([k, v]) => [k, direct && ["submitted", "reviewed", "approved"].includes(k) ? { label: t("جاهز للصرف"), tone: REQ_STATUS.approved.tone } : { label: t(v.label), tone: v.tone }]));
 
   return (
     <div>
@@ -65,14 +65,20 @@ export default async function RequestsPage({ searchParams }: PageProps<"/finance
         module="finance"
         icon="send"
         title={t("طلبات الصرف")}
-        subtitle={t("تقديم الطلب ← مراجعة المالية ← الاعتماد ← سند الصرف ← الترحيل المحاسبي")}
+        subtitle={direct ? t("افتح الطلب واصرفه على طول، من غير خطوة اعتماد") : t("تقديم الطلب ← مراجعة المالية ← الاعتماد ← سند الصرف ← الترحيل المحاسبي")}
         actions={ctx.has("pr.create") && <ButtonLink href="/finance/requests/new" icon="plus">{t("طلب صرف جديد")}</ButtonLink>}
       />
       <Flash ok={sp1(sp, "ok") || undefined} error={sp1(sp, "error") || undefined} />
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Kpi module="finance" icon="clock" label={t("بانتظار المراجعة")} value={count((r) => r.status === "submitted")} />
-        <Kpi module="finance" icon="ok" label={t("بانتظار الاعتماد")} value={count((r) => r.status === "reviewed")} />
-        <Kpi module="finance" icon="wallet" label={t("معتمدة بانتظار الصرف")} value={money(sum((r) => r.status === "approved"))} />
+        {direct ? (
+          <Kpi module="finance" icon="wallet" label={t("جاهزة للصرف")} value={money(sum((r) => ["submitted", "reviewed", "approved"].includes(r.status)))} />
+        ) : (
+          <>
+            <Kpi module="finance" icon="clock" label={t("بانتظار المراجعة")} value={count((r) => r.status === "submitted")} />
+            <Kpi module="finance" icon="ok" label={t("بانتظار الاعتماد")} value={count((r) => r.status === "reviewed")} />
+            <Kpi module="finance" icon="wallet" label={t("معتمدة بانتظار الصرف")} value={money(sum((r) => r.status === "approved"))} />
+          </>
+        )}
         <Kpi module="finance" icon="post" label={t("مصروفة")} value={money(sum((r) => r.status === "paid"))} />
       </div>
       <div className="mb-5 flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">

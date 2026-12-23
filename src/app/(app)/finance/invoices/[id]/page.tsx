@@ -4,7 +4,8 @@ import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { STATUS_BADGES, accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
 import { DIRECTIONS, NOTE_KINDS, proofLabels, scanLabels, payments, settlement, type Allocation, type InvoiceLine, type NoteRow } from "@/lib/invoices";
-import { PAY_METHODS } from "@/lib/spend";
+import { PaySource } from "@/components/PaySource";
+import { PAY_METHODS, paysDirectly } from "@/lib/spend";
 import { signedUrls } from "@/lib/storage";
 import { Badge, ButtonLink, Card, Field, Flash, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { BrandMark } from "@/components/BrandMark";
@@ -51,7 +52,7 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
   const [y, m] = v.period.split("-").map(Number);
   const periodName = new Date(y, m - 1, 1).toLocaleDateString(locale, { month: "long", year: "numeric" });
   const posted = entry?.status === "posted";
-  const canSettle = posted && !cancelled && left > 0 && (sales ? ctx.has("voucher.issue") : ctx.profile.role === "gm");
+  const canSettle = posted && !cancelled && left > 0 && (sales ? ctx.has("voucher.issue") : paysDirectly(ctx));
   const waiting = !cancelled && ["submitted", "approved"].includes(entry?.status ?? "");
   const canApprove = ctx.profile.role === "gm" || ctx.has("je.approve");
   const canCancel = ctx.has("voucher.cancel");
@@ -221,7 +222,11 @@ export default async function InvoicePage({ params, searchParams }: PageProps<"/
                   <select name="method" className={inputCls}>{Object.entries(PAY_METHODS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
                 </Field>
                 <Field label={(sales ? t("إلى حساب") : t("من حساب")) + " *"}>
-                  <select name="cash_account_id" required className={inputCls}>{cash.map((a) => <option key={a.id} value={a.id}>{accLabel(a, lang)}</option>)}</select>
+                  {sales ? (
+                    <select name="cash_account_id" required className={inputCls}>{cash.map((a) => <option key={a.id} value={a.id}>{accLabel(a, lang)}</option>)}</select>
+                  ) : (
+                    <PaySource name="cash_account_id" accounts={cash} />
+                  )}
                 </Field>
                 <Field label={t("رقم الشيك أو التحويل")}><input name="reference" className={inputCls} /></Field>
                 {ctx.can("finance", "create") && <div className="col-span-2 md:col-span-3"><ScanUpload small labels={proofLabels(t)} /></div>}

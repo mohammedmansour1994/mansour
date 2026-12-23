@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { accLabel, loadGl, todayIso } from "@/lib/gl";
-import { PAY_METHODS } from "@/lib/spend";
+import { PaySource } from "@/components/PaySource";
+import { PAY_METHODS, paysDirectly } from "@/lib/spend";
 import { proofLabels, type OpenInvoice } from "@/lib/invoices";
 import { settleInvoice } from "@/app/(app)/finance/invoices/actions";
 import { Field, btnCls, inputCls } from "./ui";
@@ -18,7 +19,7 @@ export async function OpenInvoices({ rows, sales, names }: { rows: OpenInvoice[]
   if (!rows.length)
     return <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{sales ? t("لا توجد فواتير بانتظار التحصيل.") : t("لا توجد فواتير بانتظار الدفع.")}</p>;
   const cash = (await loadGl(await createClient())).postable.filter((a) => a.is_cash);
-  const canSettle = sales ? ctx.has("voucher.issue") : ctx.profile.role === "gm";
+  const canSettle = sales ? ctx.has("voucher.issue") : paysDirectly(ctx);
   const today = todayIso();
   return (
     <ul className="grid gap-3">
@@ -44,7 +45,11 @@ export async function OpenInvoices({ rows, sales, names }: { rows: OpenInvoice[]
                 <input type="hidden" name="voucher_date" value={today} />
                 <Field label={t("المبلغ (د.ك)")}><input name="amount" required inputMode="decimal" defaultValue={Number(i.left_amount)} className={`${inputCls} num font-semibold`} /></Field>
                 <Field label={sales ? t("إلى حساب") : t("من حساب")}>
-                  <select name="cash_account_id" required className={inputCls}>{cash.map((a) => <option key={a.id} value={a.id}>{accLabel(a, lang)}</option>)}</select>
+                  {sales ? (
+                    <select name="cash_account_id" required className={inputCls}>{cash.map((a) => <option key={a.id} value={a.id}>{accLabel(a, lang)}</option>)}</select>
+                  ) : (
+                    <PaySource name="cash_account_id" accounts={cash} />
+                  )}
                 </Field>
                 <Field label={t("طريقة الدفع")}>
                   <select name="method" className={inputCls}>{Object.entries(PAY_METHODS).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>

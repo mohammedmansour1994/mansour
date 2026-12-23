@@ -1,3 +1,4 @@
+import { paysDirectly } from "@/lib/spend";
 import { getCtx } from "@/lib/auth";
 import { getI18n, getTheme } from "@/lib/i18n";
 import { unreadCount } from "@/lib/unread";
@@ -50,7 +51,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     ...when(anyPr, [{ href: "/finance/requests", label: t("المشتريات"), icon: "cart", match: ["/finance/requests/new"] }]),
     ...when(ctx.can("operations", "view"), [{ href: "/operations/daily", label: t("المبيعات والتوزيع"), icon: "truck", match: ["/operations", "/groups"] }]),
     ...when(reports, [{ href: "/finance/reports", label: t("التقارير والتحليلات"), icon: "reports", match: ["/finance/reports"] }]),
-    ...when(anyPr, [{ href: `/finance/requests?tab=${ctx.has("pr.review") && ctx.profile.role !== "gm" ? "review" : ctx.has("pr.approve") ? "approve" : ctx.has("voucher.issue") ? "pay" : "all"}`, label: t("الموافقات"), icon: "approve", badge: pending, match: ["/finance/requests"] }]),
+    ...when(anyPr, [{ href: `/finance/requests?tab=${paysDirectly(ctx) ? "pay" : ctx.has("pr.review") ? "review" : ctx.has("pr.approve") ? "approve" : ctx.has("voucher.issue") ? "pay" : "all"}`, label: t("الموافقات"), icon: "approve", badge: pending, match: ["/finance/requests"] }]),
     { href: "/settings", label: t("الإعدادات"), icon: "settings", match: ["/settings", "/users", "/companies", "/import", "/notifications", "/search"] },
   ];
 

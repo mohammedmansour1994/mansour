@@ -1,3 +1,4 @@
+import { cardLabel, getCards } from "@/lib/cards";
 import { peopleNames } from "@/lib/people";
 import Link from "next/link";
 import { RecordElsewhere } from "@/components/RecordElsewhere";
@@ -5,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { accLabel, loadGl, sp1 } from "@/lib/gl";
-import { PAY_METHODS } from "@/lib/spend";
+import { METHOD_LABELS } from "@/lib/spend";
 import { Badge, Card, Flash, btnDangerCls, inputCls } from "@/components/ui";
 import { Attachments } from "@/components/Attachments";
 import { PrintButton } from "@/components/PrintButton";
@@ -20,7 +21,9 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
   const { data: v } = await supabase.from("vouchers").select("*").eq("id", id).maybeSingle();
   if (!v) return <RecordElsewhere table="vouchers" id={id} back={`/finance/vouchers/${id}`} />;
-  const [gl, { data: req }, { data: entry }, { data: inv }] = await Promise.all([
+  const [cards, { data: paidBy }, gl, { data: req }, { data: entry }, { data: inv }] = await Promise.all([
+    getCards(),
+    v.method === "card" && v.entry_id ? supabase.from("journal_lines").select("card_id").eq("entry_id", v.entry_id).not("card_id", "is", null).limit(1) : Promise.resolve({ data: null }),
     loadGl(supabase),
     v.request_id ? supabase.from("payment_requests").select("id, req_no, requested_by, reviewed_by, approved_by, final_approved_by, submitted_at, reviewed_at, approved_at, final_approved_at").eq("id", v.request_id).maybeSingle() : Promise.resolve({ data: null }),
     v.entry_id ? supabase.from("journal_entries").select("id, entry_no").eq("id", v.entry_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -31,6 +34,7 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
   const who = (u: string | null | undefined) => (u && names.get(u)) || "";
   const dt = (s: string | null | undefined) => (s ? new Date(s).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" }) : "");
   const company = ctx.companies.find((c) => c.id === v.company_id);
+  const card = cards.find((c) => c.id === paidBy?.[0]?.card_id);
   const pay = v.type === "payment";
   const cancelled = v.status === "cancelled";
   const signatures = pay && !req
@@ -97,8 +101,8 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
         <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
           {[
             [t("وذلك عن"), v.description],
-            [t("طريقة الدفع"), t(PAY_METHODS[v.method] ?? v.method) + (v.reference ? ` · ${v.reference}` : "")],
-            [pay ? t("من حساب") : t("إلى حساب"), `${gl.byId.get(v.cash_account_id)?.code} · ${accLabel(gl.byId.get(v.cash_account_id), lang)}`],
+            [t("طريقة الدفع"), t(METHOD_LABELS[v.method] ?? v.method) + (v.reference ? ` · ${v.reference}` : "")],
+            card ? [t("من بطاقة"), cardLabel(card)] : [pay ? t("من حساب") : t("إلى حساب"), `${gl.byId.get(v.cash_account_id)?.code} · ${accLabel(gl.byId.get(v.cash_account_id), lang)}`],
             [t("الحساب المقابل"), `${gl.byId.get(v.counter_account_id)?.code} · ${accLabel(gl.byId.get(v.counter_account_id), lang)}`],
             ...(req ? [[t("طلب الصرف"), req.req_no]] : []),
             ...(inv ? [[t("الفاتورة"), inv.reference || inv.serial]] : []),

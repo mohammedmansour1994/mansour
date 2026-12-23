@@ -4,16 +4,21 @@ import { getI18n } from "@/lib/i18n";
 import { SYSTEM_ACCOUNTS, TYPE_LABELS, accLabel, accountTotals, loadGl, rolledBalance, sp1, todayIso, type GlAccount } from "@/lib/gl";
 import { Badge, Card, Field, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { SubmitButton } from "@/components/SubmitButton";
-import { addAccount, addSimpleAccount, deleteAccount, renameAccount, toggleAccount } from "../actions";
+import { getCards } from "@/lib/cards";
+import { addAccount, addCard, addSimpleAccount, deleteAccount, renameAccount, toggleAccount, toggleCard } from "../actions";
 
 export default async function AccountsPage({ searchParams }: PageProps<"/finance/accounts">) {
   const ctx = await requirePerm("finance", "view");
   const sp = await searchParams;
   const { t, lang, money } = await getI18n();
   const supabase = await createClient();
-  const [gl, totals] = await Promise.all([loadGl(supabase), accountTotals(supabase, null, null, todayIso())]);
+  const [gl, totals, cards] = await Promise.all([loadGl(supabase), accountTotals(supabase, null, null, todayIso()), getCards()]);
   const roots = gl.all.filter((a) => !a.parent_id).sort((a, b) => a.sort - b.sort);
   const canEdit = ctx.can("finance", "edit");
+  // a card can be held by an employee of any company
+  const { data: people } = canEdit
+    ? await (await createClient({ allCompanies: true })).from("employees").select("id, full_name_ar, full_name_en").neq("status", "terminated").order("full_name_ar").limit(5000)
+    : { data: null };
   const banks = gl.all.filter((a) => a.is_cash);
   const groups = gl.all.filter((a) => !a.is_postable && a.code.length === 4 && a.type === "expense");
 
@@ -106,6 +111,50 @@ export default async function AccountsPage({ searchParams }: PageProps<"/finance
             </li>
           ))}
         </ul>
+      </Card>
+
+      <Card title={t("بطاقات الدفع")} subtitle={t("تظهر في خانة «صُرف من» مع البنوك. نحفظ آخر 4 أرقام فقط")}>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {cards.map((c) => (
+            <li key={c.id} className={`flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4 ${c.is_active ? "" : "opacity-50"}`}>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-slate-900"><bdi>{c.name}</bdi></div>
+                <div className="num text-sm text-slate-600" dir="ltr">{c.bank} •••• {c.last4}</div>
+                {c.funded_from && <div className="truncate text-xs text-slate-500">{t("تُشحن من")} <bdi>{accLabel(gl.byId.get(c.funded_from), lang)}</bdi></div>}
+              </div>
+              {canEdit && (
+                <form action={toggleCard}>
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="active" value={c.is_active ? "0" : "1"} />
+                  <button className={btnSecondaryCls}>{c.is_active ? t("إيقاف") : t("تفعيل")}</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        {canEdit && (
+          <details className="mt-4">
+            <summary className={`${btnSecondaryCls} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>{t("إضافة بطاقة")}</summary>
+            <form action={addCard} className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
+              <Field label={t("الاسم على البطاقة") + " *"}><input name="name" required className={inputCls} /></Field>
+              <Field label={t("آخر 4 أرقام") + " *"}><input name="last4" required dir="ltr" inputMode="numeric" maxLength={4} className={`${inputCls} num`} /></Field>
+              <Field label={t("البنك")}><input name="bank" dir="ltr" placeholder="CBK" className={inputCls} /></Field>
+              <Field label={t("الموظف حامل البطاقة")}>
+                <select name="employee_id" className={inputCls}>
+                  <option value="">—</option>
+                  {(people ?? []).map((e) => <option key={e.id} value={e.id}>{lang === "en" ? e.full_name_en || e.full_name_ar : e.full_name_ar}</option>)}
+                </select>
+              </Field>
+              <Field label={t("تُشحن من")}>
+                <select name="funded_from" className={inputCls}>
+                  <option value="">—</option>
+                  {banks.filter((a) => a.is_postable && a.is_active).map((a) => <option key={a.id} value={a.id}>{accLabel(a, lang)}</option>)}
+                </select>
+              </Field>
+              <SubmitButton className={`${btnCls} h-11 justify-center`}>{t("إضافة بطاقة")}</SubmitButton>
+            </form>
+          </details>
+        )}
       </Card>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">

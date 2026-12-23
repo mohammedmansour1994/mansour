@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
-import { PAY_METHODS, PAYEE_TYPES, PRIORITY, REQ_EVENTS, REQ_STATUS, REQ_STEPS } from "@/lib/spend";
-import { finOptions } from "@/lib/fin-options";
+import { PAY_METHODS, PAYEE_TYPES, PRIORITY, REQ_EVENTS, REQ_STATUS, REQ_STEPS, paysDirectly } from "@/lib/spend";
+import { PaySource } from "@/components/PaySource";
 import { Badge, Card, Dl, Field, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { Attachments } from "@/components/Attachments";
@@ -53,43 +53,40 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
   const names = await peopleNames(supabase, actorIds);
   const who = (u: string | null) => (u && names.get(u)) || "—";
   const dt = (s: string) => new Date(s).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
-  const st = REQ_STATUS[r.status];
+  const direct = paysDirectly(ctx);
+  // for whoever pays directly there is nothing between the request and the payment
+  const ready = direct && ["submitted", "reviewed", "approved"].includes(r.status);
+  const st = ready ? { ...REQ_STATUS.approved, label: "جاهز للصرف", step: 1 } : REQ_STATUS[r.status];
+  const steps = direct ? [REQ_STEPS[0], REQ_STEPS[3], REQ_STEPS[4]] : REQ_STEPS;
   const emp = r.employees as { full_name_ar: string; full_name_en: string | null; employee_no: string | null } | null;
   const payee = emp ? (lang === "en" ? emp.full_name_en || emp.full_name_ar : emp.full_name_ar) : (r.parties as { name: string } | null)?.name ?? r.payee_name ?? "—";
   const cc = r.cost_centers as { code: string; name_ar: string; name_en: string | null } | null;
   const company = ctx.companies.find((c) => c.id === r.company_id);
 
-  // the general manager approves any request in one step, their own included
-  const gm = ctx.profile.role === "gm";
-  const gmApproves = gm && ["submitted", "reviewed"].includes(r.status);
-  const canReview = !gm && r.status === "submitted" && !mine && ctx.has("pr.review");
+  // whoever pays directly needs no review or approval: paying the request settles it
+  const canReview = !direct && r.status === "submitted" && !mine && ctx.has("pr.review");
   const canApprove =
-    !gm && r.status === "reviewed" && !mine && r.reviewed_by !== me &&
+    !direct && r.status === "reviewed" && !mine && r.reviewed_by !== me &&
     r.approvals_done === 0 && ctx.has("pr.approve");
-  const canPay = r.status === "approved" && (gm || !mine) && ctx.has("voucher.issue");
+  const canPay = direct ? ready : r.status === "approved" && !mine && ctx.has("voucher.issue");
   const step = st.step;
 
   // sending back goes through the step the request is at
   const back = r.status === "submitted" ? "review_" : "";
-  const decision = (prefix: "" | "review_" | "gm_", title: string, canSendBack = true) => (
+  const decision = (prefix: "" | "review_", title: string, canApproveHere = true) => (
     <Card title={title}>
       <form action={requestAction} className="space-y-3">
         <input type="hidden" name="id" value={r.id} />
-        <textarea name="comment" rows={2} placeholder={canSendBack ? t("ملاحظة (مطلوبة عند الإرجاع أو الرفض)") : t("ملاحظة (اختياري)")} className={`${inputCls} h-auto py-2.5`} />
+        <textarea name="comment" rows={2} placeholder={t("ملاحظة (مطلوبة عند الإرجاع أو الرفض)")} className={`${inputCls} h-auto py-2.5`} />
         <div className="flex flex-wrap gap-2">
-          <button name="action" value={`${prefix}approve`} className={btnCls}><Icon name="ok" className="h-4 w-4" /> {prefix === "review_" ? t("موافقة وإحالة للاعتماد") : t("اعتماد")}</button>
-          {canSendBack && (
-            <>
-              <button name="action" value={`${back}return`} className={btnSecondaryCls}><Icon name="undo" className="h-4 w-4" /> {t("إعادة للتعديل")}</button>
-              <button name="action" value={`${back}reject`} className={btnDangerCls}><Icon name="bad" className="h-4 w-4" /> {t("رفض")}</button>
-            </>
-          )}
+          {canApproveHere && <button name="action" value={`${prefix}approve`} className={btnCls}><Icon name="ok" className="h-4 w-4" /> {prefix === "review_" ? t("موافقة وإحالة للاعتماد") : t("اعتماد")}</button>}
+          <button name="action" value={`${back}return`} className={btnSecondaryCls}><Icon name="undo" className="h-4 w-4" /> {t("إعادة للتعديل")}</button>
+          <button name="action" value={`${back}reject`} className={btnDangerCls}><Icon name="bad" className="h-4 w-4" /> {t("رفض")}</button>
         </div>
       </form>
     </Card>
   );
 
-  const o = canPay ? await finOptions(lang) : null;
 
   return (
     <div>
@@ -105,7 +102,7 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
       {/* stepper */}
       <div className="card rise mb-6 overflow-x-auto p-5">
         <ol className="flex min-w-[560px] items-center">
-          {REQ_STEPS.map((s, i) => {
+          {steps.map((s, i) => {
             const done = step > i || (r.status === "paid" && i <= 4);
             const cur = step === i && !["rejected", "cancelled", "paid"].includes(r.status);
             return (
@@ -114,7 +111,7 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
                   {done ? <Icon name="ok" className="h-4 w-4" /> : i + 1}
                 </span>
                 <span className={`whitespace-nowrap text-sm ${done || cur ? "font-semibold text-slate-800" : "text-slate-400"}`}>{t(s)}</span>
-                {i < REQ_STEPS.length - 1 && <span className={`mx-2 h-0.5 flex-1 rounded ${done ? "bg-brand" : "bg-slate-200"}`} />}
+                {i < steps.length - 1 && <span className={`mx-2 h-0.5 flex-1 rounded ${done ? "bg-brand" : "bg-slate-200"}`} />}
               </li>
             );
           })}
@@ -197,17 +194,14 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
               <button name="action" value="cancel" className={btnDangerCls}>{t("سحب الطلب وإلغاؤه")}</button>
             </form>
           )}
-          {gmApproves && decision("gm_", t("اعتماد الطلب"), !mine)}
           {canReview && decision("review_", t("مراجعة الإدارة المالية"))}
           {canApprove && decision("", t("اعتماد الطلب"))}
-          {canPay && o && (
+          {canPay && (
             <Card title={t("إصدار سند الصرف")} subtitle={t("يُنشأ القيد المحاسبي ويُرحَّل تلقائياً عند إصدار السند")}>
               <form action={issuePaymentVoucher} className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <input type="hidden" name="request_id" value={r.id} />
                 <Field label={t("يُصرف من") + " *"}>
-                  <select name="cash_account_id" required className={inputCls}>
-                    {o.cash.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                  </select>
+                  <PaySource name="cash_account_id" accounts={gl.postable.filter((a) => a.is_cash)} />
                 </Field>
                 <Field label={t("طريقة الدفع")}>
                   <select name="method" className={inputCls}>
@@ -226,6 +220,7 @@ export default async function RequestDetail({ params, searchParams }: PageProps<
               </form>
             </Card>
           )}
+          {direct && !mine && ["submitted", "reviewed"].includes(r.status) && decision("", t("إرجاع الطلب أو رفضه"), false)}
         </div>
 
         <Card title={t("سجل الطلب والتدقيق")}>

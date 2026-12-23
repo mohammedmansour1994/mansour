@@ -1,3 +1,4 @@
+import { PaySource } from "@/components/PaySource";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
@@ -23,7 +24,7 @@ export default async function QuickEntryPage({ searchParams }: PageProps<"/finan
 
   const main = gl.postable.filter((a) => a.type === kind);
   const counters = gl.postable.filter((a) => a.type === "asset" || a.type === "liability");
-  const defaultCounter = gl.byCode.get(kind === "revenue" ? "1131" : "1110")?.id;
+  const cash = counters.filter((a) => a.is_cash);
   const opt = (a: (typeof gl.all)[number]) => `${a.code} · ${accLabel(a, lang)}`;
   const tab = (k: string, label: string, icon: string) => (
     <a
@@ -42,7 +43,7 @@ export default async function QuickEntryPage({ searchParams }: PageProps<"/finan
         module="finance"
         icon="receipt"
         title={t("تسجيل مصروف / إيراد")}
-        subtitle={t("يُنشئ النظام القيد المحاسبي تلقائياً ويرسله للاعتماد")}
+        subtitle={t("ينزل في الحسابات على طول، من غير اعتماد")}
       />
       <Flash error={sp1(sp, "error") || undefined} />
       <div className="mb-5 flex gap-1 rounded-2xl bg-slate-100 p-1">
@@ -76,11 +77,15 @@ export default async function QuickEntryPage({ searchParams }: PageProps<"/finan
               <input name="amount" required inputMode="decimal" placeholder="0.000" className={`${inputCls} num text-lg font-semibold`} />
             </Field>
             <Field label={(kind === "expense" ? t("دُفع من") : t("استُلم في / مستحق على")) + " *"}>
-              <select name="counter_account_id" required className={inputCls} defaultValue={defaultCounter}>
-                {counters.map((a) => (
-                  <option key={a.id} value={a.id}>{opt(a)}</option>
-                ))}
-              </select>
+              {kind === "expense" ? (
+                <PaySource name="counter_account_id" accounts={cash} others={counters.filter((a) => !a.is_cash)} />
+              ) : (
+                <select name="counter_account_id" required className={inputCls} defaultValue={gl.byCode.get("1131")?.id}>
+                  {counters.map((a) => (
+                    <option key={a.id} value={a.id}>{opt(a)}</option>
+                  ))}
+                </select>
+              )}
             </Field>
             <Field label={t("رقم المرجع / الفاتورة")}>
               <input name="reference" className={inputCls} />
@@ -142,7 +147,7 @@ export default async function QuickEntryPage({ searchParams }: PageProps<"/finan
         </Card>
 
         <div className="flex justify-end">
-          <SubmitButton className={btnCls}>{t("حفظ وإرسال للاعتماد")}</SubmitButton>
+          <SubmitButton className={btnCls}>{t("حفظ وتسجيل")}</SubmitButton>
         </div>
       </form>
     </div>

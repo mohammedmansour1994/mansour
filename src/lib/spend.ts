@@ -1,5 +1,6 @@
 // Labels for the spend cycle (requests, vouchers, parties). Arabic text is the i18n key.
 import type { Tone } from "@/components/ui";
+import type { Ctx } from "@/lib/auth";
 
 export const REQ_STATUS: Record<string, { label: string; tone: Tone; step: number }> = {
   draft: { label: "مسودة", tone: "slate", step: 0 },
@@ -34,6 +35,12 @@ export const PAY_METHODS: Record<string, string> = {
   knet: "كي نت",
   other: "أخرى",
 };
+
+/** `card` is set by the system when the money comes from a payment card, so it is not offered as a choice. */
+export const METHOD_LABELS: Record<string, string> = { ...PAY_METHODS, card: "بطاقة" };
+
+/** Pays without a request or an approval; the database checks the same rule (pays_directly). */
+export const paysDirectly = (ctx: Ctx) => ctx.has("voucher.issue") && ctx.can("finance", "create");
 
 export const PAYEE_TYPES: Record<string, string> = {
   employee: "موظف / سائق",
