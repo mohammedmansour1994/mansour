@@ -75,6 +75,21 @@ export function naturalBalance(type: AccType, debit: number, credit: number) {
   return type === "asset" || type === "expense" ? debit - credit : credit - debit;
 }
 
+/** Every row of a report function: the API returns at most 1000 per call. */
+export async function rpcAll<R>(supabase: SupabaseClient, fn: string, args: Record<string, unknown>, order: string[] = [], max = 10000): Promise<R[]> {
+  const PAGE = 1000;
+  const out: R[] = [];
+  for (let at = 0; at < max; at += PAGE) {
+    let q = supabase.rpc(fn, args);
+    for (const c of order) q = q.order(c);
+    const { data, error } = await q.range(at, at + PAGE - 1);
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as R[]));
+    if ((data ?? []).length < PAGE) break;
+  }
+  return out;
+}
+
 export type Totals = Map<string, { debit: number; credit: number }>;
 
 export async function accountTotals(

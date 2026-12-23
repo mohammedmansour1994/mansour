@@ -154,6 +154,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             { href: "/finance", label: t("لوحة المالية"), icon: "finance" },
             { href: "/finance/expense", label: t("تسجيل مصروف / إيراد"), icon: "money" },
             { href: "/finance/journal", label: t("القيود اليومية"), icon: "journal" },
+            { href: "/finance/reconcile", label: t("التسوية البنكية"), icon: "bank", keywords: "كشف حساب البنك مطابقة" },
             { href: "/finance/accounts", label: t("دليل الحسابات والبنوك"), icon: "accounts" },
             { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },
             { href: "/finance/budget/analysis", label: t("الموازنة المتوقعة والانحراف"), icon: "costcenter" },
