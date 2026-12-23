@@ -1344,4 +1344,6 @@ export const EN: Record<string, string> = {
   "آجل، تُدفع لاحقاً": "On credit, pay later",
   "ادفع الآن": "Pay now",
   "استلمت المبلغ": "Money received",
+  "طلبات صرف بانتظار اعتمادك": "Payment requests waiting for your approval",
+  "عرض واعتماد": "Review and approve",
 };

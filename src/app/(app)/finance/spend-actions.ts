@@ -98,6 +98,7 @@ export async function requestAction(fd: FormData) {
   const path = `/finance/requests/${id}`;
   let error: { message: string } | null = null;
   if (action === "submit") ({ error } = await supabase.rpc("pr_submit", { p_req: id }));
+  else if (action === "gm_approve") ({ error } = await supabase.rpc("pr_gm_approve", { p_req: id, p_comment: comment }));
   else if (action.startsWith("review_"))
     ({ error } = await supabase.rpc("pr_review", { p_req: id, p_decision: action.slice(7), p_comment: comment }));
   else if (["approve", "return", "reject"].includes(action))

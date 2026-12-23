@@ -14,6 +14,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/finance
   const { t, lang, money } = await getI18n();
   const supabase = await createClient();
   const me = ctx.profile.id;
+  const gm = ctx.profile.role === "gm"; // approves in one step, own requests included
   const seesAll = ctx.has("pr.view_all") || ctx.has("pr.review") || ctx.has("pr.approve") || ctx.has("voucher.issue");
   if (!seesAll && !ctx.has("pr.create")) return <Flash error={t("لا تملك صلاحية لفتح تلك الصفحة.")} />;
 
@@ -28,14 +29,14 @@ export default async function RequestsPage({ searchParams }: PageProps<"/finance
 
   const tabs = [
     { key: "mine", label: t("طلباتي"), show: ctx.has("pr.create"), filter: (r: (typeof all)[number]) => r.requested_by === me },
-    { key: "review", label: t("بانتظار مراجعتي"), show: ctx.has("pr.review"), filter: (r: (typeof all)[number]) => r.status === "submitted" && r.requested_by !== me },
+    { key: "review", label: t("بانتظار مراجعتي"), show: !gm && ctx.has("pr.review"), filter: (r: (typeof all)[number]) => r.status === "submitted" && r.requested_by !== me },
     {
       key: "approve",
       label: t("بانتظار اعتمادي"),
       show: ctx.has("pr.approve"),
-      filter: (r: (typeof all)[number]) => r.status === "reviewed" && r.requested_by !== me && (r.approvals_done === 0 || ctx.profile.role === "gm"),
+      filter: (r: (typeof all)[number]) => (gm ? ["submitted", "reviewed"].includes(r.status) : r.status === "reviewed" && r.requested_by !== me && r.approvals_done === 0),
     },
-    { key: "pay", label: t("جاهزة للصرف"), show: ctx.has("voucher.issue"), filter: (r: (typeof all)[number]) => r.status === "approved" && r.requested_by !== me },
+    { key: "pay", label: t("جاهزة للصرف"), show: ctx.has("voucher.issue"), filter: (r: (typeof all)[number]) => r.status === "approved" && (gm || r.requested_by !== me) },
     { key: "all", label: t("كل الطلبات"), show: seesAll, filter: () => true },
   ].filter((x) => x.show);
   const tab = tabs.find((x) => x.key === sp1(sp, "tab")) ?? tabs[0];

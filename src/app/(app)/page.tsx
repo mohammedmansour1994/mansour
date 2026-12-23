@@ -38,7 +38,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/">) {
         .from("payment_requests")
         .select("id, req_no, amount, description, status, requested_by, created_at")
         .in("status", wantStatus)
-        .neq("requested_by", ctx.profile.id)
+        // everyone but the general manager needs someone else for their own request
+        .or(ctx.profile.role === "gm" ? "id.not.is.null" : `requested_by.neq.${ctx.profile.id}`)
         .order("created_at", { ascending: false })
         .limit(5)
     : null;

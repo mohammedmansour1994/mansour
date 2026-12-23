@@ -28,7 +28,11 @@ export default async function VouchersPage({ searchParams }: PageProps<"/finance
     .limit(10000);
   if (company) q = q.eq("company_id", company);
   if (type) q = q.eq("type", type);
-  const { data } = await q;
+  const gm = ctx.profile.role === "gm";
+  const [{ data }, { count: waiting }] = await Promise.all([
+    q,
+    gm ? supabase.from("payment_requests").select("id", { count: "exact", head: true }).in("status", ["submitted", "reviewed"]) : Promise.resolve({ count: 0 }),
+  ]);
   const rows = (data ?? []).map((v) => ({
     id: v.id,
     no: v.voucher_no,
@@ -63,6 +67,12 @@ export default async function VouchersPage({ searchParams }: PageProps<"/finance
         }
       />
       <Flash ok={sp1(sp, "ok") || undefined} error={sp1(sp, "error") || undefined} />
+      {!!waiting && (
+        <Link href="/finance/requests?tab=approve" className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+          <span>{t("طلبات صرف بانتظار اعتمادك")}: <span className="num">{waiting}</span></span>
+          <span className="text-brand">{t("عرض واعتماد")}</span>
+        </Link>
+      )}
       <div className="mb-5 flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1">
         {[["", t("الكل")], ["payment", t("سندات الصرف")], ["receipt", t("سندات القبض")]].map(([k, l]) => (
           <Link key={k} href={qs(k)} className={`flex-1 rounded-xl px-4 py-2.5 text-center text-sm font-semibold ${type === k ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}>
