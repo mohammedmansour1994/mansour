@@ -68,6 +68,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
             ...when(hrView, [
               { href: "/employees?view=leave", label: t("الإجازات"), icon: "calendar", keywords: "إجازة رصيد" },
               { href: "/payroll", label: t("الرواتب الشهرية"), icon: "wallet", keywords: "راتب معاشات" },
+              { href: "/payroll/policy", label: t("سياسة الرواتب"), icon: "budget", keywords: "طريقة حساب راتب السائق تارجت سعر الطلب ستاك دبل أوردر" },
             ]),
           ],
         },

@@ -14,6 +14,7 @@ import { Icon } from "@/components/Icon";
 import { signedUrls } from "@/lib/storage";
 import { getT } from "@/lib/i18n";
 import { employeeStatement } from "@/lib/statement";
+import { DriverPolicy } from "@/components/DriverPolicy";
 import { StatementNotes, StatementTable, StatementTotals } from "@/components/EmployeeStatement";
 
 const EXPIRIES: [string, string][] = [
@@ -134,6 +135,8 @@ export default async function EmployeePage({ params, searchParams }: PageProps<"
           </Card>
         </section>
       )}
+
+      {emp.job_type === "driver" && <DriverPolicy supabase={supabase} emp={emp} canCreate={ctx.can("hr", "create")} canEdit={canEdit} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title={t("التشغيل")}>
