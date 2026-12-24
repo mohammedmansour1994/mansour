@@ -7,8 +7,9 @@ import { getI18n } from "@/lib/i18n";
 import { SOURCE_LABELS, STATUS_BADGES, accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
 import { cardLabel, getCards } from "@/lib/cards";
 import { signedUrls } from "@/lib/storage";
-import { Badge, Card, Dl, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { Badge, ButtonLink, Card, Dl, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
 import { Icon } from "@/components/Icon";
+import { canEditEntry, canEditVoucher } from "@/lib/entry-edit";
 import { entryAction } from "../../actions";
 import { Attachments } from "@/components/Attachments";
 
@@ -17,6 +18,7 @@ const DECISION: Record<string, { label: string; icon: string; color: string }> =
   approved: { label: "اعتُمد", icon: "ok", color: "bg-sky-600" },
   rejected: { label: "رُفض", icon: "bad", color: "bg-rose-600" },
   posted: { label: "رُحِّل إلى الأستاذ العام", icon: "post", color: "bg-emerald-600" },
+  edited: { label: "عُدّل", icon: "journal", color: "bg-amber-500" },
   reversed: { label: "عُكس", icon: "undo", color: "bg-violet-600" },
 };
 
@@ -40,7 +42,8 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
     supabase.from("journal_approvals").select("*").eq("entry_id", id).order("at"),
   ]);
   // a voucher entry: link to the voucher and show its documents and the request's documents too
-  const { data: voucher } = await supabase.from("vouchers").select("id, voucher_no, request_id").or(`entry_id.eq.${id},cancel_entry_id.eq.${id}`).maybeSingle();
+  const { data: voucher } = await supabase.from("vouchers").select("id, voucher_no, request_id, status, type").or(`entry_id.eq.${id},cancel_entry_id.eq.${id}`).maybeSingle();
+  const { data: invoice } = voucher ? { data: null } : await supabase.from("invoices").select("id").eq("entry_id", id).eq("status", "active").maybeSingle();
   const actorIds = [...new Set([e.created_by, ...(hist ?? []).map((h) => h.actor)].filter(Boolean))];
   const names = await peopleNames(supabase, actorIds);
   const who = (uid: string | null) => (uid && names.get(uid)) || "—";
@@ -54,6 +57,11 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
   const finalLevel = e.approved_levels + 1 >= e.required_levels;
 
   const card = (cid: string | null) => { const c = cid && cards.find((x) => x.id === cid); return c ? `${t("بطاقة")} ${cardLabel(c)}` : null; };
+
+  // an entry that belongs to a document is corrected on the document
+  const editHref = voucher
+    ? canEditVoucher(ctx, voucher) && !e.reverses_entry_id ? `/finance/vouchers/${voucher.id}/edit` : null
+    : canEditEntry(ctx, e) ? `/finance/journal/${e.id}/edit` : invoice && ctx.can("finance", "edit") ? `/finance/invoices/${invoice.id}/edit` : null;
 
   const act = (action: string, label: string, cls: string, icon: string, extra?: React.ReactNode) => (
     <form action={entryAction} className="flex flex-wrap items-center gap-2">
@@ -77,9 +85,10 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
       />
       <Flash ok={sp.ok ? t("تم بنجاح") : undefined} error={sp1(sp, "error") || undefined} />
 
-      {canAct && e.status !== "reversed" && e.status !== "rejected" && (
+      {canAct && e.status !== "reversed" && (e.status !== "rejected" || editHref) && (
         <div className="card rise mb-6 flex flex-wrap items-center gap-3 p-4">
           <span className="text-sm font-semibold text-slate-600">{t("الإجراءات:")}</span>
+          {editHref && <ButtonLink href={editHref} variant="secondary" icon="journal">{t("تعديل")}</ButtonLink>}
           {e.status === "draft" && (
             <>
               {act("submit", t("ترحيل القيد"), btnCls, "post")}

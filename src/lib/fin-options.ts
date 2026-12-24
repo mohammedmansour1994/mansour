@@ -29,3 +29,10 @@ export async function finOptions(lang: Lang) {
     cash: gl.postable.filter((a) => a.is_cash).map(acc),
   };
 }
+
+/** Adds the values a saved record already uses when they are no longer offered (a former employee, a stopped party). */
+export const withCurrent = (opts: Opt[], used: (Opt | null | undefined)[]): Opt[] => {
+  const have = new Set(opts.map((o) => o.value));
+  const extra = new Map(used.filter((u): u is Opt => !!u?.value && !have.has(u.value)).map((u) => [u.value, u]));
+  return [...extra.values(), ...opts];
+};

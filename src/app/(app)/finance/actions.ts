@@ -349,3 +349,36 @@ export async function forecastBudget(fd: FormData) {
   revalidatePath("/finance/budget");
   back(path, rows.length ? "تم توليد الموازنة المتوقعة" : "لا توجد بنود تحتاج موازنة", "ok");
 }
+
+/** Correct an entry in place; the database checks it and writes who changed what. */
+export async function editEntry(fd: FormData) {
+  await requirePerm("finance", "create");
+  const supabase = await createClient();
+  const id = String(fd.get("id"));
+  const path = `/finance/journal/${id}/edit`;
+  type Row = { id?: string; account: string; side: "d" | "c"; amount: number; employee: string; party: string; cc: string; text: string };
+  let rows: Row[] = [];
+  try {
+    rows = JSON.parse(String(fd.get("lines")));
+  } catch {
+    back(path, "لم يتم الحفظ");
+  }
+  const cards = await getCards();
+  const { error } = await supabase.rpc("je_edit", {
+    p_entry: id,
+    p_date: s(fd, "entry_date"),
+    p_description: s(fd, "description"),
+    p_reference: s(fd, "reference"),
+    p_reason: s(fd, "reason"),
+    p_lines: rows.map((r) => {
+      const card = cards.find((c) => c.id === r.account);
+      return {
+        id: r.id ?? null, a: (card ? card.account_id : r.account) || null, k: card?.id ?? null, d: r.side === "d" ? r.amount : 0, c: r.side === "c" ? r.amount : 0,
+        t: r.text, e: (card ? card.employee_id : r.employee) || null, p: r.party || null, cc: r.cc || null,
+      };
+    }),
+  });
+  if (error) back(path, error.message);
+  revalidatePath("/finance", "layout");
+  redirect(`/finance/journal/${id}?ok=1`);
+}

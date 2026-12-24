@@ -216,6 +216,31 @@ export async function issueDirectPayment(fd: FormData) {
   redirect(`/finance/vouchers/${data}?ok=1`);
 }
 
+/** Correct a voucher and its entry together; the database checks it and writes who changed what. */
+export async function editVoucher(fd: FormData) {
+  await requireCap("voucher.cancel");
+  const supabase = await createClient();
+  const id = String(fd.get("id"));
+  const { error } = await supabase.rpc("voucher_edit", {
+    p_voucher: id,
+    p_date: s(fd, "voucher_date"),
+    p_amount: n(fd, "amount"),
+    p_method: s(fd, "method") ?? "cash",
+    p_cash_account: s(fd, "cash_account_id"),
+    p_counter_account: s(fd, "counter_account_id"),
+    p_employee: s(fd, "employee_id"),
+    p_party: s(fd, "party_id"),
+    p_payee: s(fd, "payee_name"),
+    p_description: s(fd, "description"),
+    p_reference: s(fd, "reference"),
+    p_cost_center: s(fd, "cost_center_id"),
+    p_reason: s(fd, "reason"),
+  });
+  if (error) back(`/finance/vouchers/${id}/edit`, error.message);
+  revalidatePath("/finance", "layout");
+  redirect(`/finance/vouchers/${id}?ok=1`);
+}
+
 export async function cancelVoucher(fd: FormData) {
   await requireCap("voucher.cancel");
   const supabase = await createClient();

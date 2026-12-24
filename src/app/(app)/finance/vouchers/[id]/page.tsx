@@ -7,10 +7,11 @@ import { getCtx } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { accLabel, loadGl, sp1 } from "@/lib/gl";
 import { METHOD_LABELS } from "@/lib/spend";
-import { Badge, Card, Flash, btnDangerCls, inputCls } from "@/components/ui";
+import { Badge, ButtonLink, Card, Flash, btnDangerCls, inputCls } from "@/components/ui";
 import { Attachments } from "@/components/Attachments";
 import { PrintButton } from "@/components/PrintButton";
 import { BrandMark } from "@/components/BrandMark";
+import { canEditVoucher } from "@/lib/entry-edit";
 import { cancelVoucher } from "../../spend-actions";
 
 export default async function VoucherPage({ params, searchParams }: PageProps<"/finance/vouchers/[id]">) {
@@ -61,7 +62,10 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
     <div className="mx-auto max-w-4xl">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href="/finance/vouchers" className="text-sm font-medium text-brand hover:underline">← {t("سندات الصرف والقبض")}</Link>
-        <PrintButton label={t("طباعة / PDF")} />
+        <div className="flex gap-2">
+          {canEditVoucher(ctx, v) && <ButtonLink href={`/finance/vouchers/${v.id}/edit`} variant="secondary" icon="journal">{t("تعديل")}</ButtonLink>}
+          <PrintButton label={t("طباعة / PDF")} />
+        </div>
       </div>
       <Flash ok={sp.ok ? t("تم بنجاح") : undefined} error={sp1(sp, "error") || undefined} />
 
@@ -145,7 +149,7 @@ export default async function VoucherPage({ params, searchParams }: PageProps<"/
           canAdd={ctx.has("voucher.issue")}
         />
         {!cancelled && ctx.has("voucher.cancel") && (
-          <Card title={t("إلغاء السند")} subtitle={t("لا يُحذف السند ولا يُعدَّل. يُلغى بقيد عكسي ويبقى ظاهراً في السجل.")}>
+          <Card title={t("إلغاء السند")} subtitle={t("لا يُحذف السند. يُلغى بقيد عكسي ويبقى ظاهراً في السجل.")}>
             <form action={cancelVoucher} className="flex flex-wrap gap-2">
               <input type="hidden" name="id" value={v.id} />
               <input name="reason" required placeholder={t("سبب الإلغاء")} className={`${inputCls} max-w-md flex-1`} />
