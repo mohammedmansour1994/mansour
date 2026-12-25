@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Avatar } from "./Avatar";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { EmptyBox } from "./Art3D";
 
@@ -37,6 +37,7 @@ export function DataTable({
   lang = "ar",
   currency = "د.ك",
   pageSize = 25,
+  tools,
 }: {
   columns: Column[];
   rows: Row[];
@@ -45,6 +46,8 @@ export function DataTable({
   lang?: "ar" | "en";
   currency?: string;
   pageSize?: number;
+  /** Buttons beside each row, right after the first column, and the form they open under it. */
+  tools?: { label: string; cell: (r: Row) => ReactNode; panel: (r: Row) => ReactNode };
 }) {
   const en = lang === "en";
   const L = en
@@ -200,8 +203,9 @@ export function DataTable({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-500">
-              {columns.map((c) => (
-                <th key={c.key} className={`whitespace-nowrap px-4 py-3 text-xs font-semibold ${c.type === "money" || c.type === "number" ? "text-end" : "text-start"}`}>
+              {columns.map((c, n) => (
+                <Fragment key={c.key}>
+                <th className={`whitespace-nowrap px-4 py-3 text-xs font-semibold ${c.type === "money" || c.type === "number" ? "text-end" : "text-start"}`}>
                   <button
                     onClick={() => setSort(sort?.key === c.key ? { key: c.key, dir: sort.dir === 1 ? -1 : 1 } : { key: c.key, dir: 1 })}
                     className="inline-flex items-center gap-1 hover:text-slate-800"
@@ -210,18 +214,32 @@ export function DataTable({
                     {sort?.key === c.key && <span className="text-brand">{sort.dir === 1 ? "▲" : "▼"}</span>}
                   </button>
                 </th>
+                {tools && n === 0 && <th className="whitespace-nowrap px-4 py-3 text-start text-xs font-semibold">{tools.label}</th>}
+                </Fragment>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {shown.map((r, i) => (
-              <tr key={String(r.id ?? i)} className="transition-colors hover:bg-indigo-50/40">
-                {columns.map((c) => (
-                  <td key={c.key} className={`px-4 py-3 ${!c.type || c.type === "text" ? "min-w-[9rem] max-w-[22rem]" : "whitespace-nowrap"} ${c.type === "money" || c.type === "number" ? "text-end" : ""}`}>
+              <Fragment key={String(r.id ?? i)}>
+              <tr className="transition-colors hover:bg-indigo-50/40">
+                {columns.map((c, n) => (
+                  <Fragment key={c.key}>
+                  <td className={`px-4 py-3 ${!c.type || c.type === "text" ? "min-w-[9rem] max-w-[22rem]" : "whitespace-nowrap"} ${c.type === "money" || c.type === "number" ? "text-end" : ""}`}>
                     {cell(c, r)}
                   </td>
+                  {tools && n === 0 && <td className="whitespace-nowrap px-4 py-3">{tools.cell(r)}</td>}
+                  </Fragment>
                 ))}
               </tr>
+              {tools?.panel(r) && (
+                <tr className="bg-indigo-50/40">
+                  <td colSpan={columns.length + 1} className="p-0">
+                    <div className="sticky start-0 w-[min(calc(100vw-1.5rem),44rem)] p-4">{tools.panel(r)}</div>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
           </tbody>
         </table>
