@@ -198,7 +198,7 @@ function buildTools(sb: SupabaseClient, agent: AgentId, opts: { allowActions: bo
         if (!opts.allowActions) return json({ error: "This person is not allowed to send emails from this AI employee." });
         const { emails, without_email_or_unknown } = await resolveEmails(sb, a);
         if (!emails.length) return json({ error: "No valid recipient email found in the system.", without_email_or_unknown });
-        const r = await sendAgentEmail(agent, emails, a.subject, a.body, opts.siteUrl, opts.company?.name ?? "شركة منصور");
+        const r = await sendAgentEmail(agent, emails, a.subject, a.body, opts.siteUrl, opts.company?.name ?? "مجموعة دليفري أند مور");
         await logActivity({ agent, kind: "email", summary: `${a.subject} → ${emails.length}`, details: { to: emails, subject: a.subject, result: r }, company: opts.company, actor: opts.actorId });
         return json({ ...r, without_email_or_unknown });
       },
@@ -265,7 +265,7 @@ export async function chat(sb: SupabaseClient, ctx: Ctx, agent: AgentId, history
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     cache_control: { type: "ephemeral" },
-    system: `${systemPrompt(agent, { name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: ctx.profile.role }, lang, ctx.company?.name ?? "شركة منصور")}\nالتاريخ اليوم في الكويت: ${today}.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`,
+    system: `${systemPrompt(agent, { name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: ctx.profile.role }, lang, ctx.company?.name ?? "مجموعة دليفري أند مور")}\nالتاريخ اليوم في الكويت: ${today}.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`,
     tools: buildTools(sb, agent, { allowActions: !opts.noActions && canAct(ctx, agent), actorId: ctx.profile.id, siteUrl, company: ctx.company }),
     messages,
   });

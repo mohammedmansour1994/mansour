@@ -143,7 +143,7 @@ export function alertEmail(items: AlertItem[], siteUrl: string, company: string)
 </tr></thead><tbody>${rows}</tbody></table>
 <p style="margin:18px 0 0;text-align:center"><a href="${siteUrl}/documents" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 20px;border-radius:12px;font-weight:700">فتح النظام</a></p>
 </div>
-<div style="padding:12px 24px;background:#fafaff;color:#94a3b8;font-size:12px">شركة منصور · تصميم وتطوير محمد منصور</div>
+<div style="padding:12px 24px;background:#fafaff;color:#94a3b8;font-size:12px">مجموعة دليفري أند مور · تصميم وتطوير محمد منصور</div>
 </div></body></html>`;
   const text = items.map((i) => `${i.who} · ${i.what} · ${i.date} · ${when(i.days)}`).join("\n");
   return { subject, html, text };
@@ -156,7 +156,7 @@ export async function sendEmail(to: string[], subject: string, html: string, tex
   const res = await fetch(`${process.env.RESEND_API_URL ?? "https://api.resend.com"}/emails`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: from || process.env.ALERT_FROM?.trim() || "Mansour Company <onboarding@resend.dev>", to, subject, html, text }),
+    body: JSON.stringify({ from: from || process.env.ALERT_FROM?.trim() || "Delivery and More Group <onboarding@resend.dev>", to, subject, html, text }),
   });
   if (!res.ok) return { ok: false as const, error: `${res.status} ${(await res.text()).slice(0, 300)}` };
   return { ok: true as const };

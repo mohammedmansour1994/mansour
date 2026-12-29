@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     .slice(-40)
     .map((l) => ({ agent: l.agent, content: l.content.slice(0, 4000) }));
   try {
-    if (b?.step === "minutes") return Response.json({ minutes: await meetingMinutes(topic, lines, ctx.profile.full_name ?? "المدير", ctx.company?.name ?? "شركة منصور") });
+    if (b?.step === "minutes") return Response.json({ minutes: await meetingMinutes(topic, lines, ctx.profile.full_name ?? "المدير", ctx.company?.name ?? "مجموعة دليفري أند مور") });
     if (b?.step === "send") {
       if (!canAct(ctx, attendees[0])) return Response.json({ error: "FORBIDDEN" }, { status: 403 });
       const minutes = String(b.minutes ?? "").slice(0, 6000);

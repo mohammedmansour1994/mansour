@@ -62,7 +62,7 @@ export function agentEmailHtml(agent: AgentId, subject: string, body: string, si
 ${paras}
 ${siteUrl ? `<p style="margin:18px 0 0;text-align:center"><a href="${siteUrl}/ai" style="display:inline-block;background:#4f46e5;color:#fff;text-decoration:none;padding:10px 20px;border-radius:12px;font-weight:700">فتح النظام</a></p>` : ""}
 </div>
-<div style="padding:12px 24px;background:#fafaff;color:#94a3b8;font-size:12px">رسالة من الموظف الذكي في نظام شركة منصور. للاستفسار تواصل مع إدارتك.</div>
+<div style="padding:12px 24px;background:#fafaff;color:#94a3b8;font-size:12px">رسالة من الموظف الذكي في نظام مجموعة دليفري أند مور. للاستفسار تواصل مع إدارتك.</div>
 </div></body></html>`;
 }
 
@@ -111,7 +111,7 @@ export async function sendAgentEmail(agent: AgentId, to: string[], subject: stri
   const html = agentEmailHtml(agent, subject, body, siteUrl, company);
   const addr = agentAddress(agent);
   const a = agentById(agent)!;
-  const from = addr ? `${a.nameEn} · Mansour Company <${addr}>` : undefined;
+  const from = addr ? `${a.nameEn} · Delivery and More Group <${addr}>` : undefined;
   let sent = 0;
   let error: string | null = null;
   for (const rcpt of to.slice(0, 100)) {
