@@ -24,12 +24,12 @@ export function TrendChart({
         <AreaChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="gRev" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#4f46e5" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#4f46e5" stopOpacity={0} />
+              <stop offset="0%" stopColor="#1f6fb5" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#1f6fb5" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="gExp" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ff6f59" stopOpacity={0.2} />
-              <stop offset="100%" stopColor="#ff6f59" stopOpacity={0} />
+              <stop offset="0%" stopColor="#d9622b" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="#d9622b" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" vertical={false} />
@@ -37,9 +37,9 @@ export function TrendChart({
           <YAxis orientation={rtl ? "right" : "left"} tickFormatter={fmt(locale)} tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} width={64} />
           <Tooltip formatter={(v) => fmt(locale)(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 13 }} />
           <Legend wrapperStyle={{ fontSize: 13 }} />
-          <Area type="monotone" dataKey="revenue" name={labels.revenue} stroke="#4f46e5" strokeWidth={2.5} fill="url(#gRev)" />
-          <Area type="monotone" dataKey="expense" name={labels.expense} stroke="#ff6f59" strokeWidth={2.5} fill="url(#gExp)" />
-          <Area type="monotone" dataKey="profit" name={labels.profit} stroke="#4f46e5" strokeWidth={2} strokeDasharray="5 4" fill="none" />
+          <Area type="monotone" dataKey="revenue" name={labels.revenue} stroke="#1f6fb5" strokeWidth={2.5} fill="url(#gRev)" />
+          <Area type="monotone" dataKey="expense" name={labels.expense} stroke="#d9622b" strokeWidth={2.5} fill="url(#gExp)" />
+          <Area type="monotone" dataKey="profit" name={labels.profit} stroke="#0f9b8e" strokeWidth={2} strokeDasharray="5 4" fill="none" />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -123,7 +123,7 @@ export function BudgetBars({
           <Bar dataKey="budget" name={labels.budget} fill="#cbd5e1" radius={[0, 6, 6, 0]} barSize={12} />
           <Bar dataKey="actual" name={labels.actual} radius={[0, 6, 6, 0]} barSize={12}>
             {data.map((d, i) => (
-              <Cell key={i} fill={d.budget && d.actual > d.budget ? "#ff6f59" : "#4f46e5"} />
+              <Cell key={i} fill={d.budget && d.actual > d.budget ? "#d9622b" : "#1f6fb5"} />
             ))}
           </Bar>
         </BarChart>
@@ -151,12 +151,12 @@ export function ForecastChart({
         <ComposedChart data={rows} margin={{ top: 10, right: 8, left: 8, bottom: 0 }} barGap={3}>
           <defs>
             <linearGradient id="fcActual" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6366f1" />
-              <stop offset="100%" stopColor="#3730a3" />
+              <stop offset="0%" stopColor="#3f8fd6" />
+              <stop offset="100%" stopColor="#1f6fb5" />
             </linearGradient>
             <linearGradient id="fcForecast" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#fcd34d" />
-              <stop offset="100%" stopColor="#f5b83d" />
+              <stop offset="0%" stopColor="#f0a27f" />
+              <stop offset="100%" stopColor="#d9622b" />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="#e5e7f5" vertical={false} />
@@ -167,7 +167,7 @@ export function ForecastChart({
           <Bar dataKey="budget" name={labels.budget} fill="#cbd5e1" radius={[6, 6, 0, 0]} barSize={14} />
           <Bar dataKey="actual" name={labels.actual} fill="url(#fcActual)" radius={[6, 6, 0, 0]} barSize={14} />
           <Bar dataKey="forecast" name={labels.forecast} fill="url(#fcForecast)" radius={[6, 6, 0, 0]} barSize={14} />
-          <Line type="monotone" dataKey="variance" name={labels.variance} stroke="#e11d48" strokeWidth={2.5} dot={{ r: 3 }} connectNulls={false} />
+          <Line type="monotone" dataKey="variance" name={labels.variance} stroke="#0f9b8e" strokeWidth={2.5} dot={{ r: 3 }} connectNulls={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -187,8 +187,8 @@ export function PerfChart({
   const f = fmt(locale);
   const c = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
   const items = [
-    { l: labels.revenue, el: <span className="h-3 w-3 rounded-full bg-[#1a73e8]" /> },
-    { l: labels.expense, el: <span className="h-3 w-3 rounded-full bg-[#9ccaf7]" /> },
+    { l: labels.revenue, el: <span className="h-3 w-3 rounded-full bg-[#1f6fb5]" /> },
+    { l: labels.expense, el: <span className="h-3 w-3 rounded-full bg-[#d9622b]" /> },
     { l: labels.profit, el: <span className="h-2.5 w-2.5 rotate-45 bg-[var(--deep)]" /> },
   ];
   return (
@@ -205,8 +205,8 @@ export function PerfChart({
             <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12.5, fill: "var(--navy)" }} />
             <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 12, fill: "var(--navy)" }} tickFormatter={(v) => c.format(Number(v))} />
             <Tooltip formatter={(v) => f(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
-            <Bar dataKey="revenue" name={labels.revenue} fill="#1a73e8" radius={[3, 3, 0, 0]} maxBarSize={22} />
-            <Bar dataKey="expense" name={labels.expense} fill="#9ccaf7" radius={[3, 3, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="revenue" name={labels.revenue} fill="#1f6fb5" radius={[3, 3, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="expense" name={labels.expense} fill="#d9622b" radius={[3, 3, 0, 0]} maxBarSize={22} />
             <Line dataKey="profit" name={labels.profit} stroke="var(--deep)" strokeWidth={2.5} dot={{ r: 5, fill: "var(--deep)", stroke: "var(--deep)" }} />
           </ComposedChart>
         </ResponsiveContainer>
@@ -263,15 +263,15 @@ export function CashFlowChart({ data, locale }: { data: { label: string; value: 
         <AreaChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
           <defs>
             <linearGradient id="gCash" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1a73e8" stopOpacity={0.35} />
-              <stop offset="100%" stopColor="#1a73e8" stopOpacity={0.02} />
+              <stop offset="0%" stopColor="#1f6fb5" stopOpacity={0.35} />
+              <stop offset="100%" stopColor="#1f6fb5" stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="var(--track)" />
           <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12.5, fill: "var(--navy)" }} />
           <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 12, fill: "var(--navy)" }} tickFormatter={(v) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(Number(v))} />
           <Tooltip formatter={(v) => f(Number(v))} contentStyle={{ borderRadius: 12, fontSize: 13 }} />
-          <Area dataKey="value" stroke="#1a6ae0" strokeWidth={3} fill="url(#gCash)" dot={{ r: 4.5, fill: "#1a6ae0", stroke: "#1a6ae0" }} />
+          <Area dataKey="value" stroke="#1f6fb5" strokeWidth={3} fill="url(#gCash)" dot={{ r: 4.5, fill: "#1f6fb5", stroke: "#1f6fb5" }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

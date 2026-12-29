@@ -6,7 +6,7 @@ import {
   CircleDollarSign, Bell, Search, Menu, X, LogOut, Languages, Download, ChevronDown, ChevronLeft, ChevronRight,
   ArrowUpRight, ArrowDownRight, Plus, Filter, CheckCircle2, Clock, XCircle, Undo2, Send, FileCheck2,
   Camera, Sun, Moon, Printer, BarChart3, Handshake, HandCoins, ArrowLeftRight, FileSpreadsheet, Presentation, Inbox, Paperclip, Gavel, Palette, LayoutGrid, Settings, LifeBuoy, Sparkles, Route, Upload,
-  House, MessageSquareText, CircleQuestionMark, ShoppingCart, Truck, ClipboardCheck, Database, CalendarDays, MonitorCog, NotebookTabs, Boxes, Banknote, CircleCheckBig, FileInput, FileOutput, ChartLine, ChartColumnIncreasing, Calculator, Bot, Cpu, Mail, Phone,
+  House, MessageSquareText, CircleQuestionMark, ShoppingCart, Truck, ClipboardCheck, Database, CalendarDays, MonitorCog, NotebookTabs, Boxes, Banknote, Star, Flag, CircleCheckBig, FileInput, FileOutput, ChartLine, ChartColumnIncreasing, Calculator, Bot, Cpu, Mail, Phone,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
   plus: Plus, filter: Filter, ok: CheckCircle2, clock: Clock, bad: XCircle, undo: Undo2, send: Send, post: FileCheck2,
   camera: Camera, sun: Sun, moon: Moon, print: Printer, reports: BarChart3, party: Handshake, request: HandCoins,
   cashflow: ArrowLeftRight, sheet: FileSpreadsheet, board: Presentation, inbox: Inbox, attach: Paperclip, fine: Gavel, palette: Palette, settings: Settings, help: LifeBuoy, apps: LayoutGrid, sparkle: Sparkles, route: Route, upload: Upload,
-  home: House, chat: MessageSquareText, helpc: CircleQuestionMark, cart: ShoppingCart, truck: Truck, approve: ClipboardCheck, database: Database, calendar: CalendarDays, controlling: MonitorCog, ledger: NotebookTabs, assets: Boxes, cash: Banknote, check: CircleCheckBig, payable: FileOutput, receivable: FileInput, trend: ChartLine, perf: ChartColumnIncreasing, bank: Landmark, calc: Calculator, ai: Bot, it: Cpu, mail: Mail, phone: Phone,
+  star: Star, flag: Flag, home: House, chat: MessageSquareText, helpc: CircleQuestionMark, cart: ShoppingCart, truck: Truck, approve: ClipboardCheck, database: Database, calendar: CalendarDays, controlling: MonitorCog, ledger: NotebookTabs, assets: Boxes, cash: Banknote, check: CircleCheckBig, payable: FileOutput, receivable: FileInput, trend: ChartLine, perf: ChartColumnIncreasing, bank: Landmark, calc: Calculator, ai: Bot, it: Cpu, mail: Mail, phone: Phone,
 };
 
 export function Icon({ name, className = "h-5 w-5", strokeWidth = 1.8 }: { name: string; className?: string; strokeWidth?: number }) {
@@ -29,23 +29,22 @@ export function Icon({ name, className = "h-5 w-5", strokeWidth = 1.8 }: { name:
 }
 
 /**
- * A section icon in the professional style: the line icon in the section colour on a soft tinted
- * rounded square with a hairline ring. `dark` is for navy or coloured backgrounds.
- * c1 is the light tone of the colour, c2 the deep tone.
+ * A section icon: the line icon on a soft tinted square with a hairline ring.
+ * `dark` is for coloured backgrounds, where c1 is the colour of the lines.
  */
-export function Icon3D({ name, c1, c2, size = 48, className = "", dark = false }: { name: string; c1: string; c2: string; size?: number; className?: string; dark?: boolean }) {
+export function Icon3D({ name, c1, size = 48, className = "", dark = false }: { name: string; c1: string; c2?: string; size?: number; className?: string; dark?: boolean }) {
   const C = ICONS[name] ?? LayoutDashboard;
-  const base = c2.slice(0, 7);
+  const base = "#0a6379"; // one accent for the whole system
   return (
     <span
       className={`i3d relative inline-grid shrink-0 place-items-center ${className}`}
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.28),
+        borderRadius: 6,
         background: dark ? "rgb(255 255 255 / 0.08)" : `${base}14`,
         boxShadow: dark ? "inset 0 0 0 1px rgb(255 255 255 / 0.12)" : `inset 0 0 0 1px ${base}24`,
-        color: dark ? c1.slice(0, 7) : base,
+        color: dark ? c1.slice(0, 7) : "var(--deep)",
       }}
       aria-hidden
     >

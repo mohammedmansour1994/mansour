@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 
-/** Makes Mansour installable as an app (phone home screen, Windows/Mac desktop). */
+/** Makes the system installable as an app (phone home screen, Windows/Mac desktop). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "شركة منصور | Mansour Company",
-    short_name: "منصور",
-    description: "النظام المتكامل لشركة منصور",
+    name: "مجموعة دليفري أند مور | Delivery and More",
+    short_name: "دليفري أند مور",
+    description: "النظام المتكامل لمجموعة دليفري أند مور",
     lang: "ar",
     dir: "rtl",
     start_url: "/",
@@ -14,19 +14,19 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone"],
     orientation: "any",
-    background_color: "#0d1033",
-    theme_color: "#0b5e52",
+    background_color: "#3d535c",
+    theme_color: "#3d535c",
     categories: ["business", "productivity", "finance"],
     icons: [
-      { src: "/icons/m/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/m/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/m/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/dm/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/dm/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/dm/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "التشغيل اليومي", short_name: "التشغيل", url: "/operations", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
-      { name: "المالية", short_name: "المالية", url: "/finance", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
-      { name: "الموظفون والسائقون", short_name: "الموظفون", url: "/employees", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
-      { name: "السيارات", short_name: "السيارات", url: "/vehicles", icons: [{ src: "/icons/m/icon-192.png", sizes: "192x192" }] },
+      { name: "التشغيل اليومي", short_name: "التشغيل", url: "/operations", icons: [{ src: "/icons/dm/icon-192.png", sizes: "192x192" }] },
+      { name: "المالية", short_name: "المالية", url: "/finance", icons: [{ src: "/icons/dm/icon-192.png", sizes: "192x192" }] },
+      { name: "الموظفون والسائقون", short_name: "الموظفون", url: "/employees", icons: [{ src: "/icons/dm/icon-192.png", sizes: "192x192" }] },
+      { name: "السيارات", short_name: "السيارات", url: "/vehicles", icons: [{ src: "/icons/dm/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

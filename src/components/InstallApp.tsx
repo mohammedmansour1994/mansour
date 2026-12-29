@@ -66,14 +66,14 @@ export function InstallApp({ lang }: { lang: "ar" | "en" }) {
   return (
     <div
       dir={ar ? "rtl" : "ltr"}
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-[#0d1033] p-3 text-white shadow-2xl print:hidden"
+      className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-[#1d343c] p-3 text-white shadow-2xl print:hidden"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/icons/m/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
+      <img src="/icons/dm/icon-192.png" alt="" className="h-11 w-11 shrink-0 rounded-xl" />
       <div className="min-w-0 flex-1 text-sm leading-6">
-        <div className="font-bold">{ar ? "ثبّت تطبيق منصور" : "Install the Mansour app"}</div>
-        <div className="text-slate-300">
+        <div className="font-bold">{ar ? "ثبّت تطبيق دليفري أند مور" : "Install the Delivery and More app"}</div>
+        <div className="text-white/75">
           {ios
             ? ar
               ? "اضغط زر المشاركة ⬆︎ ثم «إضافة إلى الشاشة الرئيسية»"
@@ -84,11 +84,11 @@ export function InstallApp({ lang }: { lang: "ar" | "en" }) {
         </div>
       </div>
       {!ios && deferred && (
-        <button onClick={install} className="shrink-0 rounded-xl bg-[#19b59a] px-4 py-2 text-sm font-bold">
+        <button onClick={install} className="shrink-0 rounded-xl bg-[#0f7f96] px-4 py-2 text-sm font-bold">
           {ar ? "تثبيت" : "Install"}
         </button>
       )}
-      <button onClick={hide} aria-label={ar ? "إغلاق" : "Close"} className="shrink-0 rounded-lg px-2 py-1 text-lg text-slate-300">
+      <button onClick={hide} aria-label={ar ? "إغلاق" : "Close"} className="shrink-0 rounded-lg px-2 py-1 text-lg text-white/75">
         ×
       </button>
     </div>

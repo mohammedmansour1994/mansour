@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, Icon3D } from "./Icon";
-import { MODULE_THEME, type ModuleKey } from "@/lib/theme";
+import type { ModuleKey } from "@/lib/theme";
 import { getT } from "@/lib/i18n";
 import { Field, btnCls, inputCls } from "./form";
 
@@ -11,47 +11,29 @@ export function PageHeader({
   title,
   subtitle,
   actions,
-  module = "home",
   icon,
 }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  /** Section of the system the page belongs to. */
   module?: ModuleKey;
   icon?: string;
 }) {
-  const th = MODULE_THEME[module];
-  const [g1, g2, g3] = th.grad;
   return (
-    <div
-      className="ph-banner rise relative mb-6 overflow-hidden rounded-[26px] p-5 md:px-7 md:py-6 print:rounded-none print:p-0"
-      style={{ ["--g1" as string]: g1, ["--g2" as string]: g2, ["--g3" as string]: g3 }}
-    >
-      {/* light, glass circles and a grid, for depth */}
-      <div aria-hidden className="pointer-events-none absolute -top-16 end-[22%] h-52 w-52 rounded-full bg-white/15 blur-2xl print:hidden" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-20 start-[30%] h-56 w-56 rounded-full blur-3xl print:hidden" style={{ background: `${g3}66` }} />
-      <div aria-hidden className="ph-grid pointer-events-none absolute inset-0 print:hidden" />
-      {icon && (
-        <span aria-hidden className="pointer-events-none absolute -bottom-8 end-6 hidden text-white/[0.09] lg:block print:hidden">
-          <Icon name={icon} className="h-40 w-40" strokeWidth={1.2} />
-        </span>
-      )}
-      <div className="relative flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
-          {icon && (
-            <span className="print:hidden">
-              <Icon3D name={icon} c1="#ffffff" c2={g2} size={54} dark />
-            </span>
-          )}
-          <div className="min-w-0">
-            <h1 className="ph-title text-[22px] font-black leading-tight tracking-tight md:text-[28px]">{title}</h1>
-            {subtitle && <p className="ph-sub mt-1 text-[13.5px] md:text-[14.5px]">{subtitle}</p>}
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {actions && <div className="banner-actions flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-1">
+      <div className="flex min-w-0 items-center gap-3">
+        {icon && (
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[5px] border border-slate-200 bg-white text-[var(--deep)] print:hidden">
+            <Icon name={icon} className="h-[22px] w-[22px]" />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-semibold leading-snug text-slate-900 md:text-[25px]">{title}</h1>
+          {subtitle && <p className="text-[14px] text-slate-600">{subtitle}</p>}
         </div>
       </div>
+      {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
     </div>
   );
 }
@@ -91,7 +73,6 @@ export function Kpi({
   label,
   value,
   icon,
-  module = "home",
   delta,
   href,
   negative,
@@ -107,15 +88,13 @@ export function Kpi({
   /** A few values (oldest first) drawn as a small trend line. */
   spark?: number[];
 }) {
-  const th = MODULE_THEME[module];
-  const g2 = th.grad[1];
   const body = (
     <div className="card group relative h-full overflow-hidden p-4 md:p-5">
       <div className="relative flex items-start gap-3.5">
-        <Icon3D name={icon} c1={th.grad[2]} c2={g2} size={50} />
+        <Icon3D name={icon} c1="#fff" size={42} />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-medium text-slate-500">{label}</div>
-          <div className={`num mt-0.5 text-[24px] font-extrabold leading-tight tracking-tight md:text-[27px] ${negative ? "text-coral" : "text-slate-900"}`}>{value}</div>
+          <div className={`num mt-0.5 text-[24px] font-semibold leading-tight md:text-[26px] ${negative ? "text-coral" : "text-slate-900"}`}>{value}</div>
           {delta && (
             <div className={`mt-1 inline-flex items-center gap-1 text-xs font-bold ${(delta.good ?? delta.up) ? "text-emerald-600" : "text-rose-600"}`}>
               <span aria-hidden>{delta.up ? "▲" : "▼"}</span>
@@ -124,7 +103,7 @@ export function Kpi({
           )}
         </div>
       </div>
-      {spark && spark.length > 1 && <Sparkline values={spark} color={negative ? "#ff6f59" : g2} />}
+      {spark && spark.length > 1 && <Sparkline values={spark} color={negative ? "#c8492f" : "#1f6fb5"} />}
     </div>
   );
   return href ? (

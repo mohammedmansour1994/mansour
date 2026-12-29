@@ -8,7 +8,7 @@ export function PasswordInput({ className, showLabel, hideLabel }: { className: 
   const [shown, setShown] = useState(false);
   return (
     <div className="relative" dir="ltr">
-      <LockKeyhole aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto h-[18px] w-[18px] text-slate-400" />
+      <LockKeyhole aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto h-[18px] w-[18px] text-slate-500" />
       <input name="password" type={shown ? "text" : "password"} required dir="ltr" autoComplete="current-password" className={`${className} !pr-12`} />
       <button
         type="button"

@@ -1,9 +1,9 @@
-/* Mansour app service worker.
+/* App service worker.
  * Pages hold signed-in company data, so they are never cached: they always come from the network.
  * Only the app shell (icons, the offline page and Next's hashed static files) is cached,
  * and a page that cannot load while offline shows /offline.html instead. */
-const CACHE = "mansour-v3";
-const SHELL = ["/offline.html", "/icons/m/icon-192.png", "/icons/m/icon-512.png"];
+const CACHE = "dm-v1";
+const SHELL = ["/offline.html", "/icons/dm/icon-192.png", "/icons/dm/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

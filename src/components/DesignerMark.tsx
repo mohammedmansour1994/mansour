@@ -1,4 +1,3 @@
-import { Logo } from "./Logo";
 /**
  * Personal mark of the system's designer, Mohammed Mansour: an original monogram
  * (two linked "M" peaks inside a faceted gem) in midnight indigo and gold.
@@ -58,32 +57,19 @@ export function DesignerCredit({
   );
 }
 
-/**
- * The company logo: the Mansour "M" route mark (same as the app icon) beside the name
- * «شركة منصور» and "MANSOUR COMPANY" in spaced capitals. Drawn for dark backgrounds.
- */
-export function BrandLockup({ name = "شركة منصور", product = "", className = "", size = "md", logo, sub }: { name?: string; product?: string; className?: string; size?: "sm" | "md"; logo?: string | null; sub?: string }) {
+/** Logo of the group that owns the companies, on its white tile. */
+export const GROUP_LOGO = "/logos/delivery-and-more-mark.svg";
+
+/** A company's logo beside its name and activity. Drawn for dark backgrounds; the group's own mark by default. */
+export function BrandLockup({ name, className = "", size = "md", logo, sub }: { name: string; className?: string; size?: "sm" | "md"; logo?: string | null; sub?: string }) {
   const sm = size === "sm";
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt="" className={`${sm ? "h-10 w-10" : "h-12 w-12"} shrink-0 rounded-xl object-contain drop-shadow-[0_6px_12px_rgb(0_0_0/0.35)]`} />
-      ) : (
-        <Logo className={`${sm ? "h-10 w-10" : "h-12 w-12"} shrink-0 drop-shadow-[0_6px_12px_rgb(0_0_0/0.35)]`} />
-      )}
-      <span className="flex flex-col leading-none">
-        <span className={`font-black tracking-tight text-white ${sm ? (sub ? "text-[14.5px] leading-tight" : "text-[19px]") : "text-[24px]"}`}>
-          {name}
-          {product && <span className="ms-1.5 text-amber-300">{product}</span>}
-        </span>
-        {sub ? (
-          <span className="mt-1.5 text-[9.5px] font-semibold text-amber-200/90">{sub}</span>
-        ) : (
-          <span className={`mt-1 font-bold uppercase text-amber-200/90 ${sm ? "text-[8.5px] tracking-[0.28em]" : "text-[10px] tracking-[0.32em]"}`} dir="ltr">
-            Mansour Company
-          </span>
-        )}
+    <span className={`inline-flex min-w-0 items-center gap-2.5 ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={logo ?? GROUP_LOGO} alt="" className={`${sm ? "h-9 w-9" : "h-12 w-12"} shrink-0 rounded-[5px] bg-[#fff] object-contain`} />
+      <span className="min-w-0 leading-tight text-white">
+        <span className={`block truncate font-bold ${sm ? "text-[14.5px] md:text-[16px]" : "text-[22px]"}`}>{name}</span>
+        {sub && <span className="block truncate text-[11.5px] text-white/80">{sub}</span>}
       </span>
     </span>
   );

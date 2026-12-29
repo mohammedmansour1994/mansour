@@ -99,22 +99,22 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
           setOpen((o) => !o);
           if (!open) load();
         }}
-        className="relative grid h-11 w-11 place-items-center rounded-full text-[var(--navy2)] hover:bg-white/50"
+        className="top-btn"
         aria-label={label}
         title={label}
         aria-expanded={open}
       >
-        <Icon name="bell" className={`h-[25px] w-[25px] ${unread > 0 ? "origin-top animate-[bell_2.4s_ease-in-out_infinite]" : ""}`} />
+        <Icon name="bell" className={`h-5 w-5 ${unread > 0 ? "origin-top animate-[bell_2.4s_ease-in-out_infinite]" : ""}`} />
         {unread > 0 && (
-          <span className="absolute end-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ef3b4f] px-1 text-[10.5px] font-bold text-white ring-2 ring-white/80">
+          <span className="absolute end-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#c8372d] px-1 text-[11px] font-bold text-white">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute end-0 top-full z-50 mt-2 w-[min(92vw,380px)] overflow-hidden rounded-2xl border border-[#e1e8f3] bg-white text-sm text-slate-700 shadow-2xl">
-          <div className="flex items-center justify-between bg-gradient-to-l from-[#0a2350] to-[#1a73e8] px-4 py-3 text-white">
+        <div className="z-50 mt-2 overflow-hidden max-md:fixed max-md:inset-x-3 max-md:top-14 md:absolute md:end-0 md:top-full md:w-[380px] overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm text-slate-700 shadow-2xl">
+          <div className="flex items-center justify-between bg-[#27434d] px-4 py-3 text-white">
             <span className="font-extrabold">{label}</span>
             {unread > 0 && (
               <button type="button" onClick={() => markRead()} className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold hover:bg-white/25">
@@ -128,12 +128,12 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
             {items?.map((n) => (
               <li key={n.id}>
                 <button type="button" onClick={() => go(n)} className={`flex w-full items-start gap-3 px-4 py-3 text-start hover:bg-slate-50 ${n.read_at ? "opacity-70" : ""}`}>
-                  <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${n.read_at ? "bg-slate-100 text-slate-500" : n.title.startsWith("🤖") ? "bg-violet-50 text-violet-600" : "bg-blue-50 text-[#1a73e8]"}`}>
+                  <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${n.read_at ? "bg-slate-100 text-slate-500" : n.title.startsWith("🤖") ? "bg-violet-50 text-violet-600" : "bg-blue-50 text-[var(--deep)]"}`}>
                     <Icon name={icon(n.title)} className="h-[18px] w-[18px]" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      {!n.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-[#ef3b4f]" />}
+                      {!n.read_at && <span className="h-2 w-2 shrink-0 rounded-full bg-[#c8372d]" />}
                       <span className="line-clamp-1 font-semibold text-slate-800">{clean(n.title)}</span>
                     </span>
                     {n.body && <span className="mt-0.5 line-clamp-2 block text-[12.5px] text-slate-500">{n.body}</span>}
@@ -144,7 +144,7 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
             ))}
           </ul>
           <div className="grid grid-cols-2 border-t border-slate-100 text-center text-[13px] font-semibold">
-            <Link href="/notifications" onClick={() => setOpen(false)} className="px-3 py-2.5 text-[#1a73e8] hover:bg-slate-50">
+            <Link href="/notifications" onClick={() => setOpen(false)} className="px-3 py-2.5 text-[var(--deep)] hover:bg-slate-50">
               {en ? "All notifications" : "كل الإشعارات"}
             </Link>
             <Link href="/ai" onClick={() => setOpen(false)} className="border-s border-slate-100 px-3 py-2.5 text-violet-600 hover:bg-slate-50">
@@ -158,14 +158,14 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
         <button
           type="button"
           onClick={() => go(toast)}
-          className="fixed bottom-5 end-5 z-[60] flex w-[min(92vw,360px)] items-start gap-3 rounded-2xl border border-[#e1e8f3] bg-white p-4 text-start shadow-2xl"
+          className="fixed bottom-5 end-5 z-[60] flex w-[min(92vw,360px)] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-start shadow-2xl"
           style={{ animation: "rise .35s ease-out" }}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#1a73e8] to-[#7c3aed] text-white">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#0a6379] to-[#7c3aed] text-white">
             <Icon name={icon(toast.title)} className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold text-[#1a73e8]">{en ? "New notification" : "إشعار جديد"}</span>
+            <span className="block text-xs font-semibold text-[var(--deep)]">{en ? "New notification" : "إشعار جديد"}</span>
             <span className="line-clamp-1 font-bold text-slate-800">{clean(toast.title)}</span>
             {toast.body && <span className="line-clamp-2 text-[12.5px] text-slate-500">{toast.body}</span>}
           </span>

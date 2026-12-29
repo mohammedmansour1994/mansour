@@ -55,7 +55,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     { href: "/settings", label: t("الإعدادات"), icon: "settings", match: ["/settings", "/users", "/companies", "/import", "/notifications", "/search"] },
   ];
 
-  const companyName = ctx.company ? (lang === "en" ? ctx.company.name_en || ctx.company.name : ctx.company.name) : t("شركة منصور");
+  const companyName = ctx.company ? (lang === "en" ? ctx.company.name_en || ctx.company.name : ctx.company.name) : t("مجموعة دليفري أند مور");
   const [shortName, activity] = splitCompanyName(companyName);
 
   return (
@@ -66,20 +66,20 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       theme={theme}
       alerts={unread ?? 0}
       brandLogo={(ctx.company ? branding.companyLogo.get(ctx.company.id) : null) ?? (ctx.company?.is_parent === false ? null : branding.parentLogo)}
-      company={{ name: shortName, sub: activity, color: (ctx.company && branding.companyColor.get(ctx.company.id)) || "#1e3a8a", canSwitch: ctx.allCompanies.length > 1 }}
+      company={{ name: shortName, sub: activity, color: (ctx.company && branding.companyColor.get(ctx.company.id)) || "#0a6379", canSwitch: ctx.allCompanies.length > 1 }}
       user={{ name: ctx.profile.full_name ?? ctx.profile.email ?? "", role: t(ROLE_LABELS[ctx.profile.role]) }}
       labels={{
         print: t("طباعة"),
         printedOn: t("تاريخ الطباعة"),
         brand: companyName,
         switchCompany: t("تغيير الشركة"),
-        tagline: t("منصة إدارة موارد المؤسسة"),
         designer: t("محمد منصور"),
         designerRole: t("مصمم ومطوّر النظام"),
         rights: t("جميع الحقوق محفوظة"),
         by: t("تصميم وتطوير"),
-        search: t("ابحث في النظام…"),
-        chat: t("طلبات الصرف"),
+        search: t("بحث"),
+        favourites: t("المفضلة"),
+        followUp: t("متابعة التحصيل"),
         help: t("المساعدة والإعدادات"),
         lang: lang === "en" ? "العربية" : "English",
         signout: t("تسجيل الخروج"),
@@ -87,13 +87,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         alerts: t("الإشعارات"),
         menu: t("القائمة"),
         theme: theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي"),
-        modules: t("أقسام النظام"),
-        status: t("حالة النظام: يعمل بشكل طبيعي"),
         home: t("الرئيسية"),
-        brandShort: shortName,
-        slogan1: t("توصيل أسرع."),
-        slogan2: t("إدارة أذكى."),
-        brandTag: t("الأفضل في التوصيل"),
       }}
     >
       {children}

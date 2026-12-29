@@ -1,4 +1,4 @@
-// One brand (midnight indigo + gold), one accent per section (same structure everywhere, different hue).
+// One brand (slate and petrol), one accent per section (same structure everywhere, different hue).
 export type ModuleKey = "home" | "finance" | "hr" | "operations" | "fleet" | "documents" | "admin";
 
 export const MODULE_THEME: Record<ModuleKey, { badge: string; text: string; hex: string; soft: string; grad: [string, string, string] }> = {
@@ -11,4 +11,4 @@ export const MODULE_THEME: Record<ModuleKey, { badge: string; text: string; hex:
   admin:      { badge: "bg-amber-600",   text: "text-amber-700",   hex: "#d97706", soft: "bg-amber-50",   grad: ["#3b2304", "#b45309", "#fcd34d"] },
 };
 
-export const CHART_COLORS = ["#4f46e5", "#059669", "#0d9488", "#f5b83d", "#e11d48", "#c026d3", "#ea580c", "#64748b"];
+export const CHART_COLORS = ["#1f6fb5", "#d9622b", "#0f9b8e", "#c08a14", "#8a5fb0", "#5b7f2b", "#b8446f", "#64748b"];
