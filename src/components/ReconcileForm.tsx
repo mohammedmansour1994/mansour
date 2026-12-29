@@ -1,24 +1,28 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import Link from "next/link";
 import { reconcileBank } from "@/app/(app)/finance/reconcile/actions";
-import { matchStatement, openStatement, type StatementRow } from "@/lib/bank-statement";
+import { compareStatement, openStatement, statementPeriod, type Statement } from "@/lib/bank-statement";
 import { parseNum } from "@/lib/num";
 import { Icon } from "./Icon";
+import { StatementReport, type Report, type ReportLabels } from "./StatementReport";
 
-type Line = { line_id: string; entry_date: string; description: string; reference: string | null; debit: number; credit: number };
+export type Line = { line_id: string; entry_id: string; entry_no: number; entry_date: string; description: string; reference: string | null; debit: number; credit: number };
 const cls = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-800 outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10";
 
 /** Tick what appears on the bank statement; the difference has to reach zero before it can be saved. */
-export function ReconcileForm({ account, today, last, months, lines, L }: {
+export function ReconcileForm({ account, bank, others, today, last, months, lines, L, R }: {
   account: string;
+  /** The account's name, for the report, and the numbers of the other accounts, to notice a statement that belongs to one of them. */
+  bank: string;
+  others: { number: string; name: string }[];
   today: string;
   /** The account's latest reconciliation: this statement starts where it ended. */
   last: { date: string; balance: number } | null;
   months: { value: string; label: string }[];
   lines: Line[];
   L: Record<string, string>;
+  R: ReportLabels;
 }) {
   const [date, setDate] = useState(today);
   const [opening, setOpening] = useState(last ? String(last.balance) : "");
@@ -27,7 +31,10 @@ export function ReconcileForm({ account, today, last, months, lines, L }: {
   const [on, setOn] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  const [read, setRead] = useState<{ total: number; missing: StatementRow[]; start: number | null } | null>(null);
+  const [read, setRead] = useState<(Report & { start: number | null }) | null>(null);
+  const [file, setFile] = useState<Statement | null>(null);
+  const [month, setMonth] = useState("");
+  const [reading, setReading] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const shown = lines.filter((l) => l.entry_date <= date);
   const ticked = shown.filter((l) => on.has(l.line_id));
@@ -42,21 +49,41 @@ export function ReconcileForm({ account, today, last, months, lines, L }: {
 
   async function load(file: File) {
     setError("");
-    const all = await openStatement(file).catch(() => null);
+    setRead(null);
+    setFile(null);
+    setReading(true);
+    const st = await openStatement(file).catch(() => "unreadable" as const);
+    setReading(false);
     if (picker.current) picker.current.value = "";
-    if (!all) return setError(L.unreadable);
+    if (typeof st === "string") return setError(L[st]);
+    const own = bank.match(/\d{8,}/)?.[0];
+    const other = own && !st.text.includes(own) ? others.find((o) => st.text.includes(o.number) && !st.rows.some((r) => r.text.includes(o.number))) : null;
+    if (other) return setError(`${L.other} ${other.name}`);
+    setFile(st);
+    compare(st, month);
+  }
+
+  /** Matches the opened statement, or one month of it, with what is recorded. */
+  function compare(st: Statement, month: string) {
+    setError("");
+    setRead(null);
+    setOn(new Set());
+    const { from, to } = statementPeriod(st.rows, month);
+    const inMonth = st.rows.filter((r) => r.date >= from && r.date <= to);
+    if (!inMonth.length) return setError(`${L.noMonth} ${st.rows[0].date} — ${st.rows.at(-1)!.date}`);
     // days already covered by the last reconciliation are left out
-    const rows = last ? all.filter((r) => r.date > last.date) : all;
+    const rows = last ? inMonth.filter((r) => r.date > last.date) : inMonth;
     if (!rows.length) return setError(L.covered);
+    const since = last && last.date >= from ? rows[0].date : from;
     const end = rows.at(-1)!;
     const start = rows[0].balance == null ? null : Math.round((rows[0].balance - rows[0].amount) * 1000) / 1000;
-    const { ids, missing } = matchStatement(rows, lines);
+    const { ids, matched: found, findings } = compareStatement(rows, lines, since, to);
     setOn(ids);
     // a line booked a few days after the statement's last day would not be listed, so the date moves only when nothing is lost
     setDate(lines.filter((l) => ids.has(l.line_id)).reduce((d, l) => (l.entry_date > d ? l.entry_date : d), end.date));
     if (end.balance != null) setBalance(String(end.balance));
     if (!last && start != null) setOpening(String(start));
-    setRead({ total: rows.length, missing, start });
+    setRead({ from: since, to, rows, matched: found, findings, breaks: st.breaks.filter((r) => rows.includes(r)).length, older: lines.filter((l) => l.entry_date < since && !ids.has(l.line_id)).length, start });
   }
 
   function save() {
@@ -70,44 +97,26 @@ export function ReconcileForm({ account, today, last, months, lines, L }: {
   return (
     <div>
       {error && <div role="alert" className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><Icon name="bad" className="h-4 w-4 shrink-0" /> {error}</div>}
-      <div className="mb-5 rounded-xl border border-dashed border-slate-300 p-4">
-        <input ref={picker} type="file" accept=".csv,.xlsx" className="sr-only" id="statement" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
-        <label htmlFor="statement" className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-50"><Icon name="upload" className="h-4 w-4" /> {L.load}</label>
-        <p className="mt-2 text-xs text-slate-500">{L.loadHint}</p>
-        {read && (
-          <div className="mt-3 text-sm">
-            <p role="status" className="font-semibold text-slate-800">{L.found} <bdi className="num">{read.total - read.missing.length} / {read.total}</bdi></p>
-            {shown.length > ticked.length && <p className="mt-1 text-slate-600">{L.unlisted} <bdi className="num font-semibold">{shown.length - ticked.length}</bdi></p>}
-            {jump && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-rose-800">{L.jump} {fmt(read.start!)} ≠ {fmt(last!.balance)}</p>}
-            {read.missing.length > 0 && (
-              <>
-                <p className="mt-2 text-amber-800">{L.missing}</p>
-                <ul className="mt-2 max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-amber-200 bg-amber-50/40">
-                  {read.missing.map((r, i) => (
-                    <li key={i} className="flex items-center gap-3 px-4 py-2.5">
-                      <span className="min-w-0 flex-1"><span className="block truncate text-slate-800">{r.text || "—"}</span><bdi className="num text-xs text-slate-500">{r.date}</bdi></span>
-                      <span className={`font-bold ${r.amount < 0 ? "text-rose-700" : "text-emerald-700"}`}>{fmt(r.amount)}</span>
-                      <Link href={r.amount < 0 ? "/finance/expense" : "/finance/vouchers/receipt"} target="_blank" className="shrink-0 py-2 text-xs font-bold text-brand hover:underline">{r.amount < 0 ? L.addOut : L.addIn}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <label>
+      <div className="mb-5 rounded-xl border border-dashed border-slate-300 p-4 print:hidden">
+        <label className="mb-4 block max-w-xs">
           <span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.month}</span>
-          <select value={months.find((m) => m.value.slice(0, 7) === date.slice(0, 7))?.value ?? ""} onChange={(e) => setDate(e.target.value > today ? today : e.target.value)} className={cls}>
-            {!months.some((m) => m.value.slice(0, 7) === date.slice(0, 7)) && <option value="">—</option>}
+          <select value={month} onChange={(e) => { setMonth(e.target.value); if (file) compare(file, e.target.value); }} className={cls}>
+            <option value="">{L.whole}</option>
             {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
         </label>
+        <input ref={picker} type="file" accept=".pdf,.xlsx,.xls,.csv,application/pdf" className="sr-only" id="statement" onChange={(e) => e.target.files?.[0] && load(e.target.files[0])} />
+        <label htmlFor="statement" className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-brand hover:bg-brand-50"><Icon name="upload" className="h-4 w-4" /> {reading ? L.reading : L.load}</label>
+        <p className="mt-2 text-xs text-slate-500">{L.loadHint}</p>
+        {jump && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{L.jump} {fmt(read!.start!)} ≠ {fmt(last!.balance)}</p>}
+      </div>
+      {read && <StatementReport report={read} bank={bank} lines={lines} L={R} />}
+      <div className={read ? "print:hidden" : ""}>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         <label><span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.date} *</span><input type="date" value={date} onChange={(e) => setDate(e.target.value || today)} className={cls} /></label>
         <label><span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.opening} *</span><input inputMode="text" dir="ltr" value={opening} readOnly={!!last} onChange={(e) => setOpening(e.target.value)} placeholder="0.000" className={`${cls} num font-semibold ${last ? "bg-slate-50" : ""}`} /></label>
         <label><span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.balance} *</span><input inputMode="text" dir="ltr" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0.000" className={`${cls} num font-semibold`} /></label>
-        <label className="col-span-2 md:col-span-4"><span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.note}</span><input value={note} onChange={(e) => setNote(e.target.value)} className={cls} /></label>
+        <label className="col-span-2 md:col-span-3"><span className="mb-1.5 block text-[13px] font-medium text-slate-600">{L.note}</span><input value={note} onChange={(e) => setNote(e.target.value)} className={cls} /></label>
       </div>
       <div className="mb-2 mt-5 flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-slate-800">{L.pick}</h3>
@@ -136,6 +145,7 @@ export function ReconcileForm({ account, today, last, months, lines, L }: {
         <span className="text-slate-600">{L.matched}: <b className="text-slate-900">{fmt(matched)}</b></span>
         <span className={ready ? "font-bold text-emerald-700" : "text-slate-600"}>{L.diff}: <b>{balance.trim() ? fmt(diff) : "—"}</b></span>
         <button type="button" disabled={!ready || pending} onClick={save} className="inline-flex h-11 items-center rounded-xl bg-brand px-6 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50">{pending ? L.saving : L.save}</button>
+      </div>
       </div>
     </div>
   );
