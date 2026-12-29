@@ -1874,4 +1874,5 @@ export const EN: Record<string, string> = {
   "نزلت من عقد العميل. اكتب الكمية بس": "Filled in from the contract. Enter the quantities only",
   "اكتب كمية بند واحد على الأقل": "Enter the quantity of at least one item",
   "اكتب اسم كل بند وسعره أكبر من صفر": "Enter every item's name and a price above zero",
+  "مركز التكلفة غير موجود في هذه الشركة": "This cost center does not belong to this company",
 };

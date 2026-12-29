@@ -92,9 +92,12 @@ begin
       if x.p is not null and x.p is distinct from o.party_id and not exists (select 1 from public.parties where id = x.p and (company_id is null or company_id = e.company_id)) then
         raise exception 'الجهة غير موجودة';
       end if;
-      if x.e is not null and x.k is null and x.e is distinct from o.employee_id and not exists (select 1 from public.employees where id = x.e and public.has_company(company_id)) then
+      if x.e is not null and x.k is null and x.e is distinct from o.employee_id and not exists (select 1 from public.employees where id = x.e and company_id = e.company_id) then
         raise exception 'الموظف غير موجود في هذه الشركة';
       end if;
+    end if;
+    if x.cc is not null and x.cc is distinct from o.cost_center_id and not exists (select 1 from public.cost_centers where id = x.cc and (company_id is null or company_id = e.company_id)) then
+      raise exception 'مركز التكلفة غير موجود في هذه الشركة';
     end if;
     if o.id is null then
       insert into public.journal_lines (entry_id, line_no, account_id, debit, credit, description, employee_id, party_id, cost_center_id, card_id)
@@ -180,6 +183,9 @@ begin
     if p_employee is not null and p_employee is distinct from v.employee_id and not exists (select 1 from public.employees where id = p_employee and company_id = v.company_id) then
       raise exception 'الموظف غير موجود في هذه الشركة';
     end if;
+  end if;
+  if p_cost_center is not null and p_cost_center is distinct from v.cost_center_id and not exists (select 1 from public.cost_centers where id = p_cost_center and (company_id is null or company_id = v.company_id)) then
+    raise exception 'مركز التكلفة غير موجود في هذه الشركة';
   end if;
   if exists (select 1 from public.bank_cleared where line_id in (cash_line.id, other_line.id))
      and (amt <> v.amount or p_date <> v.voucher_date or src.acc <> cash_line.account_id) then
