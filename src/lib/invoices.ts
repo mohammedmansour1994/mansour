@@ -7,6 +7,8 @@ export const DIRECTIONS: Record<string, string> = { purchase: "فاتورة عل
 export const NOTE_KINDS: Record<string, string> = { reduce: "إشعار خصم", add: "إشعار إضافة" };
 
 export type InvoiceLine = { d: string; q: number; p: number };
+/** An agreed item and its price; no quantity means it is typed on every invoice. */
+export type ContractItem = { d: string; q: number | null; p: number };
 
 export const scanLabels = (t: T): ScanLabels => ({
   title: t("صوّر الفاتورة أو اختر ملفها"),

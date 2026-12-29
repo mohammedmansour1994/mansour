@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { accountTotals, isoDate } from "@/lib/gl";
+import { deletedPairs } from "@/lib/entry-edit";
 
 export type AccLine = {
   id: string; debit: number; credit: number; description: string | null; account_id: string;
@@ -15,7 +16,7 @@ export function dayBefore(iso: string) {
   return isoDate(d);
 }
 
-/** Every posted movement of the given accounts between two dates, in order, with the balance before them (debit minus credit). */
+/** Every posted movement of the given accounts between two dates (deleted entries are left out), in order, with the balance before them (debit minus credit). */
 export async function accountLines(supabase: SupabaseClient, company: string | undefined, accounts: string[], from: string, to: string) {
   if (!accounts.length || !company) return { opening: 0, lines: [] as AccLine[], cut: false };
   const MAX = 5000;
@@ -41,5 +42,6 @@ export async function accountLines(supabase: SupabaseClient, company: string | u
   const [before, lines] = await Promise.all([accountTotals(supabase, company, null, dayBefore(from)), load()]);
   lines.sort((a, b) => a.journal_entries.entry_date.localeCompare(b.journal_entries.entry_date) || a.journal_entries.entry_no - b.journal_entries.entry_no);
   const opening = accounts.reduce((s, id) => s + (before.get(id)?.debit ?? 0) - (before.get(id)?.credit ?? 0), 0);
-  return { opening, lines, cut: lines.length >= MAX };
+  const gone = deletedPairs(lines.map((l) => l.journal_entries));
+  return { opening, lines: lines.filter((l) => !gone.has(l.journal_entries.id)), cut: lines.length >= MAX };
 }

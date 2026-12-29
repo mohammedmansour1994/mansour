@@ -3,7 +3,7 @@ import { SOURCE_LABELS, naturalBalance, type AccType } from "@/lib/gl";
 import type { AccLine } from "@/lib/account-lines";
 import { round3 } from "@/lib/invoices";
 import { getCtx } from "@/lib/auth";
-import { editEntryHref } from "@/lib/entry-edit";
+import { deleteEntryHref, editEntryHref } from "@/lib/entry-edit";
 import { ReportTable, type RRow } from "./ReportTable";
 
 /** Movement of an account (or a group of accounts) with a running balance. */
@@ -29,6 +29,7 @@ export async function AccountMovement({ name, type, opening, lines, from, cash, 
       id: l.id,
       href: `/finance/journal/${e.id}`,
       edit: editEntryHref(ctx, e),
+      del: deleteEntryHref(ctx, e),
       cells: {
         no: `#${e.entry_no}`, date: e.entry_date, src: t(SOURCE_LABELS[e.source] ?? e.source), desc: l.description || e.description, who, acc: accounts?.get(l.account_id) ?? "",
         dr: Number(l.debit) || null, cr: Number(l.credit) || null, bal: signed(round3(bal)),

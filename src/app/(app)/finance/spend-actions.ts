@@ -318,6 +318,26 @@ export async function saveParty(fd: FormData) {
   back(page, "تم الحفظ", "ok");
 }
 
+/** The agreed items and prices of a customer or a supplier; new invoices are filled in from them. */
+export async function saveContract(fd: FormData) {
+  await requireCap("coa.manage");
+  const supabase = await createClient();
+  const id = s(fd, "id");
+  const page = `/finance/parties/${id}`;
+  const qty = fd.getAll("line_qty"), price = fd.getAll("line_price");
+  const items: { d: string; q: number | null; p: number }[] = [];
+  for (const [i, v] of fd.getAll("line_desc").entries()) {
+    const d = String(v).trim().slice(0, 300), p = parseNum(price[i]), typed = String(qty[i] ?? "").trim(), q = typed ? parseNum(typed) : null;
+    if (!d && !String(price[i] ?? "").trim()) continue;
+    if (!d || !(p > 0) || (q != null && !(q > 0))) back(page, "اكتب اسم كل بند وسعره أكبر من صفر");
+    items.push({ d, q, p });
+  }
+  const { data, error } = await supabase.from("parties").update({ contract_items: items }).eq("id", id).select("id");
+  if (error || !data?.length) back(page, error?.message ?? "لم يتم الحفظ");
+  revalidatePath("/finance", "layout");
+  back(page, "تم الحفظ", "ok");
+}
+
 // ---------------- notifications ----------------
 export async function markNotifications(fd: FormData) {
   const ctx = await getCtx();

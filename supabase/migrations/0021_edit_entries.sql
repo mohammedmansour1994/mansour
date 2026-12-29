@@ -209,6 +209,116 @@ begin
   return v.id;
 end $$;
 
+-- ---------------------------------------------------------------------
+-- Deleting what is recorded: a posted entry is undone by an opposite entry on its own date (je_reverse_internal),
+-- both stay in the history, and the statements leave the pair out. The callers pass no date.
+-- ---------------------------------------------------------------------
+create or replace function public.je_reverse(p_entry uuid, p_date date default null, p_reason text default null) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare e public.journal_entries;
+begin
+  select * into e from public.journal_entries where id = p_entry for update;
+  if e.id is null or not public.has_company(e.company_id) then raise exception 'القيد غير موجود'; end if;
+  if e.status <> 'posted' then raise exception 'لا يُعكس إلا قيد مُرحَّل'; end if;
+  if not (public.app_role() = 'gm' or public.can('finance','edit')) then raise exception 'لا تملك صلاحية'; end if;
+  if e.source in ('payment_voucher','receipt_voucher') and current_setting('app.voucher_cancel', true) is distinct from 'on' then
+    raise exception 'قيد السند يُعكس بإلغاء السند نفسه';
+  end if;
+  if e.source = 'closing' then raise exception 'قيد الإقفال يُعكس بإعادة فتح السنة'; end if;
+  if exists (select 1 from public.invoices where entry_id = e.id) then raise exception 'قيد الفاتورة يُعكس بإلغاء الفاتورة نفسها'; end if;
+  if exists (select 1 from public.invoice_notes where entry_id = e.id) then raise exception 'قيد الإشعار يُعكس بإلغاء الإشعار نفسه'; end if;
+  if exists (select 1 from public.fixed_assets where e.id in (entry_id, disposal_entry_id)) or exists (select 1 from public.asset_depreciation where entry_id = e.id) then
+    raise exception 'قيد الأصل أو الإهلاك يُعكس من صفحة الأصول الثابتة';
+  end if;
+  return public.je_reverse_internal(p_entry, p_date, coalesce(p_reason, '—'));
+end $$;
+
+create or replace function public.voucher_cancel(p_voucher uuid, p_reason text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v public.vouchers; rid uuid;
+begin
+  select * into v from public.vouchers where id = p_voucher for update;
+  if v.id is null or not public.has_company(v.company_id) then raise exception 'السند غير موجود'; end if;
+  if v.status <> 'issued' then raise exception 'السند ملغى مسبقاً'; end if;
+  if not public.has_cap('voucher.cancel') then raise exception 'لا تملك صلاحية إلغاء السندات'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'اكتب سبب الإلغاء'; end if;
+  perform set_config('app.voucher_cancel','on', true);
+  -- je_reverse checks finance edit permission; voucher.cancel is the permission that matters here
+  perform set_config('app.je_workflow','on', true);
+  rid := public.je_reverse_internal(v.entry_id, null, 'إلغاء ' || v.voucher_no || ': ' || p_reason);
+  update public.vouchers set status = 'cancelled', cancelled_by = auth.uid(), cancelled_at = now(), cancel_reason = p_reason, cancel_entry_id = rid
+   where id = p_voucher;
+  if v.request_id is not null then
+    perform set_config('app.pr_workflow','on', true);
+    update public.payment_requests set status = 'approved', voucher_id = null, paid_at = null where id = v.request_id;
+    perform public.pr_log(v.request_id, 'voucher_cancelled', 'paid', 'approved', v.voucher_no || ': ' || p_reason);
+  end if;
+  return rid;
+end $$;
+
+create or replace function public.invoice_cancel(p_invoice uuid, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare i public.invoices; st text;
+begin
+  select * into i from public.invoices where id = p_invoice for update;
+  if i.id is null or not public.has_company(i.company_id) then raise exception 'الفاتورة غير موجودة'; end if;
+  if i.status <> 'active' then raise exception 'الفاتورة ملغاة'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'اكتب سبب الإلغاء'; end if;
+  select status into st from public.journal_entries where id = i.entry_id;
+  -- an invoice that never reached the books can be cancelled by whoever may edit finance
+  if not (public.has_cap('voucher.cancel') or (coalesce(st, '') <> 'posted' and public.can('finance','edit'))) then
+    raise exception 'لا تملك صلاحية إلغاء الفواتير';
+  end if;
+  if public.invoice_has_payments(i.id) then
+    raise exception 'ألغِ سندات هذه الفاتورة أولاً';
+  end if;
+  if exists (select 1 from public.invoice_notes where invoice_id = i.id and status = 'active') then
+    raise exception 'ألغِ إشعارات هذه الفاتورة أولاً';
+  end if;
+  perform public.fin_unpost(i.entry_id, null, 'إلغاء ' || i.serial || ': ' || p_reason);
+  update public.invoices set status = 'cancelled', cancelled_by = auth.uid(), cancelled_at = now(), cancel_reason = p_reason where id = i.id;
+end $$;
+
+create or replace function public.note_cancel(p_note uuid, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare n public.invoice_notes; st text;
+begin
+  select * into n from public.invoice_notes where id = p_note for update;
+  if n.id is null or not public.has_company(n.company_id) then raise exception 'الإشعار غير موجود'; end if;
+  if n.status <> 'active' then raise exception 'الإشعار ملغى'; end if;
+  if coalesce(trim(p_reason), '') = '' then raise exception 'اكتب سبب الإلغاء'; end if;
+  select status into st from public.journal_entries where id = n.entry_id;
+  if not (public.has_cap('voucher.cancel') or (coalesce(st, '') <> 'posted' and public.can('finance','edit'))) then
+    raise exception 'لا تملك صلاحية إلغاء الإشعارات';
+  end if;
+  if n.kind = 'add' and n.invoice_id is not null and st = 'posted' then
+    perform 1 from public.invoices where id = n.invoice_id for update;
+    if public.invoice_left(n.invoice_id, null, true) < n.amount then raise exception 'مبلغ الإشعار مدفوع. ألغِ سند السداد أولاً'; end if;
+  end if;
+  perform public.fin_unpost(n.entry_id, null, 'إلغاء ' || n.serial || ': ' || p_reason);
+  update public.invoice_notes set status = 'cancelled', cancelled_by = auth.uid(), cancelled_at = now(), cancel_reason = p_reason where id = n.id;
+end $$;
+
+-- Posted movements of the account that no statement has shown yet, without the ones that were deleted
+create or replace function public.bank_uncleared(p_company uuid, p_account uuid, p_to date)
+returns table (line_id uuid, entry_id uuid, entry_no bigint, entry_date date, description text, reference text, debit numeric, credit numeric)
+language sql stable security invoker set search_path = public as $$
+  select l.id, e.id, e.entry_no::bigint, e.entry_date, coalesce(l.description, e.description), e.reference, l.debit, l.credit
+    from public.journal_lines l join public.journal_entries e on e.id = l.entry_id
+    left join public.journal_entries o on o.id = coalesce(e.reversed_by_entry_id, e.reverses_entry_id)
+   where l.account_id = p_account and e.company_id = p_company and e.status in ('posted','reversed') and e.entry_date <= p_to
+     and not exists (select 1 from public.bank_cleared c where c.line_id = l.id)
+     and not (o.id is not null and o.entry_date = e.entry_date and (e.status = 'posted' or o.status = 'posted')
+              and not exists (select 1 from public.bank_cleared c join public.journal_lines x on x.id = c.line_id where x.entry_id = o.id))
+   order by e.entry_date, e.entry_no, l.line_no
+$$;
+
+-- What was agreed with a customer or a supplier: the items and their prices, filled in on every new invoice.
+-- [{d item, q usual quantity (null = typed each time), p price}]
+alter table public.parties add column if not exists contract_items jsonb not null default '[]'::jsonb;
+alter table public.parties drop constraint if exists parties_contract_items_check;
+alter table public.parties add constraint parties_contract_items_check check (jsonb_typeof(contract_items) = 'array');
+
 revoke execute on function public.je_edit(uuid, date, text, text, jsonb, text),
   public.voucher_edit(uuid, date, numeric, text, uuid, uuid, uuid, uuid, text, text, text, uuid, text),
   public.je_edit_note(public.journal_entries, public.journal_entries, text, text), public.je_account_codes(uuid), public.je_transfer_names(uuid) from public, anon;

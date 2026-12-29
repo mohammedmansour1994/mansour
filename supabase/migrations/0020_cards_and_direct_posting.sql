@@ -187,18 +187,24 @@ begin
     jsonb_build_array(jsonb_build_object('a', b.acc, 'd', amt, 'e', b.emp, 'k', b.card), jsonb_build_object('a', a.acc, 'c', amt, 'e', a.emp, 'k', a.card)), null, no);
 end $$;
 
--- a reversed entry gives the money back to the same card
+-- A reversed entry gives the money back to the same card. Without a date it is reversed on its own date, so it
+-- leaves its month as if it was never there; today when that month is closed or a bank statement already matched it.
 create or replace function public.je_reverse_internal(p_entry uuid, p_date date, p_reason text) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare e public.journal_entries; new_id uuid;
+declare e public.journal_entries; new_id uuid; d date := p_date;
 begin
   select * into e from public.journal_entries where id = p_entry for update;
   if e.status <> 'posted' then raise exception 'لا يُعكس إلا قيد مُرحَّل'; end if;
-  if not public.je_period_open(e.company_id, p_date) then raise exception 'الفترة المالية مقفلة'; end if;
+  if d is null then
+    d := case when public.je_period_open(e.company_id, e.entry_date)
+                and not exists (select 1 from public.bank_cleared b join public.journal_lines l on l.id = b.line_id where l.entry_id = e.id)
+              then e.entry_date else current_date end;
+  end if;
+  if not public.je_period_open(e.company_id, d) then raise exception 'الفترة المالية مقفلة'; end if;
   perform set_config('app.je_workflow','on', true);
   insert into public.journal_entries (company_id, entry_date, description, reference, source, status, total,
                                       reverses_entry_id, created_by, posted_by, posted_at, approved_by, approved_at)
-  values (e.company_id, p_date, 'عكس القيد ' || e.entry_no || ' — ' || p_reason, e.reference,
+  values (e.company_id, d, 'عكس القيد ' || e.entry_no || ' — ' || p_reason, e.reference,
           'reversal', 'posted', e.total, e.id, auth.uid(), auth.uid(), now(), auth.uid(), now())
   returning id into new_id;
   insert into public.journal_lines (entry_id, line_no, account_id, debit, credit, description,

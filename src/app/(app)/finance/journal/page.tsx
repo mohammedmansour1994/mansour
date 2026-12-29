@@ -5,7 +5,7 @@ import { SOURCE_LABELS, STATUS_BADGES, lastMonths, pickCompany, sp1, todayIso } 
 import { Flash, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { JournalTable, type EntryTools } from "@/components/JournalTable";
-import { canCancelEntry, canEditEntry, canEditVoucher } from "@/lib/entry-edit";
+import { canDeleteEntry, canEditEntry, canEditVoucher, deleteLabels, deletedPairs } from "@/lib/entry-edit";
 
 export default async function JournalList({ searchParams }: PageProps<"/finance/journal">) {
   const ctx = await requirePerm("finance", "view");
@@ -27,9 +27,12 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
     .limit(5000);
   if (company) q = q.eq("company_id", company);
   if (status) q = q.eq("status", status);
-  const { data } = await q;
+  const { data: found } = await q;
+  // a deleted entry and the one that undid it are left out, unless deleted entries are what was asked for
+  const gone = status ? new Set<string>() : deletedPairs(found ?? []);
+  const data = (found ?? []).filter((e) => !gone.has(e.id));
   // the total is stored when an entry is sent; a draft's amount is the sum of its lines
-  const { data: draftLines } = data?.some((e) => e.status === "draft")
+  const { data: draftLines } = data.some((e) => e.status === "draft")
     ? await supabase.from("journal_lines").select("entry_id, debit, journal_entries!inner(status)").eq("journal_entries.status", "draft").gt("debit", 0).limit(10000)
     : { data: [] };
   const drafts = new Map<string, number>();
@@ -38,7 +41,7 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
 
   const badges = Object.fromEntries(Object.entries(STATUS_BADGES).map(([k, v]) => [k, { label: t(v.label), tone: v.tone }]));
   const amountOf = (e: { id: string; status: string; total: number }) => Math.round((e.status === "draft" ? (drafts.get(e.id) ?? 0) : Number(e.total)) * 1000) / 1000;
-  const rows = (data ?? []).map((e) => ({
+  const rows = data.map((e) => ({
     id: e.id,
     no: `#${e.entry_no}`,
     date: e.entry_date,
@@ -53,7 +56,7 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
 
   // what can be done to each entry from its own row; the database checks it again
   const tools: Record<string, EntryTools> = {};
-  for (const e of data ?? []) {
+  for (const e of data) {
     const v = e.vouchers[0], inv = e.invoices[0];
     const isVoucher = v && v.status === "issued", isInvoice = inv && inv.status === "active";
     const edit = isVoucher ? canEditVoucher(ctx, v) : isInvoice ? ctx.can("finance", "edit") : !v && !inv && canEditEntry(ctx, e);
@@ -64,7 +67,7 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
       amount: isVoucher ? !v.request_id : (e.journal_lines[0]?.count ?? 0) === 2,
       description: isVoucher ? v.description : e.description,
       reference: (isVoucher ? v.reference : e.reference) ?? "",
-      cancel: canCancelEntry(ctx, e, v, inv),
+      del: canDeleteEntry(ctx, e, v, inv),
     };
   }
 
@@ -95,11 +98,10 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
       <JournalTable
         tools={tools}
         labels={{
-          actions: t("الإجراءات"), edit: t("تعديل"), cancel: t("إلغاء القيد"), save: t("حفظ"), close: t("رجوع"), confirm: t("تأكيد الإلغاء"), full: t("تعديل الحسابات والتفاصيل"),
-          date: t("التاريخ"), amount: t("المبلغ"), description: t("البيان"), reference: t("المرجع"), reason: t("السبب (اختياري)"), saving: t("جارٍ الحفظ…"),
-          draft: t("المسودة هتتمسح نهائياً."), waiting: t("القيد هيرجع مسودة ومش هينزل في الحسابات."), posted: t("هينزل قيد عكسي بتاريخ النهارده، والقيد الأصلي يفضل ظاهر في السجل."),
-          voucher: t("السند هيتلغي ومعاه قيده بقيد عكسي، ويفضل ظاهر في السجل."), invoice: t("الفاتورة هتتلغي ومعاها قيدها."),
+          actions: t("الإجراءات"), edit: t("تعديل"), del: t("حذف"), save: t("حفظ"), close: t("رجوع"), full: t("تعديل الحسابات والتفاصيل"),
+          date: t("التاريخ"), amount: t("المبلغ"), description: t("البيان"), reference: t("المرجع"), saving: t("جارٍ الحفظ…"),
         }}
+        deleteLabels={deleteLabels(t)}
         lang={lang}
         currency={t("د.ك")}
         exportName="journal"

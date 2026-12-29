@@ -40,22 +40,28 @@ export async function saveEntryRow(fd: FormData): Promise<{ error?: string }> {
   return {};
 }
 
-/** Cancel an entry the way its kind allows: delete a draft, send a waiting entry back, reverse a posted one, or cancel its voucher or invoice. */
-export async function cancelEntryRow(fd: FormData): Promise<{ error?: string }> {
+/**
+ * Delete an entry the way its kind allows: what never reached the accounts is erased; a posted entry is undone by an
+ * opposite one on the same date, through its voucher, invoice or note when it has one, and stays in the history.
+ */
+export async function deleteEntryRow(fd: FormData): Promise<{ error?: string }> {
   await requirePerm("finance", "view");
   const { t } = await getI18n();
   const supabase = await createClient();
   const id = s(fd, "id");
   const kind = s(fd, "kind");
-  const reason = s(fd, "reason") ?? "ألغي من شاشة القيود";
+  const reason = s(fd, "reason") ?? "حذف";
   const changed = { error: t("القيد اتغيّر. حدّث الصفحة وجرّب تاني") };
   let error: { message: string } | null = null;
-  if (kind === "draft") {
-    const res = await supabase.from("journal_entries").delete().eq("id", id).eq("status", "draft").select("id");
+  if (kind === "waiting") {
+    const { error: back } = await supabase.rpc("je_reject", { p_entry: id, p_reason: reason });
+    if (back) return { error: t(back.message) };
+  }
+  if (kind === "draft" || kind === "waiting") {
+    const res = await supabase.from("journal_entries").delete().eq("id", id).in("status", ["draft", "rejected"]).select("id");
     if (!res.error && !res.data.length) return changed;
     error = res.error;
-  } else if (kind === "waiting") ({ error } = await supabase.rpc("je_reject", { p_entry: id, p_reason: reason }));
-  else if (kind === "posted") ({ error } = await supabase.rpc("je_reverse", { p_entry: id, p_reason: reason }));
+  } else if (kind === "posted") ({ error } = await supabase.rpc("je_reverse", { p_entry: id, p_reason: reason }));
   else if (kind === "voucher") {
     const { data: v } = await supabase.from("vouchers").select("id").eq("entry_id", id).eq("status", "issued").maybeSingle();
     if (!v) return changed;
@@ -64,6 +70,10 @@ export async function cancelEntryRow(fd: FormData): Promise<{ error?: string }> 
     const { data: i } = await supabase.from("invoices").select("id").eq("entry_id", id).eq("status", "active").maybeSingle();
     if (!i) return changed;
     ({ error } = await supabase.rpc("invoice_cancel", { p_invoice: i.id, p_reason: reason }));
+  } else if (kind === "note") {
+    const { data: n } = await supabase.from("invoice_notes").select("id").eq("entry_id", id).eq("status", "active").maybeSingle();
+    if (!n) return changed;
+    ({ error } = await supabase.rpc("note_cancel", { p_note: n.id, p_reason: reason }));
   } else return changed;
   if (error) return { error: t(error.message) };
   revalidatePath("/finance", "layout");

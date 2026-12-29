@@ -4,13 +4,14 @@ import { RecordElsewhere } from "@/components/RecordElsewhere";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
-import { SOURCE_LABELS, STATUS_BADGES, accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
+import { SOURCE_LABELS, STATUS_BADGES, accLabel, loadGl, sp1 } from "@/lib/gl";
 import { cardLabel, getCards } from "@/lib/cards";
 import { signedUrls } from "@/lib/storage";
-import { Badge, ButtonLink, Card, Dl, Flash, PageHeader, btnCls, btnDangerCls, btnSecondaryCls, inputCls } from "@/components/ui";
+import { Badge, ButtonLink, Card, Dl, Flash, PageHeader, btnCls, btnDangerCls, inputCls } from "@/components/ui";
 import { Icon } from "@/components/Icon";
-import { canEditEntry, canEditVoucher } from "@/lib/entry-edit";
+import { canDeleteEntry, canEditEntry, canEditVoucher, deleteLabels } from "@/lib/entry-edit";
 import { entryAction } from "../../actions";
+import { DeleteEntry } from "@/components/DeleteEntry";
 import { Attachments } from "@/components/Attachments";
 
 const DECISION: Record<string, { label: string; icon: string; color: string }> = {
@@ -19,7 +20,7 @@ const DECISION: Record<string, { label: string; icon: string; color: string }> =
   rejected: { label: "رُفض", icon: "bad", color: "bg-rose-600" },
   posted: { label: "رُحِّل إلى الأستاذ العام", icon: "post", color: "bg-emerald-600" },
   edited: { label: "عُدّل", icon: "journal", color: "bg-amber-500" },
-  reversed: { label: "عُكس", icon: "undo", color: "bg-violet-600" },
+  reversed: { label: "حُذف", icon: "undo", color: "bg-violet-600" },
 };
 
 export default async function JournalDetail({ params, searchParams }: PageProps<"/finance/journal/[id]">) {
@@ -43,7 +44,7 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
   ]);
   // a voucher entry: link to the voucher and show its documents and the request's documents too
   const { data: voucher } = await supabase.from("vouchers").select("id, voucher_no, request_id, status, type").or(`entry_id.eq.${id},cancel_entry_id.eq.${id}`).maybeSingle();
-  const { data: invoice } = voucher ? { data: null } : await supabase.from("invoices").select("id").eq("entry_id", id).eq("status", "active").maybeSingle();
+  const { data: invoice } = voucher ? { data: null } : await supabase.from("invoices").select("id, status").eq("entry_id", id).maybeSingle();
   const actorIds = [...new Set([e.created_by, ...(hist ?? []).map((h) => h.actor)].filter(Boolean))];
   const names = await peopleNames(supabase, actorIds);
   const who = (uid: string | null) => (uid && names.get(uid)) || "—";
@@ -61,7 +62,9 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
   // an entry that belongs to a document is corrected on the document
   const editHref = voucher
     ? canEditVoucher(ctx, voucher) && !e.reverses_entry_id ? `/finance/vouchers/${voucher.id}/edit` : null
-    : canEditEntry(ctx, e) ? `/finance/journal/${e.id}/edit` : invoice && ctx.can("finance", "edit") ? `/finance/invoices/${invoice.id}/edit` : null;
+    : canEditEntry(ctx, e) ? `/finance/journal/${e.id}/edit` : invoice?.status === "active" && ctx.can("finance", "edit") ? `/finance/invoices/${invoice.id}/edit` : null;
+
+  const del = canDeleteEntry(ctx, e, voucher, invoice);
 
   const act = (action: string, label: string, cls: string, icon: string, extra?: React.ReactNode) => (
     <form action={entryAction} className="flex flex-wrap items-center gap-2">
@@ -85,15 +88,12 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
       />
       <Flash ok={sp.ok ? t("تم بنجاح") : undefined} error={sp1(sp, "error") || undefined} />
 
-      {canAct && e.status !== "reversed" && (e.status !== "rejected" || editHref) && (
+      {e.status !== "reversed" && (canAct || del) && (editHref || del || ["draft", "submitted", "approved"].includes(e.status)) && (
         <div className="card rise mb-6 flex flex-wrap items-center gap-3 p-4">
           <span className="text-sm font-semibold text-slate-600">{t("الإجراءات:")}</span>
           {editHref && <ButtonLink href={editHref} variant="secondary" icon="journal">{t("تعديل")}</ButtonLink>}
           {e.status === "draft" && (
-            <>
-              {act("submit", t("ترحيل القيد"), btnCls, "post")}
-              {act("delete", t("حذف المسودة"), btnDangerCls, "close")}
-            </>
+            act("submit", t("ترحيل القيد"), btnCls, "post")
           )}
           {e.status === "submitted" && (
             <>
@@ -114,17 +114,7 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
             </>
           )}
           {e.status === "approved" && act("post", t("ترحيل إلى الأستاذ العام"), btnCls, "post")}
-          {e.status === "posted" &&
-            act(
-              "reverse",
-              t("عكس القيد"),
-              btnSecondaryCls,
-              "undo",
-              <>
-                <input type="date" name="date" defaultValue={todayIso()} className={`${inputCls} h-10 w-40`} />
-                <input name="comment" placeholder={t("سبب العكس")} className={`${inputCls} h-10 w-56`} />
-              </>,
-            )}
+          {del && <DeleteEntry label={t("حذف")} back={sp.del === "1"} id={e.id} no={`#${e.entry_no}`} kind={del} labels={deleteLabels(t)} />}
         </div>
       )}
 
@@ -203,7 +193,7 @@ export default async function JournalDetail({ params, searchParams }: PageProps<
                   ? [[t("يعكس القيد"), <Link key="r" href={`/finance/journal/${e.reverses_entry_id}`} className="text-brand hover:underline">{t("فتح")}</Link>] as [string, React.ReactNode]]
                   : []),
                 ...(e.reversed_by_entry_id
-                  ? [[t("عُكس بالقيد"), <Link key="r2" href={`/finance/journal/${e.reversed_by_entry_id}`} className="text-brand hover:underline">{t("فتح")}</Link>] as [string, React.ReactNode]]
+                  ? [[t("القيد العكسي"), <Link key="r2" href={`/finance/journal/${e.reversed_by_entry_id}`} className="text-brand hover:underline">{t("فتح")}</Link>] as [string, React.ReactNode]]
                   : []),
               ]}
             />

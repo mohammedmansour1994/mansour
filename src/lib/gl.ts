@@ -33,7 +33,7 @@ export const STATUS_BADGES: Record<string, { label: string; tone: "slate" | "amb
   approved: { label: "معتمد", tone: "blue" },
   posted: { label: "مُرحَّل", tone: "green" },
   rejected: { label: "مرفوض", tone: "red" },
-  reversed: { label: "معكوس", tone: "violet" },
+  reversed: { label: "محذوف", tone: "violet" },
 };
 
 export const SOURCE_LABELS: Record<string, string> = {

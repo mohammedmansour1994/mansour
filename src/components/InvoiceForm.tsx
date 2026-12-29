@@ -3,6 +3,7 @@
 import { useCallback, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { saveInvoice } from "@/app/(app)/finance/invoices/actions";
 import { parseNum } from "@/lib/num";
+import type { ContractItem } from "@/lib/invoices";
 import { ScanUpload, type ScanLabels } from "./ScanUpload";
 import { Icon } from "./Icon";
 
@@ -25,7 +26,7 @@ export function InvoiceForm({
   parties, accounts, costCenters, lastAccount, months, years, initial, today, canAddParty, scan, edit, L,
 }: {
   /** `days` is the party's payment terms: the due date is filled in from it. */
-  parties: (Opt & { days?: number | null })[];
+  parties: (Opt & { days?: number | null; contract: ContractItem[] })[];
   /** Expense accounts for invoices we owe, revenue accounts for invoices owed to us. `match` is the platform the account is for. */
   accounts: Record<Dir, (Opt & { match?: string })[]>;
   costCenters: Opt[];
@@ -53,8 +54,20 @@ export function InvoiceForm({
   const [discount, setDiscount] = useState(edit?.discount ?? "");
   const [taxRate, setTaxRate] = useState(edit?.taxRate ?? "");
   const [extras, setExtras] = useState(!!(edit?.discount || edit?.taxRate));
-  const [useLines, setUseLines] = useState(!!edit?.lines.length);
-  const [lines, setLines] = useState(edit?.lines.length ? edit.lines.map((l, k) => ({ k, d: l.d, q: String(l.q), p: String(l.p) })) : [{ k: 1, d: "", q: "1", p: "" }]);
+  // a new invoice starts from the items agreed with its party; only the quantities that change are typed
+  const contractOf = (id: string) => (edit ? [] : (parties.find((p) => p.value === id)?.contract ?? [])).map((c, k) => ({ k, d: c.d, q: c.q == null ? "" : String(c.q), p: String(c.p) }));
+  const [fromContract, setFromContract] = useState(contractOf(initial.party).length > 0);
+  const [useLines, setUseLines] = useState(!!edit?.lines.length || fromContract);
+  const [lines, setLines] = useState(edit?.lines.length ? edit.lines.map((l, k) => ({ k, d: l.d, q: String(l.q), p: String(l.p) })) : fromContract ? contractOf(initial.party) : [{ k: 1, d: "", q: "1", p: "" }]);
+  function pickParty(id: string) {
+    setParty(id);
+    setAccount(null);
+    const agreed = contractOf(id);
+    if (agreed.length) setLines(agreed);
+    else if (fromContract) setLines([{ k: 1, d: "", q: "1", p: "" }]);
+    if (agreed.length || fromContract) setUseLines(agreed.length > 0);
+    setFromContract(agreed.length > 0);
+  }
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -81,6 +94,11 @@ export function InvoiceForm({
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     setError("");
+    if (useLines && total <= 0) {
+      setError(L.qtyMissing);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     start(async () => {
       const r = await saveInvoice(fd);
       if (r?.error) {
@@ -122,7 +140,7 @@ export function InvoiceForm({
         )}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <F label={dir === "sales" ? L.customer : L.supplier} className="col-span-2">
-            <select name="party_id" required value={party} onChange={(e) => { setParty(e.target.value); setAccount(null); }} className={cls}>
+            <select name="party_id" required value={party} onChange={(e) => pickParty(e.target.value)} className={cls}>
               <option value="">{L.choose}</option>
               {canAddParty && <option value="new">＋ {L.newParty}</option>}
               {parties.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
@@ -161,10 +179,11 @@ export function InvoiceForm({
         </label>
         {useLines && (
           <div className="mt-3 rounded-2xl border border-slate-200 p-3">
+            {fromContract && <p className="mb-3 rounded-xl bg-brand-50 px-3 py-2 text-xs font-medium text-brand">{L.contract}</p>}
             {lines.map((l) => (
               <div key={l.k} className="mb-2 grid grid-cols-[1fr_1fr_2.5rem] gap-2 md:grid-cols-[1fr_7rem_9rem_2.5rem]">
                 <input name="line_desc" required aria-label={L.item} placeholder={L.item} value={l.d} onChange={(e) => setLine(l.k, { d: e.target.value })} className={`${cls} col-span-3 md:col-span-1`} />
-                <input name="line_qty" required inputMode="decimal" aria-label={L.qty} placeholder={L.qty} value={l.q} onChange={(e) => setLine(l.k, { q: e.target.value })} className={`${cls} num`} />
+                <input name="line_qty" required={!fromContract} inputMode="decimal" aria-label={L.qty} placeholder={L.qty} value={l.q} onChange={(e) => setLine(l.k, { q: e.target.value })} className={`${cls} num`} />
                 <input name="line_price" required inputMode="decimal" aria-label={L.price} placeholder={L.price} value={l.p} onChange={(e) => setLine(l.k, { p: e.target.value })} className={`${cls} num`} />
                 <button type="button" disabled={lines.length === 1} aria-label={L.remove} onClick={() => setLines((a) => a.filter((x) => x.k !== l.k))} className="grid h-11 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30">
                   <Icon name="close" className="h-4 w-4" />

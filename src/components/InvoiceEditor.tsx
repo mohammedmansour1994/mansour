@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { accLabel, loadGl, todayIso } from "@/lib/gl";
-import { scanLabels, type InvoiceLine } from "@/lib/invoices";
+import { scanLabels, type ContractItem, type InvoiceLine } from "@/lib/invoices";
 import { InvoiceForm } from "./InvoiceForm";
 
 type Saved = {
@@ -17,7 +17,7 @@ export async function InvoiceEditor({ start = {}, invoice: v }: { start?: { dir?
   const supabase = await createClient();
   const [gl, { data: parties }, { data: recent }, { data: centers }] = await Promise.all([
     loadGl(supabase),
-    supabase.from("parties").select("id, name, name_en, payment_days").eq("is_active", true).order("name"),
+    supabase.from("parties").select("id, name, name_en, payment_days, contract_items").eq("is_active", true).order("name"),
     supabase.from("invoices").select("party_id, direction, account_id").not("account_id", "is", null).order("created_at", { ascending: false }).limit(500),
     supabase.from("cost_centers").select("id, name_ar, name_en").eq("is_active", true).order("code"),
   ]);
@@ -39,7 +39,7 @@ export async function InvoiceEditor({ start = {}, invoice: v }: { start?: { dir?
 
   return (
       <InvoiceForm
-        parties={(parties ?? []).map((p) => ({ value: p.id, label: partyLabel(p), days: p.payment_days }))}
+        parties={(parties ?? []).map((p) => ({ value: p.id, label: partyLabel(p), days: p.payment_days, contract: (p.contract_items ?? []) as ContractItem[] }))}
         accounts={{ purchase: list("expense"), sales: list("revenue") }}
         costCenters={(centers ?? []).map((c) => ({ value: c.id, label: lang === "en" ? c.name_en || c.name_ar : c.name_ar }))}
         lastAccount={lastAccount}
@@ -67,6 +67,7 @@ export async function InvoiceEditor({ start = {}, invoice: v }: { start?: { dir?
           month: t("شهر الفاتورة") + " *", year: t("السنة") + " *", amount: t("المبلغ (د.ك)") + " *",
           reference: t("رقم الفاتورة"), date: t("تاريخ الفاتورة") + " *", due: t("تاريخ الاستحقاق"), description: t("البيان"),
           useLines: t("كتابة بنود الفاتورة بالتفصيل"), item: t("البند"), qty: t("الكمية"), price: t("السعر"), addLine: t("إضافة بند"), total: t("الإجمالي"), remove: t("حذف"),
+          contract: t("نزلت من عقد العميل. اكتب الكمية بس"), qtyMissing: t("اكتب كمية بند واحد على الأقل"),
           extras: t("خصم أو ضريبة"), discount: t("الخصم (د.ك)"), taxRate: t("نسبة الضريبة %"), tax: t("الضريبة"), due_total: t("المطلوب"),
           scan: t("صورة الفاتورة"),
           post: t("تسجيل الفاتورة في الحسابات"),

@@ -4,10 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { STATUS_BADGES, accLabel, loadGl, sp1, todayIso } from "@/lib/gl";
-import { NOTE_KINDS, partyAging, type OpenInvoice } from "@/lib/invoices";
+import { NOTE_KINDS, partyAging, type ContractItem, type OpenInvoice } from "@/lib/invoices";
 import { PARTY_KINDS } from "@/lib/spend";
 import { Badge, ButtonLink, Card, Dl, Flash, Kpi, PageHeader, btnCls } from "@/components/ui";
 import { AdvanceCredits } from "@/components/AdvanceCredits";
+import { ContractItems } from "@/components/ContractItems";
 import { Reminder } from "@/components/Reminder";
 import { NoteForm } from "@/components/NoteForm";
 import { OpenInvoices } from "@/components/OpenInvoices";
@@ -26,6 +27,7 @@ export default async function PartyPage({ params, searchParams }: PageProps<"/fi
   const { data } = await supabase.from("parties").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
   const p = data as Party;
+  const contract = (data.contract_items ?? []) as ContractItem[];
   const today = todayIso();
   const [gl, ar, ap, { data: openAr }, { data: openAp }, { data: notes }, { data: vouchers }, { data: invoices }] = await Promise.all([
     loadGl(supabase),
@@ -133,6 +135,21 @@ export default async function PartyPage({ params, searchParams }: PageProps<"/fi
         </ul>
         {ctx.can("finance", "create") && <NoteForm party={{ id, direction: main }} accounts={items(main === "sales" ? "revenue" : "expense")} />}
       </Card>
+
+      {(ctx.has("coa.manage") || contract.length > 0) && (
+        <Card title={t("بنود العقد وأسعارها")} subtitle={t("اكتبها مرة واحدة، وكل فاتورة جديدة تنزل بيها لوحدها")}>
+          {ctx.has("coa.manage") ? (
+            <ContractItems
+              key={JSON.stringify(contract)}
+              id={id}
+              items={contract}
+              L={{ item: t("البند"), price: t("السعر (د.ك)"), qty: t("الكمية كل شهر"), qtyHint: t("فاضية لو بتتغير"), add: t("إضافة بند"), remove: t("حذف"), save: t("حفظ الأسعار"), saving: t("جارٍ الحفظ…") }}
+            />
+          ) : (
+            <Dl rows={contract.map((c) => [c.d, <span key={c.d} className="num">{money(c.p)}{c.q != null && ` × ${c.q}`}</span>])} />
+          )}
+        </Card>
+      )}
 
       <Card title={t("بيانات الملف")}>
         <Dl
