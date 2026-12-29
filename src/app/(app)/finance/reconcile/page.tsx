@@ -4,10 +4,8 @@ import { getI18n } from "@/lib/i18n";
 import { accLabel, lastMonths, loadGl, rpcAll, sp1, todayIso } from "@/lib/gl";
 import { peopleNames } from "@/lib/people";
 import { Card, Flash, PageHeader, btnDangerCls } from "@/components/ui";
-import { ReconcileForm } from "@/components/ReconcileForm";
+import { ReconcileForm, type Line } from "@/components/ReconcileForm";
 import { undoReconcile } from "./actions";
-
-type Line = { line_id: string; entry_date: string; description: string; reference: string | null; debit: number; credit: number };
 
 /** Match the books to a bank statement: tick what the bank shows until the difference is zero. */
 export default async function ReconcilePage({ searchParams }: PageProps<"/finance/reconcile">) {
@@ -46,23 +44,33 @@ export default async function ReconcilePage({ searchParams }: PageProps<"/financ
         <button className="h-10 rounded-xl bg-ink px-4 text-sm font-semibold text-white">{t("عرض")}</button>
       </form>
       {ctx.can("finance", "edit") && (
-        <Card title={t("تسوية جديدة")} subtitle={accLabel(account, lang)}>
+        <Card title={t("تسوية جديدة")} subtitle={accLabel(account, lang)} className="print:break-inside-auto!">
           <ReconcileForm
-            key={account.id + (past?.length ?? 0)} account={account.id} today={today} last={past?.[0] ? { date: past[0].statement_date, balance: Number(past[0].statement_balance) } : null} lines={lines}
-            months={lastMonths(12).reverse().map((m) => ({ value: m.to, label: new Date(`${m.from}T12:00:00`).toLocaleDateString(locale, { month: "long", year: "numeric" }) }))}
+            key={account.id + (past?.length ?? 0)} account={account.id} today={today} bank={accLabel(account, lang)}
+            others={banks.flatMap((b) => { const number = b.name_ar.match(/\d{8,}/)?.[0]; return number && b.id !== account.id ? [{ number, name: accLabel(b, lang) }] : []; })}
+            last={past?.[0] ? { date: past[0].statement_date, balance: Number(past[0].statement_balance) } : null} lines={lines}
+            months={lastMonths(12).reverse().map((m) => ({ value: m.from.slice(0, 7), label: new Date(`${m.from}T12:00:00`).toLocaleDateString(locale, { month: "long", year: "numeric" }) }))}
             L={{
-              month: t("شهر الكشف"), date: t("تاريخ آخر الكشف"), opening: t("رصيد أول الكشف (د.ك)"), balance: t("رصيد آخر الكشف (د.ك)"),
-              unlisted: t("حركات مسجلة هنا ومش في الكشف:"), jump: t("رصيد أول الكشف مش زي آخر تسوية. اتأكد إن الكشف بيبدأ من بعدها:"), note: t("ملاحظات"), pick: t("حركات لم تُطابق بعد"), all: t("تحديد الكل"), none: t("إلغاء التحديد"),
+              month: t("شهر الكشف"), whole: t("كل الكشف"), noMonth: t("الكشف مفيهوش حركات في الشهر ده. حركات الكشف من:"), date: t("تاريخ آخر الكشف"), opening: t("رصيد أول الكشف (د.ك)"), balance: t("رصيد آخر الكشف (د.ك)"),
+              jump: t("رصيد أول الكشف مش زي آخر تسوية. اتأكد إن الكشف بيبدأ من بعدها:"), note: t("ملاحظات"), pick: t("حركات لم تُطابق بعد"), all: t("تحديد الكل"), none: t("إلغاء التحديد"),
               empty: t("لا توجد حركات مرحّلة على الحساب ده حتى تاريخ الكشف."), matched: t("رصيد الحركات المحددة"), diff: t("الفرق"), save: t("حفظ التسوية"), saving: t("جارٍ الحفظ…"),
-              load: t("ارفع كشف البنك (Excel أو CSV)"), loadHint: t("السيستم يعلّم على الحركات المتطابقة لوحده: نفس المبلغ، وفرق أسبوع بالكتير في التاريخ."),
-              found: t("حركات اتطابقت من الكشف:"), missing: t("حركات في كشف البنك ومش مسجلة هنا. سجّلها، وبعدها ارفع الكشف تاني:"),
-              addOut: t("سجّل مصروف"), addIn: t("سند قبض"), covered: t("الكشف ده كله داخل فترة اتعملها تسوية قبل كده."), unreadable: t("لم نتعرف على أعمدة الملف. لازم يكون Excel (xlsx) أو CSV وفيه التاريخ والمبلغ."),
+              load: t("ارفع كشف البنك (PDF أو Excel)"), loadHint: t("السيستم يعلّم على الحركات المتطابقة لوحده: نفس المبلغ، وفرق أسبوع بالكتير في التاريخ."),
+              reading: t("جارٍ قراءة الكشف…"), other: t("الكشف ده لحساب تاني:"), covered: t("الكشف ده كله داخل فترة اتعملها تسوية قبل كده."), unreadable: t("لم نتعرف على أعمدة الملف. لازم يكون فيه التاريخ والمبلغ. جرّب تنزّل الكشف Excel من موقع البنك."),
+              scan: t("ملف الـ PDF ده صورة، ومفيهوش كلام يتقري. نزّل الكشف PDF أو Excel من موقع البنك نفسه."), locked: t("ملف الـ PDF عليه رقم سري. افتحه واحفظه من غير رقم سري، وبعدها ارفعه."),
+              xls: t("الملف بصيغة Excel قديمة (xls). افتحه واحفظه xlsx، أو نزّل الكشف PDF."),
+            }}
+            R={{
+              title: t("نتيجة مطابقة كشف البنك"), ok: t("الكشف مطابق للمسجل عندك 100%."), notes: t("ملاحظات محتاجة مراجعة"), matched: t("حركة متطابقة من"), bank: t("كشف البنك"), books: t("المسجل عندك"), diff: t("الفرق"),
+              in: t("إيداعات"), out: t("سحوبات"), net: t("الصافي"), breaks: t("حركات في الملف رصيدها مش راكب على اللي قبلها. راجعها على الكشف نفسه:"), older: t("حركات مسجلة قبل بداية الكشف ولسه ما اتطابقتش:"),
+              amount: t("المبلغ مختلف"), side: t("متسجلة بالعكس (داخل بدل خارج)"), date: t("التاريخ بعيد عن البنك"), missing: t("في البنك ومش مسجلة عندك"), double: t("شكلها متسجلة مرتين"), extra: t("مسجلة عندك ومش في البنك"),
+              open: t("افتح القيد"), addOut: t("سجّل مصروف"), addIn: t("سند قبض"), again: t("صلّح الملاحظات، وبعدها ارفع الكشف تاني لحد ما يبقى مطابق."),
+              excel: t("تنزيل التقرير Excel"), pdf: t("طباعة / PDF"), type: t("الملاحظة"), dateCol: t("التاريخ"), text: t("البيان"), entry: t("القيد"), rtl: lang === "ar",
             }}
           />
-          <p className="mt-3 text-xs text-slate-500">{t("القيود المرحّلة بس هي اللي بتظهر هنا. القيد اللي لسه مستني اعتماد هيظهر بعد ترحيله.")}</p>
+          <p className="mt-3 text-xs text-slate-500 print:hidden">{t("القيود المرحّلة بس هي اللي بتظهر هنا. القيد اللي لسه مستني اعتماد هيظهر بعد ترحيله.")}</p>
         </Card>
       )}
-      <Card title={t("التسويات السابقة")}>
+      <Card title={t("التسويات السابقة")} className="print:hidden">
         <ul className="divide-y divide-slate-100 text-sm">
           {(past ?? []).map((p, i) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
