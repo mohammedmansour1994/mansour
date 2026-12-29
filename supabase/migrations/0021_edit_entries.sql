@@ -23,11 +23,21 @@ language sql stable set search_path = public as $$
     from public.journal_lines l join public.gl_accounts a on a.id = l.account_id where l.entry_id = p_entry
 $$;
 
+-- "from A to B", as written in the description of a transfer (null when the entry is not one).
+create or replace function public.je_transfer_names(p_entry uuid) returns text
+language sql stable set search_path = public as $$
+  select ' — من ' || max(q.name) filter (where q.credit > 0) || ' إلى ' || max(q.name) filter (where q.debit > 0)
+    from (select l.debit, l.credit, coalesce('بطاقة ' || k.name || ' ' || k.last4, a.name_ar) as name
+            from public.journal_lines l join public.gl_accounts a on a.id = l.account_id left join public.payment_cards k on k.id = l.card_id
+           where l.entry_id = p_entry) q
+  having count(*) = 2
+$$;
+
 -- p_lines: [{id, a account, k card, d debit, c credit, t text, e employee, p party, cc cost center}]
 create or replace function public.je_edit(
   p_entry uuid, p_date date, p_description text, p_reference text, p_lines jsonb, p_reason text default null) returns uuid
 language plpgsql security definer set search_path = public as $$
-declare e public.journal_entries; e2 public.journal_entries; d numeric; c numeric; n int; codes text; codes2 text; x record; o public.journal_lines; g public.gl_accounts; k public.payment_cards;
+declare e public.journal_entries; e2 public.journal_entries; d numeric; c numeric; n int; moved text; moved2 text; txt text := trim(p_description); codes text; codes2 text; x record; o public.journal_lines; g public.gl_accounts; k public.payment_cards;
 begin
   select * into e from public.journal_entries where id = p_entry for update;
   if e.id is null or not public.has_company(e.company_id) then raise exception 'القيد غير موجود'; end if;
@@ -63,6 +73,7 @@ begin
   end if;
 
   codes := public.je_account_codes(e.id);
+  moved := case when e.source = 'bank' then public.je_transfer_names(e.id) end;
   perform set_config('app.je_workflow','on', true);
   delete from public.journal_lines l where l.entry_id = e.id and not exists (select 1 from jsonb_to_recordset(p_lines) q(id uuid, a uuid, k uuid, d numeric, c numeric) where q.id = l.id);
   for x in select * from rows from (jsonb_to_recordset(p_lines) as (id uuid, a uuid, k uuid, d numeric, c numeric, t text, e uuid, p uuid, cc uuid)) with ordinality q(id, a, k, d, c, t, e, p, cc, n) order by q.n loop
@@ -94,7 +105,13 @@ begin
        where id = x.id;
     end if;
   end loop;
-  update public.journal_entries set entry_date = p_date, description = trim(p_description), reference = nullif(trim(p_reference), ''),
+  -- a transfer names its two accounts: when they change, its text follows
+  moved2 := case when moved is not null then public.je_transfer_names(e.id) end;
+  if moved2 is not null and moved <> moved2 and position(moved in txt) > 0 then
+    update public.journal_lines set description = replace(description, moved, moved2) where entry_id = e.id;
+    txt := replace(txt, moved, moved2);
+  end if;
+  update public.journal_entries set entry_date = p_date, description = txt, reference = nullif(trim(p_reference), ''),
          total = case when status = 'draft' then total else d end
    where id = e.id returning * into e2;
   codes2 := public.je_account_codes(e.id);
@@ -194,8 +211,8 @@ end $$;
 
 revoke execute on function public.je_edit(uuid, date, text, text, jsonb, text),
   public.voucher_edit(uuid, date, numeric, text, uuid, uuid, uuid, uuid, text, text, text, uuid, text),
-  public.je_edit_note(public.journal_entries, public.journal_entries, text, text), public.je_account_codes(uuid) from public, anon;
-revoke execute on function public.je_edit_note(public.journal_entries, public.journal_entries, text, text), public.je_account_codes(uuid) from authenticated;
+  public.je_edit_note(public.journal_entries, public.journal_entries, text, text), public.je_account_codes(uuid), public.je_transfer_names(uuid) from public, anon;
+revoke execute on function public.je_edit_note(public.journal_entries, public.journal_entries, text, text), public.je_account_codes(uuid), public.je_transfer_names(uuid) from authenticated;
 grant execute on function public.je_edit(uuid, date, text, text, jsonb, text),
   public.voucher_edit(uuid, date, numeric, text, uuid, uuid, uuid, uuid, text, text, text, uuid, text) to authenticated;
 notify pgrst, 'reload schema';

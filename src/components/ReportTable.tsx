@@ -4,7 +4,7 @@ import { ExcelButton, type Cell } from "./ExcelButton";
 import { PrintButton } from "./PrintButton";
 
 export type RCol = { key: string; label: string; type?: "text" | "money" | "count" | "ltr" };
-export type RRow = { id: string; href?: string; strong?: boolean; cells: Record<string, Cell> };
+export type RRow = { id: string; href?: string; edit?: string | null; strong?: boolean; cells: Record<string, Cell> };
 
 /** A report as a plain table with a totals row, saved to Excel or printed / saved as PDF. The first column carries the link. */
 export async function ReportTable({ name, columns, rows, totals, empty }: { name: string; columns: RCol[]; rows: RRow[]; totals?: Record<string, Cell>; empty?: string }) {
@@ -30,8 +30,9 @@ export async function ReportTable({ name, columns, rows, totals, empty }: { name
                   {columns.map((c, i) => {
                     const v = r.cells[c.key] ?? null;
                     return (
-                      <td key={c.key} className={`px-4 py-2.5 ${num(c) ? `num whitespace-nowrap text-end ${typeof v === "number" && v < 0 ? "text-coral" : ""}` : c.type === "ltr" ? "whitespace-nowrap" : "min-w-32"}`}>
+                      <td key={c.key} className={`px-4 py-2.5 ${num(c) ? `num whitespace-nowrap text-end ${typeof v === "number" && v < 0 ? "text-coral" : ""}` : c.type === "ltr" || (i === 0 && r.edit) ? "whitespace-nowrap" : "min-w-32"}`}>
                         {i === 0 && r.href ? <Link href={r.href} className="font-semibold text-brand hover:underline">{show(c, v)}</Link> : show(c, v)}
+                        {i === 0 && r.edit && <Link href={r.edit} className="ms-2 inline-flex h-7 items-center rounded-lg bg-white px-2 text-xs font-semibold text-brand ring-1 ring-inset ring-slate-200 hover:bg-slate-50 print:hidden">{t("تعديل")}</Link>}
                       </td>
                     );
                   })}

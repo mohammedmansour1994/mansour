@@ -2,6 +2,8 @@ import { getI18n } from "@/lib/i18n";
 import { SOURCE_LABELS, naturalBalance, type AccType } from "@/lib/gl";
 import type { AccLine } from "@/lib/account-lines";
 import { round3 } from "@/lib/invoices";
+import { getCtx } from "@/lib/auth";
+import { editEntryHref } from "@/lib/entry-edit";
 import { ReportTable, type RRow } from "./ReportTable";
 
 /** Movement of an account (or a group of accounts) with a running balance. */
@@ -13,6 +15,7 @@ export async function AccountMovement({ name, type, opening, lines, from, cash, 
   accounts?: Map<string, string>;
 }) {
   const { t, lang } = await getI18n();
+  const ctx = await getCtx();
   let bal = opening, dr = 0, cr = 0;
   const signed = (n: number) => round3(naturalBalance(type, Math.max(n, 0), Math.max(-n, 0)));
   const rows: RRow[] = [{ id: "open", strong: true, cells: { no: "", date: from, desc: t("رصيد افتتاحي"), bal: signed(opening) } }];
@@ -25,6 +28,7 @@ export async function AccountMovement({ name, type, opening, lines, from, cash, 
     rows.push({
       id: l.id,
       href: `/finance/journal/${e.id}`,
+      edit: editEntryHref(ctx, e),
       cells: {
         no: `#${e.entry_no}`, date: e.entry_date, src: t(SOURCE_LABELS[e.source] ?? e.source), desc: l.description || e.description, who, acc: accounts?.get(l.account_id) ?? "",
         dr: Number(l.debit) || null, cr: Number(l.credit) || null, bal: signed(round3(bal)),

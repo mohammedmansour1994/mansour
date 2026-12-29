@@ -4,7 +4,7 @@ import { accountTotals, isoDate } from "@/lib/gl";
 
 export type AccLine = {
   id: string; debit: number; credit: number; description: string | null; account_id: string;
-  journal_entries: { id: string; entry_no: number; entry_date: string; description: string; source: string; reference: string | null };
+  journal_entries: { id: string; entry_no: number; entry_date: string; description: string; source: string; source_id: string | null; status: string; reverses_entry_id: string | null; reference: string | null };
   parties: { name: string; name_en: string | null } | null;
   employees: { full_name_ar: string; full_name_en: string | null } | null;
 };
@@ -24,7 +24,7 @@ export async function accountLines(supabase: SupabaseClient, company: string | u
     for (let at = 0; at < MAX; at += 1000) {
       const { data, error } = await supabase
         .from("journal_lines")
-        .select("id, debit, credit, description, account_id, journal_entries!inner(id, entry_no, entry_date, description, source, reference), parties(name, name_en), employees(full_name_ar, full_name_en)")
+        .select("id, debit, credit, description, account_id, journal_entries!inner(id, entry_no, entry_date, description, source, source_id, status, reverses_entry_id, reference), parties(name, name_en), employees(full_name_ar, full_name_en)")
         .in("account_id", accounts)
         .eq("journal_entries.company_id", company)
         .in("journal_entries.status", ["posted", "reversed"])

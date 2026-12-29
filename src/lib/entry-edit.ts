@@ -25,3 +25,9 @@ export function canCancelEntry(
   if (!ctx.can("finance", "edit")) return null;
   return e.status === "posted" ? "posted" : ["submitted", "approved"].includes(e.status) ? "waiting" : null;
 }
+
+/** Where an entry shown in a statement is corrected: its voucher, or the entry itself. Null when it cannot be. */
+export const editEntryHref = (ctx: Ctx, e: { id: string; status: string; source: string; source_id: string | null; reverses_entry_id: string | null }) =>
+  e.source_id && (e.source === "payment_voucher" || e.source === "receipt_voucher")
+    ? canEditVoucher(ctx, { status: e.status === "posted" ? "issued" : "", type: e.source === "payment_voucher" ? "payment" : "receipt" }) ? `/finance/vouchers/${e.source_id}/edit` : null
+    : canEditEntry(ctx, e) ? `/finance/journal/${e.id}/edit` : null;
