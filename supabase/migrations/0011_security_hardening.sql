@@ -117,7 +117,10 @@ begin
     new.approved_by := null; new.approved_at := null; new.posted_by := null; new.posted_at := null;
     new.submitted_at := null; new.reverses_entry_id := null; new.reversed_by_entry_id := null;
     new.source_id := null;
-    if new.source is null or new.source not in ('manual','expense','revenue') then new.source := 'manual'; end if;
+    -- sources that only the system's own functions may write (vouchers, reversals, year closing, payroll, notes)
+    if new.source is null or new.source in ('payment_voucher','receipt_voucher','reversal','closing','payroll','note') then
+      new.source := 'manual';
+    end if;
   end if;
   return new;
 end $$;
