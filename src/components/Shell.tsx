@@ -14,6 +14,8 @@ export type { NavItem, NavSection, NavModule } from "@/lib/nav";
 /** One entry of the side menu. `match` lists the paths that light it up. */
 export type SideItem = { href: string; label: string; icon: string; chevron?: boolean; badge?: number; match: string[] };
 
+const WIDE = new Set(["/finance", "/finance/gl", "/finance/ar", "/finance/ap", "/finance/close", "/finance/statements", "/finance/analyzer", "/finance/journal"]);
+
 function matches(path: string, href: string) {
   const h = href.split("?")[0];
   if (h === "/") return path === "/";
@@ -62,11 +64,13 @@ export function Shell({
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const dash = path === "/";
+  // the wide finance screens take the whole width; the menu button still opens the menu over them
+  const wide = WIDE.has(path);
   const toggle = () => {
-    if (!dash && window.matchMedia("(min-width: 1024px)").matches) setCollapsed((c) => !c);
+    if (!dash && !wide && window.matchMedia("(min-width: 1024px)").matches) setCollapsed((c) => !c);
     else setDrawer((d) => !d);
   };
-  const pinned = !dash && !collapsed;
+  const pinned = !dash && !wide && !collapsed;
   // shortcuts to the pages people open most, when their role shows them
   const favourites = useMemo(() => {
     const all = modules.flatMap((m) => m.sections.flatMap((x) => x.items));
@@ -188,9 +192,9 @@ export function Shell({
           </details>
         </div>
       </header>
-      {drawer && <button type="button" aria-label={labels.menu} onClick={() => setDrawer(false)} className={`fixed inset-0 top-14 z-30 bg-[#081419]/55 print:hidden ${dash ? "" : "lg:hidden"}`} />}
+      {drawer && <button type="button" aria-label={labels.menu} onClick={() => setDrawer(false)} className={`fixed inset-0 top-14 z-30 bg-[#081419]/55 print:hidden ${dash || wide ? "" : "lg:hidden"}`} />}
       {/* Side menu: beside the page on large screens, a drawer on phones and over the dashboard */}
-      <aside className={`app-side fixed bottom-0 start-0 top-14 z-30 w-[256px] flex-col print:hidden ${drawer ? "flex" : "hidden"} ${pinned ? "lg:flex" : dash ? "" : "lg:hidden"}`}>
+      <aside className={`app-side fixed bottom-0 start-0 top-14 z-30 w-[256px] flex-col print:hidden ${drawer ? "flex" : "hidden"} ${pinned ? "lg:flex" : dash || wide ? "" : "lg:hidden"}`}>
         <nav className="thin-scroll flex-1 overflow-y-auto py-3">
           {modules.map((m) => {
             const open = shownKey === m.key;

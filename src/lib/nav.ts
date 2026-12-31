@@ -144,6 +144,7 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
           title: t("الشغل اليومي"),
           items: [
             ...when(fin, [
+              { href: "/finance", label: t("كل شاشات المالية"), icon: "apps", keywords: "لوحة المالية" },
               { href: "/finance/customers", label: t("العملاء"), icon: "receivable" },
               { href: "/finance/suppliers", label: t("الموردون"), icon: "payable" },
               { href: "/finance/invoices", label: t("الفواتير"), icon: "documents" },
@@ -165,6 +166,12 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
           title: t("التقارير"),
           items: [
             ...when(fin, [
+              { href: "/finance/statements", label: t("القوائم المالية"), icon: "reports", keywords: "مقارنة شلال تعليقات" },
+              { href: "/finance/gl", label: t("نظرة عامة على الأستاذ العام"), icon: "ledger" },
+              { href: "/finance/ar", label: t("نظرة عامة على العملاء"), icon: "receivable" },
+              { href: "/finance/ap", label: t("نظرة عامة على الموردين"), icon: "payable" },
+              { href: "/finance/close", label: t("إقفال الشهر"), icon: "periods" },
+              { href: "/finance/analyzer", label: t("محلل القيود"), icon: "calc" },
               { href: "/finance/income-statement", label: t("الأرباح والخسائر"), icon: "income" },
               { href: "/finance/balance-sheet", label: t("الميزانية"), icon: "balance" },
               { href: "/finance/budget", label: t("الموازنة"), icon: "budget" },

@@ -8,7 +8,7 @@ export const isCompanyId = (v: string | null | undefined): v is string => !!v &&
 const OWNED = new Set([
   "employees", "driver_groups", "vehicles", "documents", "attachments", "driver_daily", "platform_rates", "cash_handovers",
   "salary_months", "leaves", "traffic_fine_accounts", "traffic_fine_totals", "driver_dues", "payroll_policies", "driver_month_pay", "journal_entries", "fiscal_periods", "budgets", "payment_requests", "vouchers",
-  "invoices", "invoice_notes", "bank_reconciliations", "fiscal_years", "fixed_assets", "asset_depreciation", "voucher_allocations",
+  "invoices", "invoice_notes", "bank_reconciliations", "fiscal_years", "fixed_assets", "asset_depreciation", "voucher_allocations", "statement_comments",
 ]);
 /** Tables where a row belongs to one company, or to all of them when company_id is empty. */
 const SHARED = new Set(["parties", "cost_centers"]);

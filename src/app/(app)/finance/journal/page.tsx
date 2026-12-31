@@ -1,16 +1,21 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { requirePerm } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
 import { SOURCE_LABELS, STATUS_BADGES, lastMonths, pickCompany, sp1, todayIso } from "@/lib/gl";
-import { Flash, PageHeader } from "@/components/ui";
+import { ButtonLink, Flash, PageHeader } from "@/components/ui";
 import { FinanceFilters } from "@/components/FinanceFilters";
 import { JournalTable, type EntryTools } from "@/components/JournalTable";
 import { canDeleteEntry, canEditEntry, canEditVoucher, deleteLabels, deletedPairs } from "@/lib/entry-edit";
+import { Icon } from "@/components/Icon";
+import { FxHead } from "@/components/fx/Fx";
+import { EntryList } from "@/components/fx/EntryList";
+import { EntryView } from "@/components/fx/EntryView";
 
 export default async function JournalList({ searchParams }: PageProps<"/finance/journal">) {
   const ctx = await requirePerm("finance", "view");
   const sp = await searchParams;
-  const { t, lang } = await getI18n();
+  const { t, lang, money, date } = await getI18n();
   const supabase = await createClient();
   const company = pickCompany(sp, ctx.companies);
   const from = sp1(sp, "from") || lastMonths(3)[0].from;
@@ -54,6 +59,36 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
     status: e.status,
   }));
 
+  // one entry open beside the list
+  const keep = new URLSearchParams(Object.entries({ from: sp1(sp, "from"), to: sp1(sp, "to"), status }).filter(([, v]) => v) as [string, string][]).toString();
+  const asked = sp1(sp, "e"), open = /^[0-9a-f-]{36}$/i.test(asked) ? asked : asked ? rows[0]?.id : "";
+  if (open) {
+    return (
+      <div className="fx">
+        <FxHead title={t("إدارة القيود")} sub={`${date(from)} – ${date(to)}`} actions={<Link href={`/finance/journal${keep ? `?${keep}` : ""}`}><Icon name="sheet" /> {t("عرض الجدول الكامل")}</Link>}>
+          <form className="fx-flt">
+            <input type="hidden" name="e" value="first" />
+            <label>{t("من")}<input type="date" name="from" defaultValue={from} /></label>
+            <label>{t("إلى")}<input type="date" name="to" defaultValue={to} /></label>
+            <label>{t("الحالة")}<select name="status" defaultValue={status}><option value="">{t("كل الحالات")}</option>{Object.entries(STATUS_BADGES).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}</select></label>
+            <button className="fx-go">{t("عرض")}</button>
+          </form>
+        </FxHead>
+        <div className="fx-split">
+          <EntryList
+            on={open} query={keep}
+            items={rows.map((r) => ({ id: r.id, no: r.no, date: date(r.date), description: r.description, reference: r.reference, source: r.source, amount: money(r.total), status: t(STATUS_BADGES[r.status].label) }))}
+            L={{ title: t("القيود"), search: t("ابحث برقم أو بيان أو مبلغ"), all: t("كل المصادر"), more: t("عرض المزيد"), none: t("لا توجد قيود."), source: t("المصدر") }}
+          />
+          <div className="min-w-0">
+            <Link className="fx-back mb-3 inline-flex min-h-11 items-center gap-2" href={`/finance/journal${keep ? `?${keep}` : ""}`}><Icon name={lang === "ar" ? "right" : "left"} className="h-4 w-4" /> {t("القيود اليومية")}</Link>
+            <EntryView key={open} id={open} sp={sp} back={`/finance/journal?${keep}${keep ? "&" : ""}e=${open}`} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // what can be done to each entry from its own row; the database checks it again
   const tools: Record<string, EntryTools> = {};
   for (const e of data) {
@@ -78,6 +113,7 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
         icon="journal"
         title={t("القيود اليومية")}
         subtitle={t("القيود تتسجل لوحدها من الفواتير والدفع والتحصيل")}
+        actions={rows.length ? <ButtonLink href={`/finance/journal?${keep}${keep ? "&" : ""}e=first`} variant="secondary" icon="sheet">{t("القائمة والتفاصيل")}</ButtonLink> : undefined}
       />
       <Flash error={sp1(sp, "error") || undefined} />
       <FinanceFilters
@@ -107,9 +143,9 @@ export default async function JournalList({ searchParams }: PageProps<"/finance/
         exportName="journal"
         rows={rows}
         columns={[
-          { key: "no", label: t("رقم القيد"), href: "/finance/journal/{id}", type: "ltr" },
+          { key: "no", label: t("رقم القيد"), href: `/finance/journal?${keep}${keep ? "&" : ""}e={id}`, type: "ltr" },
           { key: "date", label: t("التاريخ"), type: "date" },
-          { key: "description", label: t("البيان"), bold: true, href: "/finance/journal/{id}" },
+          { key: "description", label: t("البيان"), bold: true, href: `/finance/journal?${keep}${keep ? "&" : ""}e={id}` },
           { key: "reference", label: t("المرجع"), type: "ltr" },
           { key: "source", label: t("المصدر") },
           ...(ctx.companies.length > 1 ? [{ key: "company", label: t("الشركة") }] : []),

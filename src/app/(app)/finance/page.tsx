@@ -1,263 +1,213 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { requirePerm } from "@/lib/auth";
+import { requirePerm, type Cap } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n";
-import { partyAging, sumOf, type OpenInvoice } from "@/lib/invoices";
-import { CHART_COLORS } from "@/lib/theme";
-import {
-  STATUS_BADGES, accLabel, accountTotals, monthlyTotals, byGroup, lastMonths, loadGl, monthBounds, naturalBalance, pickCompany, sp1, sumType, todayIso, topGroup,
-} from "@/lib/gl";
-import { Badge, ButtonLink, Card, Flash, Kpi, PageHeader } from "@/components/ui";
-import { FinanceFilters } from "@/components/FinanceFilters";
-import { BudgetBars, Donut, TrendChart } from "@/components/Charts";
+import { monthBounds, sp1, sumType, accountTotals, loadGl } from "@/lib/gl";
+import { financeFigures } from "@/lib/dashboard";
+import { closeStatus, monthsBack } from "@/lib/fx";
+import { Flash } from "@/components/ui";
+import { Columns, Donut, HBars, Legend, Line, N, Tile, PALETTE } from "@/components/fx/Fx";
+import { HomeTabs } from "@/components/fx/Client";
 
-export default async function FinanceDashboard({ searchParams }: PageProps<"/finance">) {
+const G = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="fx-grp"><h2>{title}</h2><div className="fx-tiles">{children}</div></section>;
+
+/** Finance home: every screen as a tile, in groups, with the figures people check first on the tiles themselves. */
+export default async function FinanceHome({ searchParams }: PageProps<"/finance">) {
   const ctx = await requirePerm("finance", "view");
   const sp = await searchParams;
-  const { t, lang, locale, money, date } = await getI18n();
+  const { t, lang, locale, money } = await getI18n();
   const supabase = await createClient();
-  const company = pickCompany(sp, ctx.companies);
-  const mb = monthBounds(sp1(sp, "month"));
-  const months = lastMonths(6, mb.ym);
-
-  const today = todayIso();
-  const [gl, trendTotals, asOf, pending, budgetRows, ar, ap, dueIn, dueOut] = await Promise.all([
+  const company = ctx.company!.id;
+  const now = monthBounds(), months = monthsBack(now.ym, 3);
+  const [f, close, asof, gl] = await Promise.all([
+    financeFigures(supabase, company, "year", lang),
+    closeStatus(supabase, company, months, t, money, lang),
+    accountTotals(supabase, company, null, now.to),
     loadGl(supabase),
-    monthlyTotals(supabase, company, months),
-    accountTotals(supabase, company, null, mb.to),
-    (() => {
-      let q = supabase
-        .from("journal_entries")
-        .select("id, entry_no, entry_date, description, total, status, approved_levels, required_levels")
-        .in("status", ["submitted", "approved"])
-        .order("entry_date", { ascending: false })
-        .limit(8);
-      if (company) q = q.eq("company_id", company);
-      return q;
-    })(),
-    (() => {
-      let q = supabase.from("budgets").select("account_id, amount").eq("year", mb.year).eq("month", mb.month);
-      if (company) q = q.eq("company_id", company);
-      return q;
-    })(),
-    partyAging(supabase, ctx.company?.id, "sales", today),
-    partyAging(supabase, ctx.company?.id, "purchase", today),
-    supabase.rpc("invoice_open", { p_company: ctx.company?.id, p_direction: "sales" }).limit(5),
-    supabase.rpc("invoice_open", { p_company: ctx.company?.id, p_direction: "purchase" }).limit(5),
   ]);
+  const create = ctx.can("finance", "create"), cap = (c: Cap) => ctx.has(c);
+  const mName = (y: number, m: number, l: "short" | "long" = "short") => new Date(y, m - 1, 1).toLocaleDateString(locale, { month: l });
+  const last6 = f.series.slice(-6), pending = f.entries.draft + f.entries.waiting;
+  // the month to close: the oldest of the last three that is still open
+  const c = close.find((x) => !x.closed) ?? close[2], cm = monthBounds(c.ym), pct = Math.round((c.done / c.tasks.length) * 100);
+  const diff = c.tasks.filter((x) => x.state === "diff"), late = c.tasks.filter((x) => x.late > 0), banks = c.tasks.filter((x) => x.key.startsWith("bank-") && x.state !== "done");
+  const tone = (n: number) => (n < 0 ? "neg" : "");
+  const bal = [["asset", "الأصول"], ["liability", "الخصوم"], ["equity", "حقوق الملكية"]].map(([k, l]) => ({ l: t(l), v: sumType(gl, asof, k as "asset") }));
+  const cut = (l: typeof f.expenses, n: number) => [...l.slice(0, n).map((x) => ({ name: x.name, value: x.value })), ...(l.length > n ? [{ name: t("أخرى"), value: l.slice(n).reduce((s, x) => s + x.value, 0) }] : [])];
+  const flash = <Flash ok={sp.ok ? t("تم الحفظ") : undefined} error={sp1(sp, "error") || undefined} />;
+  const kd = t("د.ك");
 
-  const cur = trendTotals[trendTotals.length - 1];
-  const prevT = trendTotals[trendTotals.length - 2];
-  const rev = sumType(gl, cur, "revenue");
-  const exp = sumType(gl, cur, "expense");
-  const profit = rev - exp;
-  const pRev = sumType(gl, prevT, "revenue");
-  const pExp = sumType(gl, prevT, "expense");
-  const pct = (a: number, b: number) => (b ? Math.round(((a - b) / Math.abs(b)) * 100) : 0);
+  const statements = (
+    <>
+      <Tile href="/finance/statements?tab=bs" title={t("الميزانية")} sub={t("بالمقارنة والتعليقات")} icon="balance" />
+      <Tile href="/finance/statements?tab=nature" title={t("الأرباح والخسائر")} sub={t("حسب نوع المصروف")} icon="income" />
+      <Tile href="/finance/statements?tab=fn&view=flow" title={t("هوامش الربح")} sub={t("عرض الشلال")} icon="perf" />
+      <Tile href="/finance/statements?tab=cf" title={t("التدفقات النقدية")} icon="cashflow" />
+      <Tile href="/finance/statements?tab=eq" title={t("التغير في حقوق الملكية")} icon="reports" />
+    </>
+  );
 
-  let cash = 0;
-  for (const a of gl.all.filter((x) => x.is_cash)) {
-    const x = asOf.get(a.id);
-    if (x) cash += naturalBalance("asset", x.debit, x.credit);
-  }
-  const due = ([["sales", dueIn.data], ["purchase", dueOut.data]] as const).flatMap(([dir, l]) => ((l ?? []) as OpenInvoice[]).map((i) => ({ ...i, dir })));
-  due.sort((a, b) => (a.due_date ?? a.invoice_date).localeCompare(b.due_date ?? b.invoice_date));
-  const { data: dueParties } = due.length ? await supabase.from("parties").select("id, name, name_en").in("id", due.map((d) => d.party_id)) : { data: [] };
-  const partyName = new Map((dueParties ?? []).map((p) => [p.id, lang === "en" ? p.name_en || p.name : p.name]));
-  const lateIn = sumOf(ar, "late_count"), lateOut = sumOf(ap, "late_count");
-
-  const trend = months.map((m, i) => {
-    const r = sumType(gl, trendTotals[i], "revenue");
-    const e = sumType(gl, trendTotals[i], "expense");
-    return {
-      label: new Date(m.year, m.month - 1, 1).toLocaleDateString(locale, { month: "short" }),
-      revenue: Math.round(r),
-      expense: Math.round(e),
-      profit: Math.round(r - e),
-    };
-  });
-
-  const expGroups = byGroup(gl, cur, "expense");
-  const donut = expGroups.slice(0, 7).map((g) => ({ name: accLabel(g.acc, lang), value: Math.round(g.value) }));
-  const rest = expGroups.slice(7).reduce((s, g) => s + g.value, 0);
-  if (rest > 0) donut.push({ name: t("أخرى"), value: Math.round(rest) });
-  const revDonut = byGroup(gl, cur, "revenue").map((g) => ({ name: accLabel(g.acc, lang), value: Math.round(g.value) }));
-
-  // Budget vs actual by expense group
-  const budgetByGroup = new Map<string, number>();
-  for (const b of budgetRows.data ?? []) {
-    const a = gl.byId.get(b.account_id);
-    if (!a || a.type !== "expense") continue;
-    const g = topGroup(gl, a);
-    budgetByGroup.set(g.id, (budgetByGroup.get(g.id) ?? 0) + Number(b.amount));
-  }
-  const totalBudget = [...budgetByGroup.values()].reduce((s, v) => s + v, 0);
-  const bars = [...new Set([...budgetByGroup.keys(), ...expGroups.map((g) => g.acc.id)])]
-    .map((id) => ({
-      name: accLabel(gl.byId.get(id), lang),
-      actual: Math.round(expGroups.find((g) => g.acc.id === id)?.value ?? 0),
-      budget: Math.round(budgetByGroup.get(id) ?? 0),
-    }))
-    .sort((a, b) => Math.max(b.actual, b.budget) - Math.max(a.actual, a.budget))
-    .slice(0, 10);
-
-  const pend = pending.data ?? [];
-  const monthName = new Date(mb.year, mb.month - 1, 1).toLocaleDateString(locale, { month: "long", year: "numeric" });
+  const tabs = [
+    {
+      key: "main", label: t("المحاسبة المالية"),
+      body: (
+        <G title={t("نظرة سريعة")}>
+          <Tile href={`/finance/journal?status=draft&from=${now.year}-01-01`} title={t("قيود لم تُرحَّل")} sub={t("من أول السنة")} num={pending} tone={pending ? "neg" : "pos"} unit={t("قيد")} />
+          <Tile href="/finance/statements?tab=nature&col=y-ly" title={t("صافي الربح")} sub={t("من أول السنة")} num={<N v={f.profit} />} tone={`sm ${f.profit < 0 ? "neg" : "pos"}`} unit={kd} />
+          <Tile href="/finance/treasury" title={t("النقدية والبنوك")} sub={t("الرصيد الآن")} num={<N v={f.box + f.banks} />} tone={`sm ${tone(f.box + f.banks)}`} unit={kd} />
+          <Tile cls="w2" href="/finance/gl" title={t("الإيرادات والمصروفات")} sub={t("آخر 12 شهراً")}><Line a={f.series.map((x) => x.revenue)} b={f.series.map((x) => x.expense)} /><Legend items={[{ name: t("الإيرادات"), color: "#2c6ba3" }, { name: t("المصروفات"), color: PALETTE[1] }]} /></Tile>
+          <Tile href="/finance/close" title={t("إقفال الشهر")} sub={mName(cm.year, cm.month, "long")} num={`${pct}%`} tone={pct === 100 ? "pos" : pct < 50 ? "neg" : "wrn"} unit={`${c.done} ${t("من")} ${c.tasks.length} ${t("خطوة")}`} />
+          <Tile cls="w3 h2" href="/finance/statements?tab=nature" title={t("الأداء الشهري")} sub={t("آخر 6 أشهر")}>
+            <div style={{ marginTop: 14 }}><Columns height={215} fmt={money} data={last6.map((x) => ({ label: mName(x.year, x.month), v: [x.revenue, x.expense] }))} series={[{ name: t("الإيرادات"), color: PALETTE[0] }, { name: t("المصروفات"), color: PALETTE[1] }]} /></div>
+            {!last6.some((x) => x.revenue || x.expense) && <p className="fx-none">{t("لا توجد قيود مُرحَّلة في هذه الفترة.")}</p>}
+          </Tile>
+          <Tile cls="w2 h2" href="/finance/gl" title={t("توزيع المصروفات")} sub={t("من أول السنة")}><div style={{ marginBlock: "auto" }}><Donut data={cut(f.expenses, 5)} fmt={money} center={f.expense > 0 ? String(Math.round(f.expense).toLocaleString("en-US")) : undefined} /></div></Tile>
+          <Tile cls="blue" href="/finance/statements" title={t("القوائم المالية")} sub={t("مقارنة، شلال، وتعليقات")} icon="reports" />
+          <Tile href="/finance/analyzer" title={t("محلل القيود")} sub={t("حلّل أي رقم بأي ترتيب")} icon="apps" />
+          <Tile href="/finance/journal?e=first" title={t("إدارة القيود")} sub={t("القائمة وجنبها تفاصيل القيد")} icon="journal" />
+          <Tile cls="w2" href="/finance/statements?tab=bs" title={t("أرصدة الأستاذ العام")}><div className="fx-t" style={{ marginBlock: "auto", display: "grid", gap: 9 }}>{bal.map((b) => <p key={b.l} style={{ display: "flex", justifyContent: "space-between" }}><span>{b.l}</span><b className={`n ${tone(b.v)}`}>{money(b.v)}</b></p>)}</div></Tile>
+          <Tile cls="w2" href="/finance/ar" title={t("مطابقة الذمم مع الأستاذ")}><div style={{ marginTop: 10 }}><HBars fmt={money} rows={[{ name: `${t("العملاء")} · ${t("الفواتير")}`, parts: [{ v: f.ar.open, color: PALETTE[0] }] }, { name: `${t("العملاء")} · ${t("الأستاذ")}`, parts: [{ v: f.ar.ledger, color: "#2c6ba3" }] }]} /></div></Tile>
+          <Tile href="/finance/gl" title={t("نظرة عامة على الأستاذ")} icon="ledger" />
+          <Tile href="/finance/ar" title={t("نظرة عامة على العملاء")} icon="receivable" />
+          <Tile href="/finance/ap" title={t("نظرة عامة على الموردين")} icon="payable" />
+          <Tile href="/finance/reports/ledger" title={t("كشف حساب الأستاذ")} sub={t("حركة أي حساب")} icon="sheet" />
+          <Tile href="/finance/dashboard" title={t("لوحة المالية")} icon="reports" />
+        </G>
+      ),
+    },
+    {
+      key: "gl", label: t("الأستاذ العام"),
+      body: (
+        <>
+          <G title={t("البدء السريع")}>
+            <Tile href="/finance/journal?e=first" title={t("إدارة القيود")} sub={t("القائمة وجنبها تفاصيل القيد")} icon="journal" />
+            {create && <Tile href="/finance/expense" title={t("تسجيل مصروف / إيراد")} icon="plus" />}
+            {cap("je.create") && <Tile href="/finance/employee-txn" title={t("حركة على حساب موظف")} icon="employees" />}
+            <Tile href="/finance/accounts" title={t("دليل الحسابات والبنوك")} icon="accounts" />
+            <Tile href="/finance/reports/ledger" title={t("كشف حساب الأستاذ")} sub={t("حركة أي حساب")} icon="ledger" />
+            <Tile href="/finance/trial-balance" title={t("ميزان المراجعة")} icon="trial" />
+          </G>
+          <G title={t("تحليل الأستاذ العام")}>
+            <Tile href="/finance/gl" title={t("نظرة عامة على الأستاذ")} icon="dashboard" />
+            <Tile href="/finance/analyzer" title={t("محلل القيود")} icon="apps" />
+            <Tile href="/finance/dashboard" title={t("لوحة المالية")} icon="finance" />
+            <Tile href="/finance/profitability" title={t("الربحية")} sub={t("السائقين والسيارات")} icon="trend" />
+            {(ctx.can("finance", "edit") || cap("users.manage")) && <Tile href="/finance/audit" title={t("سجل التغييرات")} sub={t("مين غيّر إيه وإمتى")} icon="database" />}
+          </G>
+        </>
+      ),
+    },
+    {
+      key: "ar", label: t("العملاء"),
+      body: (
+        <>
+          <G title={t("المؤشرات")}>
+            <Tile href="/finance/ar" title={t("لنا عند العملاء")} sub={t("الرصيد المفتوح")} num={<N v={f.ar.open} />} tone="sm" unit={kd} />
+            <Tile href="/finance/reports/aging" title={t("متأخر التحصيل")} sub={`${f.ar.lateCount} ${t("فاتورة متأخرة")}`} num={<N v={f.ar.late} />} tone={`sm ${f.ar.late > 0 ? "neg" : "pos"}`} unit={kd} />
+            <Tile cls="w2" href="/finance/ar" title={t("الفواتير المفتوحة")}><div style={{ marginTop: 10 }}><HBars fmt={money} rows={[{ name: t("متأخرة"), parts: [{ v: f.openInvoices.late.amount, color: PALETTE[1] }] }, { name: t("لم تستحق"), parts: [{ v: f.openInvoices.later.amount + f.openInvoices.part.amount, color: PALETTE[0] }] }]} /></div></Tile>
+          </G>
+          <G title={t("الشغل اليومي")}>
+            <Tile href="/finance/ar" title={t("نظرة عامة على العملاء")} icon="dashboard" />
+            <Tile href="/finance/customers" title={t("العملاء")} icon="receivable" />
+            {create && <Tile href="/finance/invoices/new?dir=sales" title={t("فاتورة عميل")} icon="plus" />}
+            <Tile href="/finance/invoices?dir=sales" title={t("الفواتير")} icon="documents" />
+            {cap("voucher.issue") && <Tile href="/finance/vouchers/receipt" title={t("سند قبض")} icon="receipt" />}
+            <Tile href="/finance/reports/aging" title={t("أعمار الديون")} icon="clock" />
+            <Tile href="/finance/reports/sales" title={t("تقرير المبيعات")} icon="reports" />
+          </G>
+        </>
+      ),
+    },
+    {
+      key: "ap", label: t("الموردون"),
+      body: (
+        <>
+          <G title={t("المؤشرات")}>
+            <Tile href="/finance/ap" title={t("علينا للموردين")} sub={t("الرصيد المفتوح")} num={<N v={f.ap.open} />} tone="sm" unit={kd} />
+            <Tile href="/finance/reports/aging?dir=purchase" title={t("متأخر السداد")} sub={`${f.ap.lateCount} ${t("فاتورة متأخرة")}`} num={<N v={f.ap.late} />} tone={`sm ${f.ap.late > 0 ? "neg" : "pos"}`} unit={kd} />
+          </G>
+          <G title={t("الشغل اليومي")}>
+            <Tile href="/finance/ap" title={t("نظرة عامة على الموردين")} icon="dashboard" />
+            <Tile href="/finance/suppliers" title={t("الموردون")} icon="payable" />
+            {create && <Tile href="/finance/invoices/new?dir=purchase" title={t("فاتورة مورد")} icon="plus" />}
+            <Tile href="/finance/invoices?dir=purchase" title={t("الفواتير")} icon="documents" />
+            {cap("voucher.issue") && <Tile href="/finance/vouchers/payment" title={t("سند صرف")} icon="receipt" />}
+            <Tile href="/finance/requests" title={t("طلبات الصرف")} icon="request" />
+            <Tile href="/finance/reports/aging?dir=purchase" title={t("أعمار الديون")} icon="clock" />
+          </G>
+        </>
+      ),
+    },
+    {
+      key: "bank", label: t("البنوك والنقدية"),
+      body: (
+        <>
+          <G title={t("المؤشرات")}>
+            <Tile href="/finance/treasury" title={t("في البنوك")} num={<N v={f.banks} />} tone={`sm ${tone(f.banks)}`} unit={kd} />
+            <Tile href="/finance/treasury" title={t("في الصندوق")} num={<N v={f.box} />} tone={`sm ${tone(f.box)}`} unit={kd} />
+            <Tile href="/finance/reconcile" title={t("بنوك لم تُطابَق")} sub={mName(cm.year, cm.month, "long")} num={banks.length} tone={banks.length ? "neg" : "pos"} unit={t("حساب")} />
+            <Tile cls="w2" href="/finance/statements?tab=cf" title={t("رصيد النقدية خلال السنة")}><Line a={f.series.map((x) => x.cash)} /></Tile>
+          </G>
+          <G title={t("الشغل اليومي")}>
+            <Tile href="/finance/treasury" title={t("الخزينة والبنوك")} sub={t("التحويل بين الحسابات")} icon="wallet" />
+            <Tile href="/finance/reconcile" title={t("التسوية البنكية")} icon="bank" />
+            {(cap("voucher.issue") || cap("ledger.view") || cap("reports.view")) && <Tile href="/finance/vouchers" title={t("سندات الصرف والقبض")} icon="receipt" />}
+            {cap("reports.view") && <Tile href="/finance/reports/cash-flow" title={t("قائمة التدفقات النقدية")} icon="cashflow" />}
+          </G>
+        </>
+      ),
+    },
+    {
+      key: "close", label: t("إقفال الشهر"),
+      body: (
+        <G title={`${t("إقفال شهر")} ${mName(cm.year, cm.month, "long")} ${cm.year}`}>
+          <Tile href={`/finance/close?month=${c.ym}`} title={t("تقدم الإقفال")} sub={t("نسبة الخطوات المكتملة")}>
+            <b className={`n ${pct === 100 ? "pos" : pct < 50 ? "neg" : "wrn"}`} style={{ marginTop: "auto" }}>{pct}%</b>
+            <div className="fx-bul" style={{ marginTop: 9, marginBottom: 14 }}><i style={{ width: `${pct}%`, background: pct === 100 ? "#30914c" : pct < 50 ? "#cc1919" : "#e78c07" }} /><u style={{ insetInlineStart: "99%" }} /></div>
+          </Tile>
+          <Tile href={`/finance/close?month=${c.ym}`} title={t("خطوات متأخرة")} sub={t("عدّى موعدها")} num={late.length} tone={late.length ? "neg" : "pos"} />
+          <Tile href={`/finance/close?month=${c.ym}`} title={t("أقصى تأخير")} sub={t("بالأيام")} num={Math.max(0, ...late.map((x) => x.late))} tone={late.length ? "neg" : "pos"} />
+          <Tile href={`/finance/close?month=${c.ym}`} title={t("خطوات فيها فروق")} sub={t("تحتاج مراجعة")} num={diff.length} tone={diff.length ? "wrn" : "pos"} />
+          <Tile href={`/finance/journal?status=draft&from=${cm.from}&to=${cm.to}`} title={t("قيود لم تُرحَّل")} sub={mName(cm.year, cm.month, "long")} num={c.tasks[0].state === "done" ? 0 : parseInt(c.tasks[0].note)} tone={c.tasks[0].state === "done" ? "pos" : "neg"} />
+          <Tile href="/finance/reconcile" title={t("بنوك لم تُطابَق")} num={banks.length} tone={banks.length ? "neg" : "pos"} />
+          <Tile cls="w2" href="/finance/close" title={t("تقدم آخر 3 أشهر")}><div style={{ marginTop: 6 }}><HBars max={100} fmt={(n) => `${n}%`} rows={close.map((x) => { const b = monthBounds(x.ym), p = Math.round((x.done / x.tasks.length) * 100); return { name: mName(b.year, b.month, "long"), parts: [{ v: p, color: p === 100 ? "#30914c" : p < 50 ? "#cc1919" : "#e78c07" }] }; })} /></div></Tile>
+          <Tile href="/finance/periods" title={t("الفترات المالية")} sub={t("قفل وفتح الشهور")} icon="periods" />
+        </G>
+      ),
+    },
+    {
+      key: "plan", label: t("الأصول والموازنة"),
+      body: (
+        <G title={t("الأصول والموازنة")}>
+          <Tile href="/finance/assets" title={t("الأصول الثابتة")} sub={t("الشراء والإهلاك والبيع")} icon="assets" />
+          <Tile href="/finance/budget" title={t("الموازنة")} icon="budget" />
+          <Tile href="/finance/budget/analysis" title={t("الفعلي مقابل الموازنة")} icon="controlling" />
+          {cap("reports.view") && <Tile href="/finance/reports/cost-centers" title={t("مراكز التكلفة")} icon="costcenter" />}
+        </G>
+      ),
+    },
+    {
+      key: "rep", label: t("القوائم والتقارير"),
+      body: (
+        <>
+          <G title={t("القوائم المالية")}>{statements}</G>
+          <G title={t("التقارير")}>
+            <Tile href="/finance/reports/monthly" title={t("التقرير الشهري")} icon="calendar" />
+            {(cap("reports.board") || cap("reports.view")) && <Tile href="/finance/reports/board" title={t("تقرير الإدارة")} icon="board" />}
+            <Tile href="/finance/reports/tax" title={t("تقرير الضريبة")} icon="sheet" />
+            <Tile cls="blue" href="/finance/reports" title={t("كل التقارير")} icon="reports" />
+          </G>
+        </>
+      ),
+    },
+  ];
 
   return (
-    <div>
-      <PageHeader
-        module="finance"
-        icon="finance"
-        title={t("لوحة المالية")}
-        subtitle={`${t("نظرة شاملة على الأداء المالي")} · ${monthName}`}
-        actions={
-          ctx.can("finance", "create") && (
-            <>
-              <ButtonLink href="/finance/invoices/new?dir=purchase" variant="secondary" icon="plus">{t("فاتورة مورد")}</ButtonLink>
-              <ButtonLink href="/finance/invoices/new?dir=sales" icon="plus">{t("فاتورة عميل")}</ButtonLink>
-            </>
-          )
-        }
-      />
-      <Flash ok={sp.ok ? t("تم الحفظ") : undefined} error={sp1(sp, "error") || undefined} />
-      <FinanceFilters t={t} companies={ctx.companies} company={company} mode="month" values={{ month: mb.ym }} />
-
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          module="finance"
-          icon="income"
-          label={t("الإيرادات")}
-          value={money(rev)}
-          delta={{ text: `${pct(rev, pRev)}% ${t("عن الشهر السابق")}`, up: rev >= pRev }}
-          href="/finance/income-statement"
-        />
-        <Kpi
-          module="finance"
-          icon="receipt"
-          label={t("المصروفات")}
-          value={money(exp)}
-          delta={{ text: `${pct(exp, pExp)}% ${t("عن الشهر السابق")}`, up: exp >= pExp, good: exp <= pExp }}
-          href="/finance/income-statement"
-        />
-        <Kpi
-          module="finance"
-          icon="money"
-          label={t("صافي الربح")}
-          value={money(profit)}
-          negative={profit < 0}
-          delta={rev ? { text: `${t("هامش")} ${Math.round((profit / rev) * 100)}%`, up: profit >= 0 } : undefined}
-        />
-        <Kpi module="finance" icon="wallet" label={t("النقدية والبنوك")} value={money(cash)} href="/finance/treasury" />
-      </div>
-
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi module="finance" icon="receivable" label={t("لنا عند العملاء والمنصات")} value={money(sumOf(ar, "ledger"))} href="/finance/customers" />
-        <Kpi module="finance" icon="payable" label={t("علينا للموردين")} value={money(sumOf(ap, "ledger"))} href="/finance/suppliers" />
-        <Kpi module="finance" icon="clock" label={`${t("فواتير عملاء متأخرة")} (${lateIn})`} value={money(sumOf(ar, "late_total"))} negative={lateIn > 0} href="/finance/reports/aging" />
-        <Kpi module="finance" icon="clock" label={`${t("فواتير موردين متأخرة")} (${lateOut})`} value={money(sumOf(ap, "late_total"))} negative={lateOut > 0} href="/finance/reports/aging?dir=purchase" />
-      </div>
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Kpi module="finance" icon="clock" label={t("قيود بانتظار الاعتماد")} value={pend.length} href="/finance/journal?status=submitted" />
-        <Kpi
-          module="finance"
-          icon="budget"
-          label={t("استهلاك الموازنة")}
-          value={totalBudget ? `${Math.round((exp / totalBudget) * 100)}%` : "—"}
-          negative={totalBudget > 0 && exp > totalBudget}
-          href={`/finance/budget?month=${mb.ym}${company ? `&company=${company}` : ""}`}
-        />
-      </div>
-
-      {due.length > 0 && (
-        <Card title={t("أقرب الفواتير استحقاقاً")} subtitle={t("الأقدم أولاً، للعملاء والموردين")}>
-          <ul className="divide-y divide-slate-100 text-sm">
-            {due.slice(0, 6).map((i) => {
-              const on = i.due_date ?? i.invoice_date;
-              return (
-                <li key={i.id}>
-                  <Link href={`/finance/invoices/${i.id}`} className="flex items-center justify-between gap-3 py-3 hover:bg-slate-50">
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium text-slate-800">{partyName.get(i.party_id) ?? "—"}</span>
-                      <span className="text-xs text-slate-500">{i.dir === "sales" ? t("نحصّلها") : t("ندفعها")} · <bdi>{date(on)}</bdi></span>
-                    </span>
-                    <span className="flex items-center gap-2">
-                      {i.due_date && i.due_date < today && <Badge tone="red">{t("متأخرة")}</Badge>}
-                      <span className="num font-semibold">{money(i.left_amount)}</span>
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
-
-      <Card title={t("الإيرادات والمصروفات وصافي الربح")} subtitle={t("آخر 6 أشهر")}>
-        <TrendChart
-          data={trend}
-          rtl={lang === "ar"}
-          locale={locale}
-          labels={{ revenue: t("الإيرادات"), expense: t("المصروفات"), profit: t("صافي الربح") }}
-        />
-      </Card>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card title={t("توزيع المصروفات")} subtitle={monthName}>
-          {donut.length ? (
-            <Donut data={donut} locale={locale} colors={CHART_COLORS} center={t("د.ك")} />
-          ) : (
-            <p className="py-10 text-center text-sm text-slate-500">{t("لا توجد مصروفات مرحّلة لهذا الشهر.")}</p>
-          )}
-        </Card>
-        <Card title={t("مصادر الإيرادات")} subtitle={monthName}>
-          {revDonut.length ? (
-            <Donut data={revDonut} locale={locale} colors={["#059669", "#f59e0b", "#0284c7", "#7c3aed", "#e11d48", "#64748b"]} center={t("د.ك")} />
-          ) : (
-            <p className="py-10 text-center text-sm text-slate-500">{t("لا توجد إيرادات مرحّلة لهذا الشهر.")}</p>
-          )}
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <Card className="xl:col-span-3" title={t("الفعلي مقابل الموازنة")} subtitle={monthName}>
-          {bars.length ? (
-            <BudgetBars data={bars} locale={locale} labels={{ actual: t("الفعلي"), budget: t("الموازنة") }} />
-          ) : (
-            <p className="py-10 text-center text-sm text-slate-500">{t("لم تُحدَّد موازنة لهذا الشهر بعد.")}</p>
-          )}
-        </Card>
-        <Card
-          className="xl:col-span-2"
-          title={t("بانتظار الاعتماد")}
-          actions={<Link href="/finance/journal?status=submitted" className="text-sm font-medium text-brand hover:underline">{t("عرض الكل")}</Link>}
-        >
-          {pend.length ? (
-            <ul className="divide-y divide-slate-100">
-              {pend.map((e) => (
-                <li key={e.id}>
-                  <Link href={`/finance/journal/${e.id}`} className="flex items-center justify-between gap-3 py-3 transition hover:bg-slate-50">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-slate-800">
-                        <span className="num text-slate-400">#{e.entry_no}</span> {e.description}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {date(e.entry_date)} · {t("مستوى")} {e.approved_levels}/{e.required_levels}
-                      </div>
-                    </div>
-                    <div className="text-end">
-                      <div className="num text-sm font-semibold">{money(e.total)}</div>
-                      <Badge tone={STATUS_BADGES[e.status].tone}>{t(STATUS_BADGES[e.status].label)}</Badge>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-10 text-center text-sm text-slate-500">{t("لا توجد قيود معلّقة.")}</p>
-          )}
-        </Card>
-      </div>
+    <div className="fx">
+      <h1 className="sr-only">{t("المالية")}</h1>
+      <HomeTabs tabs={tabs} />
+      <div className="mt-4">{flash}</div>
+      {diff.length + late.length > 0 && <p className="mt-4 text-sm mut">{t("تحتاج نظرك")}: {[...new Set([...late, ...diff])].slice(0, 3).map((x, i) => <span key={x.key}>{i > 0 && "، "}<Link href={x.href}>{x.name}</Link></span>)}</p>}
     </div>
   );
 }
