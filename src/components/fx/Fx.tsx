@@ -1,6 +1,7 @@
 import "./fx.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getT } from "@/lib/i18n";
 import { Icon } from "../Icon";
 
 export const PALETTE = ["#5899da", "#e8743b", "#19a979", "#ed4a7b", "#945ecf", "#13a4b4", "#525df4", "#bf399e", "#8a98a5"];
@@ -35,14 +36,20 @@ export function FxCard({ title, sub, count, href, kpi, children }: { title: stri
   );
 }
 
-/** A square tile of the home screen: an icon, or a figure, or a small chart. */
-export function Tile({ href, title, sub, icon, num, unit, tone = "", cls = "", children }: { href: string; title: string; sub?: string; icon?: string; num?: ReactNode; unit?: string; tone?: string; cls?: string; children?: ReactNode }) {
+/** What is late or does not add up, under the tiles. */
+export function NeedsYou({ label, items }: { label: string; items: { key: string; name: string; href: string }[] }) {
+  if (!items.length) return null;
+  return <p className="mt-4 text-sm mut">{label}: {items.map((x, i) => <span key={x.key}>{i > 0 && "، "}<Link href={x.href}>{x.name}</Link></span>)}</p>;
+}
+
+/** A square tile of the home screen: an icon, or a live figure, or a small chart. */
+export async function Tile({ href, title, sub, icon, num, unit, tone = "", cls = "", children }: { href: string; title: string; sub?: string; icon?: string; num?: ReactNode; unit?: string; tone?: string; cls?: string; children?: ReactNode }) {
   return (
     <Link href={href} className={`fx-tile ${cls}`}>
       <h3>{title}</h3>
       {sub && <p>{sub}</p>}
       {children}
-      {num != null && <><div className={`fx-num ${tone}`}>{num}</div>{unit && <small>{unit}</small>}</>}
+      {num != null && <><div className={`fx-num ${tone}`}>{num}</div><small className="fx-now"><span><Icon name="refresh" />{(await getT())("الآن")}</span><span>{unit}</span></small></>}
       {icon && <Icon name={icon} />}
     </Link>
   );

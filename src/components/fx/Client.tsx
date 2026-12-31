@@ -1,19 +1,31 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { Icon } from "../Icon";
 
 const listen = () => () => {};
-const read = () => { try { return localStorage.getItem("fx-home"); } catch { return null; } };
+const closeAfter = (e: MouseEvent<HTMLDetailsElement>) => { if ((e.target as HTMLElement).closest(".menu button")) e.currentTarget.open = false; };
 
-/** The groups of the finance home. The open one is remembered on this device. */
-export function HomeTabs({ tabs }: { tabs: { key: string; label: string; body: ReactNode }[] }) {
-  const saved = useSyncExternalStore(listen, read, () => null);
+/** The groups of the home screen; `sub` is a second row inside one of them. The open one is remembered on this device; `start` opens a given one. */
+export function HomeTabs({ tabs, name, more, start, sub, note }: { tabs: { key: string; label: string; body: ReactNode }[]; name: string; more: string; start?: string; sub?: boolean; note?: ReactNode }) {
+  const saved = useSyncExternalStore(listen, () => { try { return localStorage.getItem(name); } catch { return null; } }, () => null);
   const [picked, setPicked] = useState<string | null>(null);
-  const want = picked ?? saved, on = tabs.some((x) => x.key === want) ? want : tabs[0]?.key;
-  const pick = (k: string) => { setPicked(k); try { localStorage.setItem("fx-home", k); } catch { /* storage may be off */ } };
+  const has = (k?: string | null) => (tabs.some((x) => x.key === k) ? k! : undefined);
+  const on = has(picked) ?? has(start) ?? has(saved) ?? tabs[0]?.key;
+  const bar = useRef<HTMLDivElement>(null);
+  const pick = (k: string) => { setPicked(k); try { localStorage.setItem(name, k); } catch { /* storage may be off */ } };
+  // keep the open group in view when the bar is wider than the screen
+  useEffect(() => { const b = bar.current, a = b?.querySelector<HTMLElement>("[aria-selected=true]"); if (a && b) b.scrollBy({ left: a.getBoundingClientRect().left + a.offsetWidth / 2 - b.getBoundingClientRect().left - b.offsetWidth / 2 }); }, [on]);
   return (
     <>
-      <div className="fx-home"><div className="fx-tabs" role="tablist">{tabs.map((x) => <button key={x.key} type="button" role="tab" aria-selected={x.key === on} onClick={() => pick(x.key)}>{x.label}</button>)}</div></div>
+      <div className={sub ? "fx-home sub" : "fx-home"}>
+        <div className="fx-tabs" role="tablist" ref={bar}>{tabs.map((x) => <button key={x.key} type="button" role="tab" aria-selected={x.key === on} onClick={() => pick(x.key)}>{x.label}</button>)}</div>
+        <details onClick={closeAfter}>
+          <summary aria-label={more} title={more}><Icon name="down" className="h-5 w-5" /></summary>
+          <div className="menu end-0">{tabs.map((x) => <button key={x.key} type="button" aria-current={x.key === on} onClick={() => pick(x.key)}>{x.label}</button>)}</div>
+        </details>
+      </div>
+      {note}
       {tabs.map((x) => <div key={x.key} role="tabpanel" hidden={x.key !== on}>{x.body}</div>)}
     </>
   );

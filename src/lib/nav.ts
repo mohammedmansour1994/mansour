@@ -31,7 +31,8 @@ export function buildModules(ctx: Ctx, t: T): NavModule[] {
         {
           title: t("الرئيسية"),
           items: [
-            { href: "/", label: t("الصفحة الرئيسية"), icon: "dashboard", keywords: "لوحة التحكم dashboard" },
+            { href: "/", label: t("الصفحة الرئيسية"), icon: "home", keywords: "المربعات home" },
+            { href: "/dashboard", label: t("لوحة الإدارة"), icon: "dashboard", keywords: "لوحة التحكم المؤشرات dashboard" },
             { href: "/ai", label: t("المحادثات"), icon: "chat", keywords: "الموظفون الأذكياء ذكاء شات ai chat" },
             { href: "/ai/meeting", label: t("غرفة الاجتماعات"), icon: "groups", keywords: "الموظفون الأذكياء ai" },
             ...when(docsView, [{ href: "/company-file", label: t("عقود ومستندات الشركة"), icon: "companies", keywords: "عقد رخصة عقود الشركة" }]),

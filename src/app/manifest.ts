@@ -14,8 +14,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone"],
     orientation: "any",
-    background_color: "#3d535c",
-    theme_color: "#3d535c",
+    background_color: "#354a5f",
+    theme_color: "#354a5f",
     categories: ["business", "productivity", "finance"],
     icons: [
       { src: "/icons/dm/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

@@ -66,7 +66,7 @@ export function InstallApp({ lang }: { lang: "ar" | "en" }) {
   return (
     <div
       dir={ar ? "rtl" : "ltr"}
-      className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-[#1d343c] p-3 text-white shadow-2xl print:hidden"
+      className="fixed inset-x-3 bottom-3 z-[60] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-[#223548] p-3 text-white shadow-2xl print:hidden"
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -84,7 +84,7 @@ export function InstallApp({ lang }: { lang: "ar" | "en" }) {
         </div>
       </div>
       {!ios && deferred && (
-        <button onClick={install} className="shrink-0 rounded-xl bg-[#0f7f96] px-4 py-2 text-sm font-bold">
+        <button onClick={install} className="shrink-0 rounded-xl bg-[#1866c2] px-4 py-2 text-sm font-bold">
           {ar ? "تثبيت" : "Install"}
         </button>
       )}

@@ -1,5 +1,6 @@
 import { signIn, forgotPassword, forgotEmail } from "./actions";
 import { newCaptcha } from "@/lib/captcha";
+import { safePath } from "@/lib/safe-path";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Icon } from "@/components/Icon";
 import { getI18n, getTheme } from "@/lib/i18n";
@@ -8,7 +9,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Mail, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
 
 const fieldCls =
-  "h-12 w-full rounded-[5px] border border-slate-300 bg-white pl-11 pr-4 text-[15px] text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-[#0a6379]";
+  "h-12 w-full rounded-[5px] border border-slate-300 bg-white pl-11 pr-4 text-[15px] text-slate-800 outline-none transition placeholder:text-slate-500 focus:border-[#0a5fc2]";
 
 /** First screen of the system: the group's welcome on the slate ground, and the sign-in form. */
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -17,6 +18,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const year = new Date().getFullYear();
   const cap = newCaptcha();
+  // the page to open after signing in
+  const back = safePath(typeof sp.back === "string" ? sp.back : "/"), self = back === "/" ? "/login" : `/login?back=${encodeURIComponent(back)}`;
   const Arrow = lang === "en" ? ArrowRight : ArrowLeft;
   const alert = (ok: boolean, text: string) => (
     <div
@@ -31,10 +34,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--slate)] text-white">
       <div className="flex justify-end gap-1 px-3 pt-3">
-        <a href={`/theme?to=${theme === "dark" ? "light" : "dark"}&back=/login`} className="top-btn" aria-label={theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي")} title={theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي")}>
+        <a href={`/theme?to=${theme === "dark" ? "light" : "dark"}&back=${encodeURIComponent(self)}`} className="top-btn" aria-label={theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي")} title={theme === "dark" ? t("الوضع النهاري") : t("الوضع الليلي")}>
           <Icon name={theme === "dark" ? "sun" : "moon"} className="h-5 w-5" />
         </a>
-        <a href={`/lang?to=${lang === "en" ? "ar" : "en"}&back=/login`} className="top-txt flex h-[42px] items-center gap-2 rounded-[5px] px-3 text-[14px]">
+        <a href={`/lang?to=${lang === "en" ? "ar" : "en"}&back=${encodeURIComponent(self)}`} className="top-txt flex h-[42px] items-center gap-2 rounded-[5px] px-3 text-[14px]">
           <Icon name="lang" className="h-5 w-5" /> {lang === "en" ? "العربية" : "English"}
         </a>
       </div>
@@ -44,7 +47,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={GROUP_LOGO} alt="" className="h-[72px] w-[72px] rounded-[6px] lg:h-[104px] lg:w-[104px]" />
           <h1 className="text-balance text-[28px] font-semibold leading-[1.35] lg:text-[46px]">
-            <span className="block text-[17px] font-normal text-[#d5e1e4] lg:text-[25px]">{t("أهلاً بك في شركة")}</span>
+            <span className="block text-[17px] font-normal text-[#d6e0ea] lg:text-[25px]">{t("أهلاً بك في شركة")}</span>
             {t("مجموعة دليفري أند مور")}
           </h1>
         </header>
@@ -59,6 +62,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             {sp.nohint && alert(false, t("لم نجد حساباً بهذا الاسم. تواصل مع مدير النظام."))}
 
             <form action={signIn} className="space-y-5">
+              <input type="hidden" name="back" value={back} />
               <label className="block">
                 <span className="mb-2 block text-[13.5px] font-semibold text-slate-700">{t("البريد الإلكتروني أو اسم المستخدم")}</span>
                 <span className="relative block">
@@ -78,7 +82,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                       {t("أنا لست روبوت: اختر كل صور")} <b className="text-[var(--deep)]">{lang === "en" ? cap.prompt.en : cap.prompt.ar}</b>
                     </span>
                   </span>
-                  <a href="/login" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-white hover:text-slate-700" title={t("صور أخرى")} aria-label={t("صور أخرى")}>
+                  <a href={self} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-white hover:text-slate-700" title={t("صور أخرى")} aria-label={t("صور أخرى")}>
                     <RefreshCw className="h-4 w-4" />
                   </a>
                 </div>
@@ -87,18 +91,18 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                   {cap.tiles.map((src, i) => (
                     <label key={i} className="relative cursor-pointer">
                       <input type="checkbox" name="cap" value={i} className="peer sr-only" aria-label={`${i + 1}`} />
-                      <span className="grid aspect-[4/3] place-items-center rounded-lg border border-slate-200 bg-white transition hover:border-slate-300 peer-checked:border-[#0a6379] peer-checked:bg-[#0a6379]/10 peer-checked:ring-2 peer-checked:ring-[#0a6379]/40 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0a6379]/50">
+                      <span className="grid aspect-[4/3] place-items-center rounded-lg border border-slate-200 bg-white transition hover:border-slate-300 peer-checked:border-[#0a5fc2] peer-checked:bg-[#0a5fc2]/10 peer-checked:ring-2 peer-checked:ring-[#0a5fc2]/40 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0a5fc2]/50">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={src} alt="" className="h-12 w-12 select-none" draggable={false} />
                       </span>
-                      <span className="pointer-events-none absolute end-1.5 top-1.5 hidden h-5 w-5 place-items-center rounded-full bg-[#0a6379] text-white shadow peer-checked:grid">
+                      <span className="pointer-events-none absolute end-1.5 top-1.5 hidden h-5 w-5 place-items-center rounded-full bg-[#0a5fc2] text-white shadow peer-checked:grid">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       </span>
                     </label>
                   ))}
                 </div>
               </fieldset>
-              <SubmitButton className="flex h-12 w-full items-center justify-center gap-2 rounded-[5px] bg-[#0a6379] text-[16px] font-semibold text-white transition hover:bg-[#084f61] disabled:opacity-60">
+              <SubmitButton className="flex h-12 w-full items-center justify-center gap-2 rounded-[5px] bg-[#0a5fc2] text-[16px] font-semibold text-white transition hover:bg-[#084d9e] disabled:opacity-60">
                 {t("تسجيل الدخول")}
                 <Arrow className="h-[18px] w-[18px]" />
               </SubmitButton>
@@ -115,7 +119,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                   <Mail aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto h-[18px] w-[18px] text-slate-500" />
                   <input name="email" type="email" required dir="ltr" placeholder="name@company.com" className={fieldCls} />
                 </span>
-                <SubmitButton className="h-11 w-full rounded-xl border border-[#0a6379] font-semibold text-[var(--deep)] transition hover:bg-[#0a6379]/5">
+                <SubmitButton className="h-11 w-full rounded-xl border border-[#0a5fc2] font-semibold text-[var(--deep)] transition hover:bg-[#0a5fc2]/5">
                   {t("أرسل رابط التعيين")}
                 </SubmitButton>
               </form>
@@ -132,7 +136,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
                   <UserRound aria-hidden className="pointer-events-none absolute inset-y-0 left-4 my-auto h-[18px] w-[18px] text-slate-500" />
                   <input name="username" type="text" required dir="ltr" autoCapitalize="none" spellCheck={false} placeholder="username" className={fieldCls} />
                 </span>
-                <SubmitButton className="h-11 w-full rounded-xl border border-[#0a6379] font-semibold text-[var(--deep)] transition hover:bg-[#0a6379]/5">
+                <SubmitButton className="h-11 w-full rounded-xl border border-[#0a5fc2] font-semibold text-[var(--deep)] transition hover:bg-[#0a5fc2]/5">
                   {t("أظهر بريدي")}
                 </SubmitButton>
               </form>
@@ -140,7 +144,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </section>
       </main>
 
-      <footer className="border-t border-white/15 px-4 py-4 text-[12.5px] text-[#d5e1e4]">
+      <footer className="border-t border-white/15 px-4 py-4 text-[12.5px] text-[#d6e0ea]">
         <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-8 gap-y-3">
           <div className="max-w-[640px] leading-relaxed">
             <div>© {year} {t("مجموعة دليفري أند مور")} · {t("جميع الحقوق محفوظة")}</div>

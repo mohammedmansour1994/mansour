@@ -25,6 +25,10 @@ export async function proxy(request: NextRequest) {
     problems.push("قيمة NEXT_PUBLIC_SUPABASE_URL غير صحيحة. يجب أن تكون بالشكل https://xxxx.supabase.co");
   if (problems.length) return setupProblem(problems);
 
+  const path = request.nextUrl.pathname;
+  const here = path + request.nextUrl.search;
+  // read by getCtx, so choosing a company or signing in leads back to the page that was asked for
+  request.headers.set("x-here", here);
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -59,12 +63,12 @@ export async function proxy(request: NextRequest) {
     return setupProblem([`تعذّر الاتصال بـ Supabase: ${(e as Error).message}`]);
   }
 
-  const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
 
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = here === "/" || path.startsWith("/api/") ? "" : `?back=${encodeURIComponent(here)}`;
     return NextResponse.redirect(url);
   }
   return response;

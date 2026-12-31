@@ -21,16 +21,12 @@ export function PageHeader({
   icon?: string;
 }) {
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-1">
+    <div className="page-band mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="flex min-w-0 items-center gap-3">
-        {icon && (
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[5px] border border-slate-200 bg-white text-[var(--deep)] print:hidden">
-            <Icon name={icon} className="h-[22px] w-[22px]" />
-          </span>
-        )}
+        {icon && <Icon name={icon} className="h-[26px] w-[26px] shrink-0 text-[var(--deep)] print:hidden" strokeWidth={1.6} />}
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold leading-snug text-slate-900 md:text-[25px]">{title}</h1>
-          {subtitle && <p className="text-[14px] text-slate-600">{subtitle}</p>}
+          <h1 className="text-[20px] font-bold leading-snug text-[var(--deep)] md:text-[22px]">{title}</h1>
+          {subtitle && <p className="text-[13.5px] text-slate-600">{subtitle}</p>}
         </div>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}

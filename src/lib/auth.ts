@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { safePath } from "@/lib/safe-path";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNING_KEYS } from "@/lib/supabase/jwks";
@@ -96,7 +97,10 @@ export const getUserCtx = cache(async (): Promise<Ctx> => {
 /** The same, inside the chosen company. Without a choice the person is sent to choose one. */
 export const getCtx = cache(async (): Promise<Ctx> => {
   const ctx = await getUserCtx();
-  if (!ctx.company && ctx.allCompanies.length) redirect("/select-company");
+  if (!ctx.company && ctx.allCompanies.length) {
+    const here = safePath((await headers()).get("x-here"));
+    redirect(here === "/" ? "/select-company" : `/select-company?back=${encodeURIComponent(here)}`);
+  }
   return ctx;
 });
 

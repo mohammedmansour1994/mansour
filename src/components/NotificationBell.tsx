@@ -114,7 +114,7 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
 
       {open && (
         <div className="z-50 mt-2 overflow-hidden max-md:fixed max-md:inset-x-3 max-md:top-14 md:absolute md:end-0 md:top-full md:w-[380px] overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm text-slate-700 shadow-2xl">
-          <div className="flex items-center justify-between bg-[#27434d] px-4 py-3 text-white">
+          <div className="flex items-center justify-between bg-[#2b3d4f] px-4 py-3 text-white">
             <span className="font-extrabold">{label}</span>
             {unread > 0 && (
               <button type="button" onClick={() => markRead()} className="rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold hover:bg-white/25">
@@ -161,7 +161,7 @@ export function NotificationBell({ initial, label, lang }: { initial: number; la
           className="fixed bottom-5 end-5 z-[60] flex w-[min(92vw,360px)] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-start shadow-2xl"
           style={{ animation: "rise .35s ease-out" }}
         >
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#0a6379] to-[#7c3aed] text-white">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#0a5fc2] to-[#7c3aed] text-white">
             <Icon name={icon(toast.title)} className="h-5 w-5" />
           </span>
           <span className="min-w-0 flex-1">
